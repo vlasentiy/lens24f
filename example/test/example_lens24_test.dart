@@ -15,11 +15,21 @@ void main() {
       expect(presentation.detail, contains('commercial license'));
     });
 
-    test('scan_failed uses dedicated headline and detail', () {
+    test('scan_failed uses dedicated headline', () {
       const result = CardScanFailure('Card scan failed.', code: 'scan_failed');
       final presentation = presentScanResult(result);
       expect(presentation.headline, 'Scan failed');
-      expect(presentation.detail, contains('camera permission'));
+      expect(presentation.detail, 'Card scan failed.');
+    });
+
+    test('camera_permission_denied suggests Settings', () {
+      const result = CardScanFailure(
+        'Camera permission denied.',
+        code: 'camera_permission_denied',
+      );
+      final presentation = presentScanResult(result);
+      expect(presentation.headline, 'Camera access required');
+      expect(presentation.detail, contains('Settings'));
     });
 
     test('manual input clarifies result type', () {

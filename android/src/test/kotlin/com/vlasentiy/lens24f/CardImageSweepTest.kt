@@ -1,6 +1,7 @@
 package com.vlasentiy.lens24f
 
 import java.io.File
+import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -8,7 +9,7 @@ import kotlin.test.assertTrue
 class CardImageSweepTest {
     @Test
     fun sweepDeletesStaleCardImageFiles() {
-        val cacheDir = createTempDir(prefix = "lens24f_cache_")
+        val cacheDir = createTempDirectory("lens24f_cache_").toFile()
         val lens24Dir = File(cacheDir, "lens24")
         assertTrue(lens24Dir.mkdirs())
 
@@ -24,7 +25,7 @@ class CardImageSweepTest {
 
     @Test
     fun sweepNoOpWhenLens24DirMissing() {
-        val cacheDir = createTempDir(prefix = "lens24f_cache_empty_")
+        val cacheDir = createTempDirectory("lens24f_cache_empty_").toFile()
         Lens24fPlugin.sweepStaleCardImages(cacheDir)
         assertTrue(cacheDir.exists())
     }

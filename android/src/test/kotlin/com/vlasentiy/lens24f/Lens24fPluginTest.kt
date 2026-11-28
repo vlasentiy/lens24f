@@ -1,7 +1,10 @@
 package com.vlasentiy.lens24f
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import io.flutter.embedding.engine.plugins.FlutterPlugin
+import lens24.intent.ScanCardIntent
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -64,6 +67,35 @@ internal class Lens24fPluginTest {
         Mockito.verify(mockResult).error(
             "invalid_license",
             "License must be a string.",
+            null,
+        )
+    }
+
+    @Test
+    fun onActivityResult_errorWithoutCameraPermission_returnsCameraPermissionDenied() {
+        val context = Mockito.mock(Context::class.java)
+        Mockito.`when`(context.packageName).thenReturn("com.vlasentiy.lens24f.test")
+        Mockito.`when`(context.checkSelfPermission(Manifest.permission.CAMERA))
+            .thenReturn(PackageManager.PERMISSION_DENIED)
+
+        val plugin = Lens24fPlugin()
+        val binding = Mockito.mock(FlutterPlugin.FlutterPluginBinding::class.java)
+        Mockito.`when`(binding.applicationContext).thenReturn(context)
+        Mockito.`when`(binding.binaryMessenger).thenReturn(
+            Mockito.mock(BinaryMessenger::class.java),
+        )
+        plugin.onAttachedToEngine(binding)
+
+        val mockResult: MethodChannel.Result = Mockito.mock(MethodChannel.Result::class.java)
+        val pendingField = Lens24fPlugin::class.java.getDeclaredField("pendingResult")
+        pendingField.isAccessible = true
+        pendingField.set(plugin, mockResult)
+
+        plugin.onActivityResult(24124, ScanCardIntent.RESULT_CODE_ERROR, null)
+
+        Mockito.verify(mockResult).error(
+            "camera_permission_denied",
+            "Camera permission denied.",
             null,
         )
     }

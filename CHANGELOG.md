@@ -1,5 +1,10 @@
 ## Unreleased
 
+* **Bridge:** `camera_permission_denied` error code when the user has denied camera
+  access (previously reported as `scan_failed` on both platforms).
+* **iOS:** Complete or clear an in-flight scan when presentation fails or the
+  scanner is dismissed without the normal finish path (**P03-001**).
+
 ## Versioning
 
 This project follows [Semantic Versioning](https://semver.org/) with

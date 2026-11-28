@@ -213,6 +213,22 @@ void main() {
     expect(failure.code, 'license_required');
   });
 
+  test('scan camera permission denied', () async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
+          throw PlatformException(
+            code: 'camera_permission_denied',
+            message: 'Camera permission denied.',
+          );
+        });
+
+    final outcome = await platform.scan(const CardScanOptions());
+    expect(outcome, isA<CardScanFailure>());
+    final failure = outcome as CardScanFailure;
+    expect(failure.message, 'Camera permission denied.');
+    expect(failure.code, 'camera_permission_denied');
+  });
+
   test('scan failure', () async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (MethodCall methodCall) async {

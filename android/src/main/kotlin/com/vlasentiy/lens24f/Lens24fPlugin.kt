@@ -1,8 +1,10 @@
 package com.vlasentiy.lens24f
 
+import android.Manifest
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.util.Base64
 import com.vlasentiy.lens24f.license.Lens24LicenseGate
 import com.vlasentiy.lens24f.license.Lens24ScanAccess
@@ -178,8 +180,20 @@ class Lens24fPlugin :
                     }
                 result.error(code, "Card scan was cancelled.", null)
             }
-            ScanCardIntent.RESULT_CODE_ERROR ->
-                result.error("scan_failed", "Card scan failed.", null)
+            ScanCardIntent.RESULT_CODE_ERROR -> {
+                val cameraDenied =
+                    applicationContext.checkSelfPermission(Manifest.permission.CAMERA) !=
+                        PackageManager.PERMISSION_GRANTED
+                if (cameraDenied) {
+                    result.error(
+                        "camera_permission_denied",
+                        "Camera permission denied.",
+                        null,
+                    )
+                } else {
+                    result.error("scan_failed", "Card scan failed.", null)
+                }
+            }
             else ->
                 result.error("scan_failed", "Unexpected scan result code: $resultCode", null)
         }

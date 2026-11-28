@@ -43,8 +43,10 @@ switch (result) {
   case CardScanFailure(:final message, :final code):
     if (code == 'license_required') {
       // Trial ended or no valid license.
+    } else if (code == 'camera_permission_denied') {
+      // Open Settings and enable camera for this app.
     } else if (code == 'scan_failed') {
-      // Camera or SDK error.
+      // Other camera or SDK error.
     }
     break;
 }''';
@@ -97,13 +99,16 @@ ScanPresentation presentScanResult(CardScanResult result) {
     case CardScanFailure(:final message, :final code):
       final headline = switch (code) {
         'license_required' => 'License required',
+        'camera_permission_denied' => 'Camera access required',
         'scan_failed' => 'Scan failed',
         _ => 'Scan blocked',
       };
       final detail = switch (code) {
         'license_required' =>
           '$message\n\nRenew or purchase a commercial license for production.',
-        'scan_failed' => '$message\n\nCheck camera permission and try again.',
+        'camera_permission_denied' =>
+          '$message\n\nEnable camera access for this app in system Settings, then try again.',
+        'scan_failed' => message,
         _ => message,
       };
       return ScanPresentation(headline: headline, detail: detail);

@@ -46,6 +46,11 @@ class MethodChannelLens24f extends Lens24fPlatform {
             error.message ?? 'A valid Lens24 license is required.',
             code: error.code,
           );
+        case 'camera_permission_denied':
+          return CardScanFailure(
+            error.message ?? 'Camera permission denied.',
+            code: error.code,
+          );
         default:
           rethrow;
       }

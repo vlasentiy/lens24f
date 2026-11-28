@@ -24,15 +24,16 @@ final class CardScanManualInput extends CardScanResult {
 
 /// Scanning failed before a card could be recognized.
 ///
-/// Returned when native code reports `scan_failed` or `license_required`
-/// (for example evaluation ended, camera error, or missing card data).
-/// Check [code] to distinguish license gating from other failures.
+/// Returned when native code reports `scan_failed`, `license_required`, or
+/// `camera_permission_denied` (for example evaluation ended, camera error, or
+/// missing card data). Check [code] to distinguish failure kinds.
 final class CardScanFailure extends CardScanResult {
   const CardScanFailure(this.message, {this.code});
 
   /// Human-readable detail from the native layer.
   final String message;
 
-  /// Native error code when available, e.g. `license_required` or `scan_failed`.
+  /// Native error code when available, e.g. `license_required`, `scan_failed`,
+  /// or `camera_permission_denied`.
   final String? code;
 }
