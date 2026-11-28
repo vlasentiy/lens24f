@@ -329,6 +329,7 @@ Audit doc update only unless I ask to implement.
 |--|--|
 | **Mode** | **Plan** (audit-only section in log) or **Agent** if writing `doc/` handbook files |
 | **Model** | **Tier B** — Composer 2.5 |
+| **Done** | 2026-10-19 — see [AUDIT_LOG.md Phase O1](AUDIT_LOG.md#phase-o1--plugin-maintainer-handbook-outline) (15-section outline). |
 
 **What:** Document release train, support boundaries, issue templates — not blocking RC1.
 

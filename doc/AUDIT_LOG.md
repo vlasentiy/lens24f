@@ -2219,7 +2219,7 @@ Superseded by the filled register in **Phase 20b — GA readiness (Step 9)** bel
 
 Step 9 (2026-10-19): master-table statuses refreshed for remediated items; see **Phase 20b**.
 
-**Next:** Execute Phase 19 block **A** for RC1; complete Phase 20b GA checklist before GA; optional **Phase O1** handbook.
+**Next:** Execute Phase 19 block **A** for RC1; complete Phase 20b GA checklist before GA; Phase **O1** outline recorded (Step 10).
 
 ---
 
@@ -2313,3 +2313,164 @@ Step 9 (2026-10-19): master-table statuses refreshed for remediated items; see *
 | Next | RC1: Phase 19 block **A**; GA: legal checklist + owner sign-off on accepted risks |
 
 Audit-doc only in this step; no LICENSE or INTEGRATION edits.
+
+---
+
+## Phase O1 — Plugin maintainer handbook (outline)
+
+**Tier:** B  
+**Status:** Complete (audit-only 2026-10-19, Step 10)  
+**Exit criteria:** Handbook outline specific to lens24f + Maven + lens24f-ios + commercial license — **met** (outline below; no standalone `doc/MAINTAINER.md` unless you add one later).
+
+**Scope:** [AUDIT_PLAN.md](AUDIT_PLAN.md) optional Phase O1; [INTEGRATION.md](INTEGRATION.md); [ios/BINARY_DISTRIBUTION.md](../ios/BINARY_DISTRIBUTION.md); [android/BINARY_DISTRIBUTION.md](../android/BINARY_DISTRIBUTION.md); `tool/issue_license.dart`; `.pubignore`; `.github/workflows/ci.yml`.
+
+**Purpose:** Long-term **develop → release → support** playbook for the commercial federated plugin. Integrators use INTEGRATION; this section is for **Vlas Artanov** and future maintainers.
+
+### 1. Repositories and ownership
+
+| Repo | Role | Customer touches? |
+|------|------|-------------------|
+| **lens24f** | Flutter plugin (Dart + thin Android/iOS shims) | pub.dev / git dependency |
+| **lens24a** | Android SDK source; Maven `io.github.vlasentiy:lens24` | Maven only (via plugin pin) |
+| **lens24i** | iOS recognizer source; `Lens24.xcframework` | No (binary via lens24f-ios) |
+| **lens24f-ios** | Vendored `Lens24` + `lens24f` XCFrameworks + notices | `pod install` fetch only |
+
+Do not ask licensees to clone lens24a/lens24i unless they have a separate native SDK contract.
+
+### 2. What ships on pub.dev
+
+- **Included:** `lib/`, `android/` (plugin AAR sources), `ios/lens24f.podspec`, `ios/lens24f/Sources` (bridge; license enforcement in closed Lens24 binary), `LICENSE`, `README`, `CHANGELOG`, public verify key under `tool/keys/`.
+- **Excluded:** `doc/AUDIT_*`, private issuer seed, `tool/issue_license.dart`, maintainer audit docs (`.pubignore`).
+- **Verify before every publish:** `dart pub publish --dry-run` (no `ed25519_private.hex`, no audit tree).
+
+### 3. Version lockstep (single release train)
+
+| Artifact | Version source | Must align with |
+|----------|----------------|-----------------|
+| lens24f **pub** + **podspec** | `pubspec.yaml` `version:` | Same semver (e.g. `0.0.2`) |
+| **lens24f-ios** git tag | `v` + plugin version | `ios/Frameworks/.lens24f-ios-tag` |
+| **Maven lens24** pin | `android/gradle.properties` `lens24MavenVersion` | AAR published from lens24a `sdk` (e.g. `3.1.0`) |
+| **INTEGRATION §6** table | Manual on release | All three rows above |
+
+Breaking Dart API → bump semver per [README](../README.md) 0.x policy; native-only fixes may ship under same plugin patch if wire contract unchanged.
+
+### 4. Native release order (maintainer runbook)
+
+```mermaid
+flowchart TD
+  A[lens24a: recognition or API fix] --> B[Publish Maven lens24 X.Y.Z]
+  C[lens24i: recognizer or license gate] --> D[Rebuild Lens24.xcframework]
+  D --> E[Rebuild lens24f bridge XCFramework]
+  B --> F[lens24f: bump lens24MavenVersion if needed]
+  E --> F
+  F --> G[Tag lens24f-ios v plugin version]
+  G --> H[lens24f: INTEGRATION pins + CHANGELOG]
+  H --> I[dart pub publish when GA-ready]
+```
+
+**Rules:**
+
+1. Never bump `lens24MavenVersion` in a published lens24f without that AAR on Maven Central (or document pre-release git ref for betas only).
+2. Never tag lens24f-ios without matching `pubspec.yaml` / podspec version.
+3. After lens24i API changes, run `example/ios && pod install` (`rebuildNative` or publish script); Flutter does not rebuild pods every run.
+4. License / crypto changes: update shared vectors in `test/` and both native verifiers (or closed Lens24 only on iOS).
+
+### 5. Pre-release checklist (condensed)
+
+- [ ] `dart analyze lib test`; `flutter test`; `:lens24f:lintDebug`; `:lens24f:testDebugUnitTest`
+- [ ] Customer Android: `useLocal=false` → `:lens24f:compileDebugKotlin`
+- [ ] Clean-machine mindset: `pod install` without stale `Frameworks/` (or stamp matches tag)
+- [ ] Phase 19 block **A** on physical devices for RC/GA tiers you claim
+- [ ] `CHANGELOG.md` + `pubspec.yaml` version; no secrets in dry-run tarball
+- [ ] Mint test licenses with `tool/issue_license.dart` (never commit tokens)
+- [ ] Commercial: ledger entry for each shipped key (**P21-005**)
+
+### 6. CI expectations ([P12-001](../.github/workflows/ci.yml))
+
+**Today (lens24f):** analyze, `flutter test`, Gradle unit tests.
+
+**Before GA:** enable commented Maven-only job; optional `dart pub publish --dry-run` on PR.
+
+**Not in default CI:** device scans, lens24a/lens24i native test matrices — schedule manually or add separate workflows in those repos.
+
+### 7. Breaking changes and Dart API
+
+- Document in `CHANGELOG` under version heading; prefer `@Deprecated` + one release grace for Dart.
+- Method channel: new error codes **require** Dart mapping first ([INTEGRATION](INTEGRATION.md) wire-change note, **P03-013**).
+- Do not remove `getPlatformVersion`-style APIs without semver bump (historical lesson **P01-001**).
+
+### 8. Support boundaries (what you fix vs integrator)
+
+| In scope (lens24f / bundled SDK) | Out of scope (integrator app) |
+|----------------------------------|-------------------------------|
+| Scan UI, recognition, license verify, eval watermark | App navigation, backend PAN storage, PCI program |
+| Maven/pod resolution documented in INTEGRATION | Wrong `applicationId` / bundle vs license key |
+| Documented `CardScanFailure.code` values | Parsing only `message` strings |
+| SDK manifest CAMERA merge | Host app denying camera before scan |
+| Release APK with plugin consumer rules | Custom ProGuard strips unrelated code |
+
+**Eval vs production:** integrator must not ship store builds without `LENS24_LICENSE` in release (**P18-001**). You provide keys and docs; you do not audit their CI.
+
+**Security reports:** route via `SECURITY.md` (backlog: add file with email + scope: license bypass, PAN leakage in plugin, supply-chain).
+
+### 9. Issue hygiene (recommended GitHub templates)
+
+**Bug report fields:** lens24f version; Flutter/Dart; iOS vs Android; device model + OS; eval vs licensed; `CardScanFailure.code`; steps; **no** full PAN in tickets.
+
+**License / commercial:** separate template → email vlas.artanov@gmail.com (order ID, app IDs, token `exp` only).
+
+**Native SDK:** if repro is outside Flutter example, ask whether Maven `lens24` version matches plugin pin.
+
+### 10. Federated plugin maintenance
+
+- Single implementation: `Lens24fMethodChannel`; keep `plugin_platform_interface` surface minimal.
+- Example app is the golden path — keep `example_lens24.dart` aligned with INTEGRATION (**P11-***).
+- `integration_test`: extend to scan only when device farm exists; until then Phase 19 manual script.
+- iOS maintainer mode: `ios/lens24.properties` (`useLocal`, `rebuildNative`); Android: `android/lens24.properties`.
+
+### 11. Commercial license operations
+
+- Issuance: `dart run tool/issue_license.dart` with seed outside git (**P04-007**).
+- Default token lifetime: move to `--days 365` before GA (**P21-004**).
+- Offline tokens: no revocation — refunds are contractual, not technical (**P21-004**).
+- Do not publish issuer script or private key on pub.
+
+### 12. pub.dev and marketing quality
+
+- `LicenseRef-Lens24-Commercial-1.0` + root LICENSE (**P14-008**).
+- Screenshots (**P01-006**) before marketing GA.
+- Description links to lens24f repo + INTEGRATION, not only lens24a (**P17-010**).
+
+### 13. Long-term upgrades
+
+- Track Flutter stable used in CI; tighten `environment.sdk` when you drop old Flutter (**P01-003**).
+- AGP / Gradle: example and plugin aligned; lens24a may lead SDK compileSdk.
+- Xcode / iOS: podspec platform must match `vtool` minos on shipped `Lens24` (**P09-001**).
+- Communicate minimum iOS/Android to licensees via INTEGRATION + release notes.
+
+### 14. Security and supply chain
+
+- lens24f-ios: tag pin in podspec; checksum job backlog (**P14-005**).
+- `THIRD_PARTY_NOTICES` ships with lens24f-ios; refresh when vendored native changes (**P21-001**).
+- No force-push tags on lens24f-ios except documented emergency (**P06-003**).
+
+### 15. Prioritized tooling/docs backlog (from audit)
+
+| Priority | Item | Finding |
+|----------|------|---------|
+| 1 | `SECURITY.md` + bug template | O1 / **P18-*** |
+| 2 | Enable Maven-only CI job | **P12-007** |
+| 3 | `dart pub publish --dry-run` in CI | **P12-008** |
+| 4 | Optional `doc/MAINTAINER.md` export of this outline | O1 |
+| 5 | lens24a/lens24i minimal CI | **P00-009**, **P10-008**, **P09-005** |
+| 6 | Issuance ledger template (spreadsheet or doc) | **P21-005** |
+
+### Phase O1 summary
+
+| Item | Outcome |
+|------|---------|
+| Deliverable | 15-section maintainer handbook **outline** in this log |
+| Code changes | None |
+| Next | Optional: extract §1–§15 to `doc/MAINTAINER.md`; add GitHub issue templates |
+
+Audit-only: no new repo files in Step 10.
