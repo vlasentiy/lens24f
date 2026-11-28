@@ -1,21 +1,50 @@
-MIT License
+Lens24 Flutter Plugin — Commercial License
 
-Copyright (c) 2022 Vlas Artanov
+Copyright (c) 2022–2026 Vlas Artanov. All rights reserved.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+1. Grant
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+   Subject to payment and delivery of a valid offline license key for your
+   application’s iOS bundle identifier and Android applicationId, you may
+   use the lens24f Flutter plugin (“Software”) to develop and distribute
+   applications that embed the Software and the supplied native components.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+2. Restrictions
+
+   You may not use the Software without a valid license key except for the
+   limited evaluation period and watermarking behavior implemented in the
+   Software.
+
+   You may not sublicense, sell, or redistribute the Software or its iOS
+   binary components (including contents of the lens24f-ios distribution) as
+   a standalone SDK, except as embedded in your licensed applications.
+
+   You may not remove or circumvent license verification.
+
+   Reverse engineering is prohibited except where applicable law expressly
+   allows it notwithstanding this limitation.
+
+3. Third-party components
+
+   The Software integrates native libraries. The Android Lens24 recognizer
+   (io.github.vlasentiy:lens24) is available under the MIT License when
+   obtained separately from its official distribution. iOS binaries distributed
+   via lens24f-ios may contain third-party open-source components; your use
+   must comply with their notices as provided with those binaries.
+
+4. Evaluation
+
+   Running without a license key may start a time-limited evaluation with
+   on-screen watermarking. Evaluation terms may change by version.
+
+5. Disclaimer
+
+   THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND
+   NONINFRINGEMENT. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY
+   CLAIM, DAMAGES, OR OTHER LIABILITY ARISING FROM USE OF THE SOFTWARE.
+
+6. Contact
+
+   Commercial licensing, quotations, evaluation keys, and technical support:
+   vlas.artanov@gmail.com

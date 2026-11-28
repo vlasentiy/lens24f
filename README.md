@@ -1,22 +1,28 @@
 # lens24f
 
-A new Flutter project.
+Flutter plugin for the [Lens24](https://github.com/vlasentiy/Lens24) card
+scanning SDK on **iOS and Android**, with **offline license** verification.
 
-## Getting Started
+## Status
 
-This project is a starting point for a Flutter
-[plug-in package](https://flutter.dev/to/develop-plugins),
-a specialized package that includes platform-specific implementation code for
-Android and/or iOS.
+- **Distribution:** Git dependency today; [pub.dev](https://pub.dev) listing planned.
+- **iOS binaries:** fetched from [lens24f-ios](https://github.com/vlasentiy/lens24f-ios) on `pod install`.
+- **Android recognizer:** `io.github.vlasentiy:lens24` (MIT) via Maven Central.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Documentation
+
+- **[Integration guide](docs/INTEGRATION.md)** — add dependency, license key, iOS/Android setup.
+- **[iOS binary distribution](ios/BINARY_DISTRIBUTION.md)** — maintainer notes for XCFramework releases.
 
 ## License
 
-This plugin is licensed under the [MIT License](LICENSE). The embedded Lens24
-native SDK is also MIT-licensed and includes third-party components; see the
-[Android SDK `LICENSE-ThirdParty.txt`](https://github.com/vlasentiy/Lens24/blob/master/LICENSE-ThirdParty.txt)
-in the Lens24 repository.
+**Commercial / proprietary.** Production use requires a **paid license**; fees
+are quoted by application scope (see
+[Commercial licensing](docs/INTEGRATION.md#commercial-licensing)).
+Evaluation mode is for technical assessment only.
 
+**Licensing:** [vlas.artanov@gmail.com](mailto:vlas.artanov@gmail.com) ·
+[Integration guide](docs/INTEGRATION.md)
+
+The standalone Android Lens24 SDK remains MIT-licensed when used outside this
+plugin. Third-party notices apply to embedded native components.

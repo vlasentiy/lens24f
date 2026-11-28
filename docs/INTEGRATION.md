@@ -1,0 +1,223 @@
+# Integrating lens24f
+
+This document describes integration requirements for **authorized licensees** of
+the Lens24 Flutter plugin (`lens24f`). Distribution is currently via Git; pub.dev
+publication may follow in a later release.
+
+## What you need before you start
+
+1. **Agreement** — commercial use under [LICENSE](../LICENSE).
+2. **License key** — offline string `L24.1…` issued for:
+   - **iOS:** your app’s bundle ID (e.g. `com.example.myapp`)
+   - **Android:** your app’s `applicationId` (same string unless you use flavors)
+3. **iOS:** a **physical iPhone** (iOS 15+). The recognizer is not available on
+   the simulator in current releases.
+4. **Network for first iOS build** — CocoaPods downloads iOS binaries from
+   [lens24f-ios](https://github.com/vlasentiy/lens24f-ios) during `pod install`.
+
+### Commercial licensing
+
+**Production deployment requires a paid commercial license** under the
+[LICENSE](../LICENSE). Evaluation mode (limited trial with watermark) is
+provided for technical assessment only and does not substitute for a production
+license.
+
+**License fees are not fixed publicly.** Quotations are based on application
+scope, including estimated user base, geographic distribution, and the role of
+card capture in your product. Published pricing targets **enterprise and
+mid-market** licensees; fee schedules may differ by organization size and use
+case.
+
+**Smaller organizations** (limited distribution, internal tools, or pre-release
+products) may submit a licensing inquiry. Time-bound evaluation keys or
+adjusted commercial terms may be granted **at the Licensor’s sole discretion**;
+such arrangements are not advertised rates and require written agreement.
+
+**Sales and licensing contact**
+
+| Purpose | Contact |
+|--------|---------|
+| License purchase, quotation, contract questions | [vlas.artanov@gmail.com](mailto:vlas.artanov@gmail.com) |
+| Short-term evaluation key (beyond in-app trial) | Same |
+
+Include in your inquiry:
+
+- Legal entity name and country of operation  
+- iOS bundle identifier(s) and Android `applicationId`(s) to be licensed  
+- Product description, release stage, and estimated audience scale  
+
+License keys are confidential. Do not commit keys to source control; inject via
+`--dart-define`, secure CI variables, or an enterprise secrets manager.
+
+---
+
+## 1. Add the dependency
+
+In your app’s `pubspec.yaml`:
+
+```yaml
+dependencies:
+  flutter:
+    sdk: flutter
+  lens24f:
+    git:
+      url: https://github.com/vlasentiy/lens24f.git
+      ref: main # or a release tag, e.g. v0.0.1
+```
+
+Then:
+
+```bash
+flutter pub get
+```
+
+When the plugin is published to pub.dev later, you will be able to use:
+
+```yaml
+# lens24f: ^0.0.1   # future
+```
+
+---
+
+## 2. Initialize the license
+
+Call once during startup, **before** [Lens24f.scan](https://github.com/vlasentiy/lens24f).
+
+### Production (licensed)
+
+```dart
+import 'package:lens24f/lens24f.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Lens24f.init(license: String.fromEnvironment('LENS24_LICENSE'));
+  runApp(const MyApp());
+}
+```
+
+Build with:
+
+```bash
+flutter run --dart-define=LENS24_LICENSE=L24.1.your.payload.and.signature
+```
+
+Or pass the string from your own secure configuration layer.
+
+### Evaluation (trial)
+
+Omit the license or pass `null`:
+
+```dart
+await Lens24f.init();
+```
+
+Native code enforces a **time-limited trial** and **evaluation watermark** on
+scan. Trial behavior is device-local and not tied to an account.
+
+### Invalid key
+
+`Lens24f.init` throws [PlatformException](https://api.flutter.dev/flutter/services/PlatformException-class.html)
+with code `invalid_license` if the key is malformed, expired, or not issued for
+this app’s IDs.
+
+---
+
+## 3. Scan a card
+
+```dart
+final lens24 = Lens24f();
+final result = await lens24.scan();
+
+switch (result) {
+  case CardScanSuccess success:
+    // use success.card, success.imageBytes, etc.
+    break;
+  case CardScanCancelled():
+    break;
+  case CardScanFailure failure:
+    // e.g. trial ended or scan blocked — check failure.message
+    break;
+  // ...
+}
+```
+
+See the [example](../example/) app and API docs in `lib/`.
+
+---
+
+## 4. iOS setup
+
+- **Minimum iOS:** 15.0 (plugin podspec).
+- **Device:** use a real device for card scanning.
+
+After `flutter pub get`:
+
+```bash
+cd ios
+pod install
+cd ..
+```
+
+On first install, the lens24f pod **clones**
+[lens24f-ios](https://github.com/vlasentiy/lens24f-ios) at tag **`v` + plugin
+version** (e.g. `v0.0.1`) and vendors `Lens24.xcframework` and
+`lens24f.xcframework`. See [ios/BINARY_DISTRIBUTION.md](../ios/BINARY_DISTRIBUTION.md).
+
+Ensure your **bundle ID** matches the one on the license.
+
+**Maintainers only:** `LENS24F_IOS_SOURCE=1 pod install` compiles Swift from
+source; do not use this flag in customer apps.
+
+---
+
+## 5. Android setup
+
+- The plugin depends on the Lens24 Android SDK
+  **`io.github.vlasentiy:lens24`** (MIT) from Maven Central by default.
+- Ensure your app **`applicationId`** matches the one on the license.
+
+No extra steps beyond a normal Flutter Android build after `flutter pub get`,
+unless your organization mirrors Maven or uses a private artifact proxy.
+
+The **license gate** runs in the Flutter plugin, not inside the MIT SDK itself.
+
+---
+
+## 6. Version alignment
+
+| lens24f version | lens24f-ios Git tag |
+|-----------------|---------------------|
+| `0.0.1`         | `v0.0.1`            |
+
+Pin `ref:` in `pubspec.yaml` to a **tag** when you need reproducible builds.
+After upgrading the plugin, run `pod install` again on iOS.
+
+---
+
+## 7. Security and expectations
+
+- The license is verified **offline**; there is no license server.
+- **Honest-use compliance** — determined users may attempt to bypass checks;
+  protection is strongest on **iOS** (closed binaries). Android plugin sources
+  are visible.
+- Do **not** commit license keys or commit `ios/Frameworks/` from local builds;
+  iOS frameworks are fetched by CocoaPods or live under gitignored paths during
+  development.
+
+---
+
+## 8. Technical support
+
+For integration issues under an active license or evaluation, contact
+**[vlas.artanov@gmail.com](mailto:vlas.artanov@gmail.com)**. Licensing and
+billing inquiries use the same address.
+
+Provide:
+
+- Plugin `ref` / version from `pubspec.lock`
+- iOS bundle ID and Android `applicationId`
+- Device model and OS version
+- Whether you use a license key or evaluation mode
+- Redacted first/last characters of the key if licensed (never send the full key
+  in public channels)
