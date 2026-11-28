@@ -93,7 +93,9 @@ for fw in Lens24.xcframework lens24f.xcframework; do
   fi
 done
 
-DIST="$(cd "$(dirname "$DIST")" 2>/dev/null && pwd)/$(basename "$DIST")" || true
+if [[ "$DIST" != /* ]]; then
+  DIST="$(cd "${ROOT}/$(dirname "$DIST")" 2>/dev/null && pwd)/$(basename "$DIST")"
+fi
 if [[ ! -d "$DIST/.git" ]]; then
   echo "error: lens24f-ios repo not found at ${DIST} (expected git clone of https://github.com/vlasentiy/lens24f-ios.git)" >&2
   exit 1
@@ -108,6 +110,15 @@ else
   cp -R "${SRC}/Lens24.xcframework" "${SRC}/lens24f.xcframework" "${DIST}/Frameworks/"
 fi
 
+NOTICES="${ROOT}/ios/THIRD_PARTY_NOTICES"
+if [[ -f "$NOTICES" ]]; then
+  if [[ "$DRY_RUN" -eq 1 ]]; then
+    echo "[dry-run] cp ${NOTICES} → ${DIST}/THIRD_PARTY_NOTICES"
+  else
+    cp "$NOTICES" "${DIST}/THIRD_PARTY_NOTICES"
+  fi
+fi
+
 if [[ "$DO_COMMIT" -eq 0 ]] && [[ "$DO_PUSH" -eq 1 ]]; then
   echo "error: --push requires --commit" >&2
   exit 1
@@ -118,6 +129,9 @@ if [[ "$DO_COMMIT" -eq 1 ]]; then
     MESSAGE="chore(ios): update XCFrameworks for lens24f ${VERSION}"
   fi
   run git -C "$DIST" add Frameworks
+  if [[ -f "${DIST}/THIRD_PARTY_NOTICES" ]]; then
+    run git -C "$DIST" add THIRD_PARTY_NOTICES
+  fi
   if [[ "$DRY_RUN" -eq 1 ]]; then
     echo "[dry-run] git -C $DIST commit -m \"$MESSAGE\""
   else

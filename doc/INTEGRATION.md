@@ -61,7 +61,7 @@ In your app’s `pubspec.yaml`:
 dependencies:
   flutter:
     sdk: flutter
-  lens24f: ^0.0.1
+  lens24f: ^0.0.2
 ```
 
 Then:
@@ -76,7 +76,7 @@ flutter pub get
   lens24f:
     git:
       url: https://github.com/vlasentiy/lens24f.git
-      ref: v0.0.1
+      ref: v0.0.2
 ```
 
 ---
@@ -219,7 +219,8 @@ Minimal wiring lives in `demo_home_page.dart`. API docs are under `lib/`.
 
 ## 4. iOS setup
 
-- **Minimum iOS:** 15.0 (plugin podspec and `Lens24.xcframework`).
+- **Minimum iOS:** **15.6** (plugin podspec and shipped `Lens24.xcframework`;
+  verify with `vtool -show …/Lens24 | grep minos` on your built app).
 - **Device required:** card scanning needs a **physical iPhone**. The vendored
   `Lens24.xcframework` is **device-only** (`ios-arm64`); host apps **cannot**
   link lens24f for the **iOS Simulator** in current releases. Use a device for
@@ -262,7 +263,7 @@ cd ..
 
 On first install (or after a plugin version bump), the lens24f pod **clones**
 [lens24f-ios](https://github.com/vlasentiy/lens24f-ios) at tag **`v` + plugin
-version** (e.g. `v0.0.1`) and vendors `Lens24.xcframework` and
+version** (e.g. `v0.0.2`) and vendors `Lens24.xcframework` and
 `lens24f.xcframework`. See [ios/BINARY_DISTRIBUTION.md](../ios/BINARY_DISTRIBUTION.md).
 
 Ensure your **bundle ID** matches the one on the license.
@@ -324,6 +325,7 @@ The **license gate** runs in the Flutter plugin, not inside the MIT SDK itself.
 
 | lens24f version | lens24f-ios Git tag | Maven `io.github.vlasentiy:lens24` |
 |-----------------|---------------------|--------------------------------------|
+| `0.0.2`         | `v0.0.2`            | **3.1.0**                            |
 | `0.0.1`         | `v0.0.1`            | **3.1.0**                            |
 
 Pin `ref:` in `pubspec.yaml` to a **tag** when you need reproducible builds.

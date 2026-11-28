@@ -2,7 +2,7 @@ PODS:
   - Flutter (1.0.0)
   - integration_test (0.0.1):
     - Flutter
-  - lens24f (0.0.1):
+  - lens24f (0.0.2):
     - Flutter
 
 DEPENDENCIES:
@@ -21,7 +21,7 @@ EXTERNAL SOURCES:
 SPEC CHECKSUMS:
   Flutter: 71a624a5bc0c04062bf19101d501e466baf2fb47
   integration_test: 4a889634ef21a45d28d50d622cf412dc6d9f586e
-  lens24f: d82330566a31b792ae60d9a158bdf0f9f948624c
+  lens24f: 2c4f0e7660a511f30e70bd29b6b4e5881b4a5e81
 
 PODFILE CHECKSUM: cfa20ce762c7983cc372416a826c4819ef8945bd
 

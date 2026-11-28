@@ -1,0 +1,85 @@
+Lens24 iOS XCFramework distribution (lens24f-ios)
+=================================================
+
+This file accompanies the prebuilt Lens24.xcframework and lens24f.xcframework
+binaries. The frameworks are proprietary (see LICENSE in this repository).
+They embed or link open-source components listed below.
+
+Integrators: retain this file (or equivalent attribution) as required by your
+legal review and the lens24f commercial LICENSE §3. Flutter pub dependencies
+do not list these native components; compliance is not visible from pubspec.lock
+alone.
+
+---
+
+1. lens24f (Flutter bridge XCFramework)
+
+   Dart runtime dependency at publish time: plugin_platform_interface (BSD-3-Clause).
+
+   The bridge binary is built from the lens24f plugin repository; license
+   verification and trial enforcement for iOS are implemented inside the closed
+   Lens24 recognizer (see item 2), not in pub-shipped Swift sources.
+
+---
+
+2. Lens24 recognizer (Lens24.xcframework)
+
+   Proprietary Lens24 card recognition SDK. Portions are derived from the
+   PayCards / card-scan lineage (MIT). See item 10.
+
+   Embedded native stacks (representative; see lens24i in-tree LICENSE files):
+
+   Project: Caffe
+   URL: http://caffe.berkeleyvision.org/
+   License: BSD 2-Clause
+   Reference: https://github.com/BVLC/caffe/blob/master/LICENSE
+
+   Project: Eigen
+   URL: https://eigen.tuxfamily.org
+   License: MPL2, LGPL3+
+   Reference: https://eigen.tuxfamily.org/index.php?title=Main_Page#License
+
+   Project: libyuv
+   URL: https://chromium.googlesource.com/libyuv/libyuv/
+   License: BSD
+   Reference: https://chromium.googlesource.com/libyuv/libyuv/+/refs/heads/main/LICENSE
+
+   Project: OpenCV (Open Source Computer Vision Library)
+   URL: https://opencv.org/
+   License: BSD 3-Clause
+   Reference: https://opencv.org/license/
+
+   Project: Protocol Buffers (protobuf)
+   URL: https://github.com/protocolbuffers/protobuf
+   License: BSD 3-Clause
+   Reference: https://github.com/protocolbuffers/protobuf/blob/main/LICENSE
+
+   Project: GPUImage (subset vendored under lens24i)
+   URL: https://github.com/BradLarson/GPUImage
+   License: BSD 3-Clause
+   Reference: https://github.com/BradLarson/GPUImage/blob/master/License.txt
+
+   Project: Monocypher (Ed25519 license verification)
+   URL: https://monocypher.org/
+   License: BSD-2-Clause or CC0 (dual-licensed; see upstream)
+   Reference: https://monocypher.org/LICENSE.html
+
+---
+
+3. Android counterpart (not shipped in this repo)
+
+   Customer Android apps use io.github.vlasentiy:lens24 from Maven Central.
+   Third-party listing: LICENSE-ThirdParty.txt in the Lens24 Android SDK
+   repository (lens24a).
+
+---
+
+4. PayCards / legacy lineage
+
+   Lens24 recognizer code paths retain lineage from PayCards_Android (MIT).
+   Reference: https://github.com/faceterteam/PayCards_Android#license
+   Copyright and MIT notice from upstream apply to derived portions.
+
+---
+
+Copyright (c) 2026 Vlas Artanov. Proprietary binaries — see LICENSE.

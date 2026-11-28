@@ -80,7 +80,7 @@ Examples:
 ./ios/scripts/publish_lens24f_ios.sh --skip-build --commit --push -n
 ```
 
-**Version alignment:** `pubspec.yaml` `0.0.2` → tag **`v0.0.2`** on lens24f-ios. The podspec clones that tag on customer `pod install`. **Never force-retag** a tag customers already use; bump the plugin version and publish **`v0.0.3`** (etc.) instead.
+**Version alignment:** `pubspec.yaml` `0.0.2` → tag **`v0.0.2`** on lens24f-ios. The podspec clones that tag on customer `pod install`. **Never force-retag** a tag customers already use on the remote; bump the plugin version and publish **`v0.0.3`** (etc.) instead. See [doc/IOS_POD_INSTALL_CHECKLIST.md](../doc/IOS_POD_INSTALL_CHECKLIST.md).
 
 ## Maintainer release runbook
 
@@ -92,11 +92,12 @@ Examples:
    `lens24f_privacy` covers bridge APIs).
 4. Publish: `./ios/scripts/publish_lens24f_ios.sh --skip-build --commit --push`
    (creates a **new** tag; script refuses if the tag already exists).
-5. **Clean-machine check** (from a clone without `ios/Frameworks/`):
+5. Copy `ios/THIRD_PARTY_NOTICES` into lens24f-ios (the publish script does this).
+6. **Clean-machine check** (from a clone without `ios/Frameworks/`):
    `rm -rf ios/Frameworks && cd example/ios && pod install --clean-install` —
-   verify clone from GitHub, `.lens24f-ios-tag`, and a device smoke scan.
-6. **Pending:** republish **v0.0.2** (or next version) so `lens24f.xcframework`
-   includes Phase 4/5 Swift fixes (license errors, trial fail-closed, app-switcher cover).
+   verify clone from GitHub, `.lens24f-ios-tag`, `THIRD_PARTY_NOTICES`, and a device smoke scan.
+7. After lens24i changes, run `./ios/scripts/build_lens24f_xcframework.sh --rebuild-all`
+   (requires Flutter **≥ 3.47.6** / Dart **3.13.5** per `pubspec.yaml`) before publish.
 
 ## Never publish to customers
 

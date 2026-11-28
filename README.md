@@ -7,7 +7,7 @@ scanning SDK on **iOS and Android**, with **offline license** verification.
 
 ```yaml
 dependencies:
-  lens24f: ^0.0.1
+  lens24f: ^0.0.2
 ```
 
 See the **[integration guide](doc/INTEGRATION.md)** for license setup, iOS `pod install`, and Android notes.

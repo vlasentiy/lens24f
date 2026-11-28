@@ -22,7 +22,7 @@ ENV["LENS24F_FORCE_FRAMEWORK_REBUILD"] = "1" if force_framework_rebuild
 
 Pod::Spec.new do |s|
   s.name             = 'lens24f'
-  s.version          = '0.0.1'
+  s.version          = '0.0.2'
   s.summary          = 'Flutter plugin for Lens24 card scanning.'
   s.description      = <<-DESC
 Flutter plugin bridging the Lens24 iOS/Android card recognizer SDKs.
@@ -32,7 +32,7 @@ Flutter plugin bridging the Lens24 iOS/Android card recognizer SDKs.
   s.author           = { 'Vlas Artanov' => 'vlas.artanov@gmail.com' }
   s.source           = { :path => '.' }
   s.dependency 'Flutter'
-  s.platform = :ios, '15.0'
+  s.platform = :ios, '15.6'
   s.swift_version = '5.0'
 
   binaries_repo = 'https://github.com/vlasentiy/lens24f-ios.git'
@@ -107,7 +107,7 @@ Flutter plugin bridging the Lens24 iOS/Android card recognizer SDKs.
     s.preserve_paths = 'Frameworks/**/*', 'lens24f/Sources/lens24f/PrivacyInfo.xcprivacy'
   end
 
-  # Device-only XCFramework (ios-arm64). Simulator is not supported by Lens24 0.0.1.
+  # Device-only XCFramework (ios-arm64). Simulator is not supported in lens24f-ios.
   lens24_pod_slice = '"${PODS_TARGET_SRCROOT}/Frameworks/Lens24.xcframework/ios-arm64"'
   # PODS_TARGET_SRCROOT is empty on the host app; use the Flutter plugin symlink path.
   lens24_app_slice = '"${PODS_ROOT}/../.symlinks/plugins/lens24f/ios/Frameworks/Lens24.xcframework/ios-arm64"'
