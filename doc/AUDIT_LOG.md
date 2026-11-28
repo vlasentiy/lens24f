@@ -9,7 +9,7 @@
 | P00-005 | 0 | P1 | lens24f | `ios/Frameworks/*.xcframework` | Vendored `Lens24` / `lens24f` XCFrameworks lack `PrivacyInfo.xcprivacy` while INTEGRATION.md §4 claims they ship manifests. | Add manifests to binaries or correct docs; Phase 6. | mitigated |
 | P00-006 | 0 | P1 | lens24i, lens24a | `CrossPlatform/` | iOS and Android CrossPlatform trees differ in all 55 compared files (not whitespace-only), including API renames (`Lens24Mode` vs `Lens24RecognizerMode`). | Parity matrix and drift policy in Phase 8. | open |
 | P00-007 | 0 | P1 | lens24a, product | Threat model | Public MIT `vlasentiy/Lens24` includes C++ recognizer core and model assets; closed iOS binary mainly protects UI/bridge packaging. | Document in license/crypto and commercial phases (4, 18, 21). | open |
-| P00-008 | 0 | P2 | lens24f | `android/build.gradle` | JitPack repository in `allprojects` with no clear dependency need. | Remove if unused; Phase 7 / 14. | open |
+| P00-008 | 0 | P2 | lens24f | `android/build.gradle` | JitPack repository in `allprojects` with no clear dependency need. | Remove if unused; Phase 7 / 14. | fixed |
 | P00-009 | 0 | P2 | lens24f, lens24i, lens24a | CI | No `.github/` workflows in any of the three repos at audit time. | Add minimal CI in Phase 12 / O1. | open |
 | P00-010 | 0 | P2 | lens24f | `doc/AUDIT_*.md` | Audit plan/log would ship on pub.dev unless excluded. | Add `doc/AUDIT_*.md` to `.pubignore`; Phase 1. | fixed |
 | P01-001 | 1 | P1 | lens24f | `CHANGELOG.md` / `pubspec.yaml` | `version: 0.0.1` while **Unreleased** documents a **Breaking** removal of `getPlatformVersion()`; first pub.dev release will not match changelog semantics (Keep a Changelog). | Before publish: either move breaking note into `0.0.1` if never shipped, or bump to `0.0.2` (+ podspec) and release that version. | fixed |
@@ -86,6 +86,11 @@
 | P06-007 | 6 | P2 | lens24f | `lens24f_privacy` | Possible duplicate privacy bundle (pod resource + xcframework). | Verify on next device build after republish. | open |
 | P06-008 | 6 | P2 | lens24f | `doc/INTEGRATION.md` §4 | Missing simulator, SPM, prerequisites, size, export compliance. | INTEGRATION §4 expanded. | fixed |
 | P06-009 | 6 | P2 | lens24f | pub package | Swift bridge + license gate sources ship on pub/git path. | P04-001 binary gate epic. | open |
+| P07-001 | 7 | P1 | lens24f, lens24a | Maven `lens24:3.0.0` | Published artifact API behind plugin Kotlin (`CardImageCache`, `RESULT_CARD_IMAGE_URI`, watermark APIs); `useLocal=false` / customer path fails `:lens24f:compileDebugKotlin`. | Publish new lens24 Maven version; bump `lens24MavenVersion` in lens24f. | open |
+| P07-002 | 7 | P2 | lens24f | `example/android/settings.gradle.kts` | Example always applies `lens24_include.gradle` (local SDK when sibling lens24a exists). | Document maintainer-only; INTEGRATION §5 + BINARY_DISTRIBUTION. | mitigated |
+| P07-003 | 7 | P2 | lens24f | `android/build.gradle` | Plugin `minSdk` 24 vs SDK `minSdk` 21 when built from lens24a. | Document effective floor API 24 in INTEGRATION §5. | fixed |
+| P07-004 | 7 | P2 | lens24f | `android/build.gradle` | Plugin AAR has no `consumerProguardFiles` for license gate (SDK ships consumer rules only). | Release APK evidence (P18-007); optional plugin rules in Phase 14. | open |
+| P07-005 | 7 | P2 | lens24f | `android/gradle.properties` | `lens24MavenVersion` only in plugin tree; customers pick up pin via lens24f release, not override. | Document in INTEGRATION §5 / BINARY_DISTRIBUTION. | fixed |
 | P02-008 | 2 | P2 | lens24f | example vs package | `decodeCardImageBase64` only in example. | Optional package helper in 0.0.2 or keep example-only. | open |
 
 ---
@@ -542,7 +547,7 @@ flowchart LR
 
 **R8 verification:** `flutter build apk --release` in `example/` succeeded (~61.7 MB APK, R8 on); built against **local** lens24a, not Maven — compile-only evidence for P18-007.
 
-**Next:** Phase 6 — see Phase 6 section below.
+**Next:** Phase 7 — see Phase 7 section below.
 
 ---
 
@@ -586,4 +591,57 @@ See [ios/BINARY_DISTRIBUTION.md](../ios/BINARY_DISTRIBUTION.md): version bump �
 | P1 | **P06-001** (republish binaries); **P06-004** (simulator) |
 | P2 | P06-006, P06-007, P06-009; P00-005 partial (Lens24 binary manifest in lens24i) |
 
-**Next:** Phase 7 — Android shim and Maven.
+**Next:** Phase 7 — see Phase 7 section below.
+
+---
+
+## Phase 7 — Android plugin shim and Maven SDK
+
+**Tier:** B  
+**Status:** Complete (audit + lens24f remediate 2026-09-29)  
+**Exit criteria:** No P0 on **customer** Maven release path — **not met** until **P07-001** (Maven `3.0.0` API drift vs plugin); dependency **resolve** verified.
+
+### Integrator checklist (summary)
+
+| Item | Status |
+|------|--------|
+| Maven `io.github.vlasentiy:lens24` (no lens24a clone) | Documented INTEGRATION §5 |
+| Do not apply `lens24_include.gradle` in host apps | Documented §5 + example comment |
+| `applicationId` / license binding | Existing §2 |
+| minSdk **24+**, ABIs armeabi-v7a / arm64-v8a | INTEGRATION §5 |
+| Manifest merge CAMERA / FLASHLIGHT / VIBRATE | INTEGRATION §5 |
+| R8: SDK `proguard-customer.pro`; verify release APK | §2 checklist; P18-007 |
+| 16 KB page size (Play) | lens24a native link flag; noted §5 |
+| Predictive back merge | INTEGRATION §5 |
+
+### Maintainer runbook
+
+See [android/BINARY_DISTRIBUTION.md](../android/BINARY_DISTRIBUTION.md): sibling **lens24a**, `lens24.properties` / `lens24.properties.example`, `useLocal=false` to mimic licensees. Publish new **`lens24`** artifacts from **lens24a**; then bump `lens24MavenVersion` in lens24f.
+
+### Positive controls
+
+| Control | Location |
+|---------|----------|
+| Maven when `:lens24-sdk` absent | `android/build.gradle` |
+| `useLocal=false` forces Maven | `lens24_include.gradle` |
+| JitPack removed | `android/build.gradle` |
+| SDK consumer ProGuard | lens24a `proguard-customer.pro` |
+| 16 KB max page size | lens24a `CMakeLists.txt` |
+| Activity lifecycle + scan results | `Lens24fPlugin.kt` |
+
+### Verification (2026-09-29)
+
+- `android/lens24.properties` with `useLocal=false`: Gradle logs Maven `io.github.vlasentiy:lens24:3.0.0`; `:dependencies` resolves artifact from Central.
+- `:lens24f:compileDebugKotlin` with Maven pin **fails** (unresolved `CardImageCache`, `RESULT_CARD_IMAGE_URI`, watermark APIs) — **P07-001**.
+- Same compile with local `:lens24-sdk` **succeeds**.
+- `flutter test` — 21 passed.
+
+### Phase 7 summary
+
+| Severity | Open |
+|----------|------|
+| P0 | — |
+| P1 | **P07-001** (republish Maven lens24 + bump pin) |
+| P2 | P07-004; P07-002 mitigated |
+
+**Next:** Phase 8 — Cross-platform recognition parity (lens24i ↔ lens24a).

@@ -273,9 +273,31 @@ Swift from source; do not use these flags in customer apps.
 
 ## 5. Android setup
 
-- The plugin depends on the Lens24 Android SDK
-  **`io.github.vlasentiy:lens24`** (MIT) from Maven Central by default.
-- Ensure your app **`applicationId`** matches the one on the license.
+### Integrator checklist (Maven-only)
+
+- [ ] Add **lens24f** via `pubspec.yaml` and run `flutter pub get` — **do not** clone
+      [lens24a](https://github.com/vlasentiy/Lens24) or add `lens24_include.gradle`
+      to your host `settings.gradle`.
+- [ ] The plugin pulls **`io.github.vlasentiy:lens24`** from **Maven Central**
+      (version pinned in the plugin release, e.g. **3.0.0**). A corporate Maven
+      mirror is fine if coordinates resolve unchanged.
+- [ ] **`applicationId`** matches the id on your license (no debug suffix / wrong
+      flavor at release — see §2 checklist).
+- [ ] **minSdk:** the plugin requires **API 24+** (`minSdk` in the plugin’s
+      `android/build.gradle`). Your app’s `minSdk` must be ≥ 24 to use lens24f.
+- [ ] **ABIs:** native code in the Maven AAR is **armeabi-v7a** and **arm64-v8a**.
+- [ ] **Google Play 16 KB page size:** lens24 native libs are built with 16 KB max
+      page size in the published SDK; no extra integrator step for current releases.
+- [ ] **Release R8:** run `flutter build apk --release` (or app bundle) in CI; you
+      should not need custom ProGuard rules for `lens24.intent.**` (SDK consumer
+      rules) or the plugin license gate — see §2 checklist item on R8.
+- [ ] **Add-to-app:** forward Activity results to Flutter so `scanCard` can complete
+      (standard Flutter embedding).
+
+Maintainer local-SDK notes: [android/BINARY_DISTRIBUTION.md](../android/BINARY_DISTRIBUTION.md).
+
+### Permissions and manifest merge
+
 - **Camera and hardware:** the Lens24 SDK manifest merges `CAMERA`, `FLASHLIGHT`,
   and `VIBRATE` into your app. You do not need to declare them again in your
   host `AndroidManifest.xml` unless your policy requires explicit documentation.
@@ -285,6 +307,9 @@ Swift from source; do not use these flags in customer apps.
   Flutter routes, keep that flag on your app’s `<application>` (if merge does not
   apply), use `PopScope` instead of deprecated `WillPopScope`, and optionally
   set `PredictiveBackPageTransitionsBuilder` in `ThemeData.pageTransitionsTheme`.
+
+The plugin’s own `AndroidManifest.xml` is empty; permissions and scanner activities
+come from the merged Maven SDK manifest.
 
 No extra steps beyond a normal Flutter Android build after `flutter pub get`,
 unless your organization mirrors Maven or uses a private artifact proxy.

@@ -27,6 +27,7 @@ plugins {
 
 include(":app")
 
-// Local Lens24 SDK for development (see android/lens24_include.gradle).
+// Maintainer / example only: optional local lens24a via lens24_include.gradle.
+// Customer host apps must NOT copy this — the plugin resolves Maven Central by default.
 extra["lens24PluginAndroidDir"] = file("../../android")
 apply(from = file("../../android/lens24_include.gradle"))
