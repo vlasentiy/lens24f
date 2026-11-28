@@ -162,6 +162,18 @@
 | P21-013 | 21 | P2 | lens24f, product | SKUs | One token = one iOS + one Android ID; flavors/extensions undefined in pricing. | Define SKUs for extra IDs / annual seats. | open |
 | P21-014 | 21 | P2 | lens24f | Billing privacy | No licensor privacy policy; Paddle vs Payoneer controller roles not documented. | Privacy policy + DPA posture for checkout. | open |
 | P21-015 | 21 | P2 | lens24f | Tax / invoices | No runbook for Paddle VAT (MoR) vs Payoneer enterprise invoices (EU B2B reverse charge). | Sales-ops checklist item 6. | open |
+| P14-001 | 14 | P1 | lens24f, lens24f-ios | iOS distribution | Customer XCFrameworks ship without bundled third-party notice file — supply-chain facet of **P21-001**. | `THIRD_PARTY_NOTICES` with lens24f-ios republish. | open |
+| P14-002 | 14 | P1 | lens24i, lens24a | Copyright / LICENSE | lens24i has no root LICENSE; lens24a WT removes author headers (58 files); **P08-011**, **P10-007**. | Restore notices; lens24i LICENSE. | open |
+| P14-003 | 14 | P1 | lens24i, lens24a | Vendored native CVE posture | OpenCV **3.0**, protobuf **2.x**, Caffe fork in shipped binaries; no CVE monitoring — **P09-012**. | Qualitative track + upgrade path; Core ML backlog. | open |
+| P14-004 | 14 | P1 | lens24i, lens24a, process | SBOM | No generated SBOM; dual `CrossPlatform/` trees — **P08-007**. | Maintainer SBOM template → SPDX in CI (**P14-012**). | open |
+| P14-005 | 14 | P2 | lens24f | `prepare_command` | lens24f-ios clone on `pod install` without checksum — **P06-006**. | Tag pin + checksum gate in Phase 12 CI. | open |
+| P14-006 | 14 | P2 | lens24a | Secrets hygiene | `my-public-key.asc` untracked, not in `.gitignore` — **P10-007**. | Add to `.gitignore`; never commit. | open |
+| P14-007 | 14 | P2 | lens24i | Binary provenance | `Lens24.xcframework` / frameworks tracked in git — **P09-013**. | CI-built artifacts only. | open |
+| P14-008 | 14 | P2 | lens24f | `pubspec.yaml` | `LicenseRef-Lens24-Commercial-1.0`; pub.dev reads root LICENSE — **P21-012**. | Document for integrators; optional SPDX. | open |
+| P14-009 | 14 | P2 | lens24f | ProGuard | Plugin AAR lacks `consumerProguardFiles` for license gate — **P07-004**. | Optional consumer rules in plugin. | open |
+| P14-010 | 14 | P2 | lens24f, product | MIT recognizer public | `vlasentiy/Lens24` MIT source vs commercial lens24f wrap — **P00-007**. | Product/legal clarity in THIRD_PARTY_NOTICES. | open |
+| P14-011 | 14 | P2 | lens24a | Positive control | AAR bundles `assets/licenses/` (`LICENSE.md`, `LICENSE-ThirdParty.txt`). | Point Flutter integrators to merged SDK notices. | open |
+| P14-012 | 14 | P2 | lens24f, lens24i, lens24a | Automation | No `.github/workflows` for deps/SBOM/CVE — **P00-009**. | Minimal CI in Phase 12. | open |
 | P02-008 | 2 | P2 | lens24f | example vs package | `decodeCardImageBase64` only in example. | Optional package helper in 0.0.2 or keep example-only. | open |
 
 ---
@@ -237,7 +249,7 @@ Matches [AUDIT_PLAN.md](AUDIT_PLAN.md) execution roadmap: `0 → 1 → 2 → 3 �
 | 10 | Native clean architecture (Android) | L | Done — see Phase 10 section |
 | 17 | Documentation coherence | M | Done — see Phase 17 section |
 | 21 | License product & commercial sales | M | Done — see Phase 21 section |
-| 14 | Dependencies & supply chain | M | P00-001; lens24a `my-public-key.asc` hygiene |
+| 14 | Dependencies & supply chain | M | Done — see Phase 14 section |
 | 12 | Testing strategy | M | No CI yet |
 | 13 | Static analysis & style | S | lens24f surfaces |
 | 15 | Performance budgets | M | |
@@ -1228,4 +1240,134 @@ flowchart LR
 
 No edits to LICENSE, INTEGRATION, README, CHANGELOG, lens24i, or lens24f-ios in this phase.
 
-**Next:** Phase 14 — Dependencies, licenses, supply chain.
+**Next:** Phase 14 — see Phase 14 section below.
+
+---
+
+## Phase 14 — Dependencies, licenses, supply chain
+
+**Tier:** B  
+**Status:** Complete (audit-only 2026-10-08)  
+**Exit criteria:** No P0 secret or license contradiction blocking publish — **met** for secrets (**P00-001** reaffirmed); P1 notice/SBOM gaps remain (**P14-001** … **P14-004**).
+
+**Scope:** [LICENSE](../LICENSE), [pubspec.yaml](../pubspec.yaml), [android/build.gradle](../android/build.gradle), `.pubignore` / `.gitignore`, `tool/keys/`; customer paths Maven `lens24` (lens24a), lens24f-ios XCFrameworks (lens24i source for SBOM); qualitative CVE on vendored native stacks. No SPDX file or legal notice text authored this phase.
+
+### License & product layers
+
+| Layer | Customer artifact | License / notices | Gap |
+|-------|-------------------|-------------------|-----|
+| lens24f pub package | Dart plugin | Commercial [LICENSE](../LICENSE); `LicenseRef-Lens24-Commercial-1.0` | **P14-008** |
+| Dart runtime (pub) | `plugin_platform_interface` only | BSD-style (via Flutter SDK) | — |
+| Dart dev-only | `cryptography` | Not in published package | Positive |
+| Android plugin | Kotlin + Tink 1.16.0 | Apache 2.0 (Tink) | — |
+| Android SDK | Maven AAR | MIT + `LICENSE-ThirdParty.txt` in `assets/licenses/` | **P14-011** (surfacing) |
+| Android native (in AAR) | Caffe, OpenCV 3.0, protobuf 2.x, libyuv, eigen, PayCards lineage | Listed in third-party file | **P14-003** |
+| iOS SDK | `Lens24.xcframework` | Proprietary; no bundled OSS notice file | **P14-001** |
+| iOS native | GPUImage, OpenCV, Caffe, protobuf (`Vendors/`) | Same as Android stack (forked trees) | **P14-003**, **P14-004** |
+| iOS bridge | `lens24f.xcframework` | Proprietary lens24f-ios | **P14-005** fetch |
+| Public MIT source | `vlasentiy/Lens24` | Recognizer forkable — product note | **P14-010** |
+
+```mermaid
+flowchart TB
+  subgraph customer [Customer receives]
+    Pub[lens24f pub package]
+    Maven[lens24 AAR MIT]
+    XC[lens24f-ios XCFrameworks]
+  end
+  subgraph notices [Notice files today]
+    LF_LICENSE[lens24f LICENSE commercial]
+    AAR_TP[lens24a LICENSE-ThirdParty in AAR]
+    IOS_TP[missing in lens24f-ios]
+  end
+  Pub --> LF_LICENSE
+  Maven --> AAR_TP
+  XC --> IOS_TP
+```
+
+### Secrets & publish hygiene (2026-10-08)
+
+| Check | Result |
+|-------|--------|
+| `dart pub publish --dry-run` | **Pass** — archive lists `tool/keys/README.md`, `license_public_key.dart`, `tool/license/*`; **no** `ed25519_private.hex`, **no** `issue_license.dart`, **no** `doc/AUDIT_*`. 1 warning: dirty git tree (unrelated example/ios files), not secrets. |
+| `.pubignore` mirrors private key + audit docs | Yes (**P00-001**) |
+| `git ls-files tool/keys/` | `README.md`, `license_public_key.dart` only |
+| lens24a `my-public-key.asc` | Untracked; not gitignored (**P14-006**) |
+| lens24a `keys/`, `private.properties` | gitignored |
+
+**P0 secret exit:** no path found for private Ed25519 seed or `.asc` in pub/Maven/customer iOS binary docs.
+
+### Qualitative CVE posture (vendored native)
+
+| Component | Pinned / era | Shipped via | CVE posture |
+|-----------|--------------|-------------|-------------|
+| OpenCV | 3.0 (jni + iOS static) | AAR / Lens24.xcframework | **High** — unmaintained major; image decode paths; no repo scanner |
+| protobuf | 2.x fork | Native link | **Medium** — parser C++ |
+| Caffe (BVLC fork) | In-tree | Native inference | **Medium** — offline only |
+| libyuv, eigen | In-tree | Native | **Low–medium** — see lens24a third-party file |
+| GPUImage | iOS Vendors | Lens24 binary | **Low** CVE; **P09-003** symbol export |
+| AndroidX CameraX / Material | Maven (lens24a) | AAR | **Low** — Google-maintained coords |
+| Tink | 1.16.0 | lens24f plugin AAR | **Low** — Google-maintained |
+
+Dual **CrossPlatform/** trees require duplicate SBOM maintenance until **P08-007**.
+
+### SBOM outline (maintainer template)
+
+Columns: `Component | Version | Location | License | Customer path | CVE note`
+
+Use lens24a [LICENSE-ThirdParty.txt](file:///Users/dn240293avo/Projects/home/android/lens24a/LICENSE-ThirdParty.txt) as the Android native baseline; extend with GPUImage and iOS-only vendored paths under `lens24i/Lens24/Vendors/`. Automate export in **P14-012** / Phase 12.
+
+### THIRD_PARTY_NOTICES outline (future file — not created this phase)
+
+1. **lens24f** — commercial license; Dart deps (`plugin_platform_interface` only at runtime).
+2. **Android `io.github.vlasentiy:lens24`** — MIT + full text or pointer to AAR `assets/licenses/`.
+3. **iOS `Lens24.xcframework` + `lens24f.xcframework`** — proprietary wrapper + **Embedded open-source** section (OpenCV, Caffe, protobuf, libyuv, eigen, GPUImage, PayCards attribution).
+4. **PayCards / legacy Wallet One lineage** — match Android LICENSE.md; iOS code path (**P21-002** bundle ID rename separate).
+5. **Integrator note** — Flutter apps must comply with merged Maven manifest SDK **and** pod-vendored XCFrameworks (not visible in `pubspec.lock`).
+
+### `pubspec.yaml` `license:` (integrator note)
+
+- `license: LicenseRef-Lens24-Commercial-1.0` is a custom identifier; pub.dev displays the root **LICENSE** file content (**P14-008** / **P21-012**).
+- Runtime pub dependencies are minimal; **card recognition and Ed25519 verify are native** (Maven + XCFrameworks).
+- `cryptography` is **dev_dependency** only; issuer script `tool/issue_license.dart` is excluded from publish (`.pubignore`).
+- Compliance for OpenCV/Caffe/etc. is **not** derivable from `pubspec.lock` alone.
+
+### Ranked themes
+
+| Rank | ID | Theme | Sev | Related |
+|------|-----|-------|-----|---------|
+| 1 | P14-001 | iOS missing third-party notices | P1 | P21-001 |
+| 2 | P14-002 | Copyright / LICENSE gaps | P1 | P08-011, P10-007 |
+| 3 | P14-003 | Aged native stack CVE posture | P1 | P09-012 |
+| 4 | P14-004 | No SBOM; dual CrossPlatform | P1 | P08-007 |
+| 5 | P14-005 | lens24f-ios fetch without checksum | P2 | P06-006 |
+| 6 | P14-006 | Stray `.asc` not gitignored | P2 | P10-007 |
+| 7 | P14-007 | Binaries in lens24i git | P2 | P09-013 |
+| 8 | P14-008 | pubspec LicenseRef | P2 | P21-012 |
+| 9 | P14-009 | Plugin consumer ProGuard | P2 | P07-004 |
+| 10 | P14-010 | Public MIT recognizer vs commercial wrap | P2 | P00-007 |
+| 11 | P14-011 | AAR licenses (positive) | P2 | — |
+| 12 | P14-012 | No SBOM/dep CI | P2 | P00-009, Phase 12 |
+
+### Positive controls
+
+| Control | Evidence |
+|---------|----------|
+| Private Ed25519 seed gitignored + `.pubignore` | **P00-001** |
+| Publish dry-run excludes secrets and audit docs | 2026-10-08 dry-run |
+| Public verify key only in git under `tool/keys/` | `license_public_key.dart` |
+| Android AAR ships `LICENSE.md` + third-party list | lens24a packaging |
+| `cryptography` not a runtime pub dep | `pubspec.yaml` |
+| Commercial LICENSE §3 acknowledges MIT Android SDK separately | No contradiction with MIT Maven coord |
+| Issuer tooling optional off-repo seed | `LENS24_LICENSE_SEED_FILE` |
+
+### Phase 14 summary
+
+| Severity | Open |
+|----------|------|
+| P0 | — (secrets / publish path) |
+| P1 | P14-001 … P14-004 |
+| P2 | P14-005 … P14-012 |
+
+No new repo files; lens24a/lens24i/lens24f-ios sources unchanged.
+
+**Next:** Phase 12 — Testing strategy and coverage gaps.
