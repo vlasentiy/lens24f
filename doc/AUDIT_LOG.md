@@ -184,6 +184,16 @@
 | P12-008 | 12 | P2 | lens24f | CI hygiene | No `license_vectors.json` sync check or `pub publish --dry-run` on PR — **P14-012**. | Add to proposed workflow. | open |
 | P12-009 | 12 | P2 | lens24f, product | Device QA | Real scan + camera not automatable in default CI. | Phase 19 manual script. | open |
 | P12-010 | 12 | P2 | lens24f | Positive control | **21** `flutter test` + JVM `Lens24LicenseVerifierTest` / plugin tests; shared vectors **P04-005**; P0 mock flows at Dart channel. | Keep in tier-1 CI. | open |
+| P13-001 | 13 | P1 | lens24f | `Lens24fPlugin.kt` | `:lens24f:lintDebug` **fails**: `RestrictedApi` on `IntentUtils.getParcelableExtra` in `onActivityResult` (line ~186); `@Suppress` only on `applyFrameColor`. | Extend `@Suppress("RestrictedApi")` or use supported parcelable API; gate lint in Phase 12 CI. | open |
+| P13-002 | 13 | P1 | lens24a | `sdk` lint | `:sdk:lint` **fails** (2× `NewApi`): `MenuItem#setContentDescription` (API 26), `windowLightStatusBar` in `values/styles.xml` (API 23) vs `minSdk 21`. | `values-v23`/`v26` splits or `@RequiresApi`; maintainer SDK surface only. | open |
+| P13-003 | 13 | P2 | lens24f | `dart analyze` | `lib test`: **2 info** — unnecessary `material.dart` import in channel test; `use_full_hex_values_for_flutter_colors`. | Auto-fix; treat `info` as CI warning if desired. | open |
+| P13-004 | 13 | P2 | lens24f | `dart format` | `dart format --set-exit-if-changed` would rewrite **11** files (4 under `test/`/`tool/`, 7 under `example/`). | Run `dart format .` before release / add format check to **P12-001** CI. | open |
+| P13-005 | 13 | P2 | lens24f | `analysis_options.yaml` | Root + example add `analyzer.exclude` for `android/**`, `ios/**`, `build/**` (local unstaged at audit); avoids analyzing native trees. | Commit excludes; align example with package. | open |
+| P13-006 | 13 | P2 | lens24f | Phase 2 log | Phase 2 still claims `dart analyze lib test` — no issues; test layer now has 2 infos (**P13-003**). | Refresh Phase 2 note or accept infos-only drift. | open |
+| P13-007 | 13 | P2 | lens24f, lens24i | iOS static analysis | No SwiftLint config; vendored XCFramework path not analyzed; `xcodebuild` warning inventory not run (cost). | Optional macOS CI `xcodebuild` + SwiftLint on `ios/lens24f/Sources` only. | open |
+| P13-008 | 13 | P2 | lens24f | Android lint warnings | Plugin lint: `UseKtx` on `Lens24LicenseGate`; `NewerVersionAvailable` (AGP, Tink, Mockito, json) — **P14** overlap. | KTX `edit` extension; dep bumps in supply-chain phase. | open |
+| P13-009 | 13 | P2 | lens24f | Dead code | No orphaned symbols in `lib/`; `getPlatformVersion` already removed; `decodeCardImageBase64` example-only (**P02-008**); CrossPlatform/Caffe not in scope. | No action on vendored trees. | open |
+| P13-010 | 13 | P2 | lens24f | Positive control | `dart analyze lib` — **no issues**; `:lens24f:compileDebugKotlin` OK; `package:flutter_lints` on package + example. | Keep `dart analyze lib test` in CI (**P12-001**). | open |
 | P02-008 | 2 | P2 | lens24f | example vs package | `decodeCardImageBase64` only in example. | Optional package helper in 0.0.2 or keep example-only. | open |
 
 ---
@@ -261,7 +271,7 @@ Matches [AUDIT_PLAN.md](AUDIT_PLAN.md) execution roadmap: `0 → 1 → 2 → 3 �
 | 21 | License product & commercial sales | M | Done — see Phase 21 section |
 | 14 | Dependencies & supply chain | M | Done — see Phase 14 section |
 | 12 | Testing strategy | M | Done — see Phase 12 section |
-| 13 | Static analysis & style | S | lens24f surfaces |
+| 13 | Static analysis & style | S | Done — see Phase 13 section |
 | 15 | Performance budgets | M | |
 | 16 | Accessibility & localization | S | |
 | 19 | Manual QA script | S | |
@@ -1533,4 +1543,87 @@ Optional job: `pod lib lint` / iOS build with `LENS24F_IOS_SOURCE=1` on macOS (c
 
 Audit-only: no workflow files or new test code added.
 
-**Next:** Phase 13 — Static analysis and lint gates.
+**Next:** Phase 13 — see Phase 13 section below.
+
+---
+
+## Phase 13 — Static analysis, style, and dead code
+
+**Tier:** C  
+**Status:** Complete (audit 2026-10-08)  
+**Exit criteria:** No **P0** analyzer failures on plugin **Dart / Kotlin / Swift shims** — **met** (`dart analyze lib` clean; Kotlin **compiles**; no Swift analyzer run). **Android lint** on the plugin module **fails** one error (**P13-001**); treat as P1 CI gate, not compiler P0.
+
+### Verdict
+
+**lens24f** `lib/` is analyzer-clean with default **flutter_lints**. Tests report **info**-level lints only. **Formatting** is not enforced in repo (11 files would change under `--set-exit-if-changed`). Plugin **lintDebug** fails on SDK-restricted `IntentUtils` usage in scan result handling. **lens24a** `sdk:lint` fails two **NewApi** issues on public UI resources (maintainer path). Vendored OpenCV/Caffe trees were **not** reviewed.
+
+### Evidence (2026-10-08)
+
+| Command | Result |
+|---------|--------|
+| `dart analyze lib` | No issues |
+| `dart analyze lib test` | 2 **info** (see **P13-003**) |
+| `dart analyze example/lib example/test` | No issues |
+| `dart format --output=none --set-exit-if-changed lib test tool` | Exit 1 — 4 files would change |
+| `dart format --output=none --set-exit-if-changed example/lib example/test` | Exit 1 — 7 files would change |
+| `cd example/android && ./gradlew :lens24f:compileDebugKotlin` | BUILD SUCCESSFUL |
+| `cd example/android && ./gradlew :lens24f:lintDebug` | BUILD FAILED — **1 error**, 5 warnings |
+| `cd lens24a && ./gradlew :sdk:lint` | BUILD FAILED — **2 errors**, 20 warnings |
+| iOS `xcodebuild` / SwiftLint | Not run (vendored default; shim sources under `ios/lens24f/Sources`) |
+
+### Violations — auto-fix vs manual
+
+| Bucket | Items | Action |
+|--------|-------|--------|
+| **Auto-fix** | **P13-003** (remove import, hex literal); **P13-004** (`dart format` on package + example) | Single Agent PR; safe before CI format gate |
+| **Manual — plugin** | **P13-001** `RestrictedApi` in `onActivityResult` | Suppress or replace `IntentUtils.getParcelableExtra` call site |
+| **Manual — lens24a SDK** | **P13-002** `NewApi` in fragment + styles | Resource qualifiers or API guards (not lens24f plugin) |
+| **Config** | **P13-005** analyzer excludes | Commit `analysis_options.yaml` alignment |
+| **Defer / optional** | **P13-007** Swift lint; **P13-008** dependency version lint noise | Phase 12 macOS job; Phase 14 bumps |
+
+### Dead code inventory (plugin surfaces only)
+
+| Symbol / area | Status |
+|---------------|--------|
+| `lib/` public exports (`Lens24f`, scan types, `ScannedCard`) | In use; no unused public API |
+| `getPlatformVersion()` | Removed per CHANGELOG — no stale references in `lib/` |
+| `example/lib/util/scanned_card_format.dart` `decodeCardImageBase64` | Example-only (**P02-008**) |
+| `tool/license/*`, `tool/issue_license.dart` | Maintainer; excluded from pub publish |
+| Kotlin `applyFrameColor` / iOS `CardImageEncoder` | Used on scan path |
+| CrossPlatform / Caffe / OpenCV under lens24a/lens24i | **Out of scope** per AUDIT_PLAN |
+
+### Ranked themes
+
+| Rank | ID | Theme | Sev | Related |
+|------|-----|-------|-----|---------|
+| 1 | P13-001 | Plugin Android lint error (`RestrictedApi`) | P1 | P03-011, P12-001 |
+| 2 | P13-002 | lens24a SDK lint `NewApi` | P1 | P10-008 |
+| 3 | P13-004 | No format gate | P2 | P12-001 |
+| 4 | P13-003 | Test-layer analyzer infos | P2 | — |
+| 5 | P13-005 | Analyzer exclude config | P2 | — |
+| 6 | P13-007 | iOS shim static analysis gap | P2 | P03-012, P12-006 |
+| 7 | P13-008 | Lint dependency / KTX warnings | P2 | P14-005 |
+| 8 | P13-006 | Stale Phase 2 analyze claim | P2 | Phase 17 |
+| 9 | P13-009 | Dead code (minimal) | P2 | P02-008 |
+| 10 | P13-010 | Clean `lib/` analyze (positive) | P2 | — |
+
+### Positive controls
+
+| Control | Evidence |
+|---------|----------|
+| Plugin Dart API analyzer-clean | `dart analyze lib` |
+| Kotlin shim compiles | `:lens24f:compileDebugKotlin` |
+| flutter_lints enabled | `analysis_options.yaml` + example |
+| Native ML/CV not lint-scanned | Scope limit honored |
+
+### Phase 13 summary
+
+| Severity | Open |
+|----------|------|
+| P0 | — |
+| P1 | P13-001, P13-002 |
+| P2 | P13-003 … P13-010 |
+
+Audit-only: no format/analyze fixes or lint config committed.
+
+**Next:** Phase 15 — Performance and resource budgets.
