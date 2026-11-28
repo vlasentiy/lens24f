@@ -15,6 +15,7 @@
 #   --commit         git add Frameworks/ and commit
 #   --tag TAG        Annotated tag (default: v<pubspec version>)
 #   --push           Push current branch and the tag to origin
+#   --force-retag    Allow reusing an existing tag (emergency only; mutates releases)
 #   --message MSG    Commit message (default mentions version)
 #   -n|--dry-run     Print actions only
 set -euo pipefail
@@ -28,6 +29,7 @@ DO_REBUILD_ALL=0
 DO_SKIP_BUILD=0
 DO_COMMIT=0
 DO_PUSH=0
+DO_FORCE_RETAG=0
 DRY_RUN=0
 TAG=""
 MESSAGE=""
@@ -41,6 +43,7 @@ while [[ $# -gt 0 ]]; do
     --commit) DO_COMMIT=1 ;;
     --tag) TAG="$2"; shift ;;
     --push) DO_PUSH=1 ;;
+    --force-retag) DO_FORCE_RETAG=1 ;;
     --message) MESSAGE="$2"; shift ;;
     -n|--dry-run) DRY_RUN=1 ;;
     -h|--help)
@@ -127,10 +130,26 @@ if [[ "$DO_COMMIT" -eq 1 ]]; then
 fi
 
 if [[ "$DO_PUSH" -eq 1 ]]; then
+  if [[ "$DO_FORCE_RETAG" -eq 0 ]]; then
+    if git -C "$DIST" rev-parse "$TAG" >/dev/null 2>&1; then
+      echo "error: tag ${TAG} already exists locally. Bump the version or pass --force-retag (emergency only)." >&2
+      exit 1
+    fi
+    if git -C "$DIST" ls-remote --exit-code origin "refs/tags/${TAG}" >/dev/null 2>&1; then
+      echo "error: tag ${TAG} already exists on origin. Bump the version or pass --force-retag (emergency only)." >&2
+      exit 1
+    fi
+  fi
   BRANCH="$(git -C "$DIST" rev-parse --abbrev-ref HEAD)"
-  run git -C "$DIST" tag -f "$TAG"
-  run git -C "$DIST" push origin "$BRANCH"
-  run git -C "$DIST" push -f origin "$TAG"
+  if [[ "$DO_FORCE_RETAG" -eq 1 ]]; then
+    run git -C "$DIST" tag -f "$TAG"
+    run git -C "$DIST" push origin "$BRANCH"
+    run git -C "$DIST" push -f origin "$TAG"
+  else
+    run git -C "$DIST" tag "$TAG"
+    run git -C "$DIST" push origin "$BRANCH"
+    run git -C "$DIST" push origin "$TAG"
+  fi
   echo "Pushed ${BRANCH} and tag ${TAG} to origin."
 fi
 

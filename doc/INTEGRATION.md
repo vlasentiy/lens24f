@@ -219,15 +219,35 @@ Minimal wiring lives in `demo_home_page.dart`. API docs are under `lib/`.
 ## 4. iOS setup
 
 - **Minimum iOS:** 15.0 (plugin podspec and `Lens24.xcframework`).
-- **Device:** use a real device for card scanning.
+- **Device required:** card scanning needs a **physical iPhone**. The vendored
+  `Lens24.xcframework` is **device-only** (`ios-arm64`); host apps **cannot**
+  link lens24f for the **iOS Simulator** in current releases. Use a device for
+  development and CI device farms for scanner tests.
+- **Swift Package Manager:** not supported for this plugin. Flutter uses
+  **CocoaPods** for lens24f even when your app enables SPM for other packages.
+- **Prerequisites:** **CocoaPods** (tested with 1.17), **`git`**, and **network**
+  on the first `pod install` in your app’s `ios/` folder. The pod’s
+  `prepare_command` **clones** prebuilt XCFrameworks from
+  [lens24f-ios](https://github.com/vlasentiy/lens24f-ios). That is **intentional**
+  closed distribution—not a pub.dev packaging bug. Upgrading the plugin version
+  re-fetches binaries when the version stamp no longer matches.
 - **Camera:** add a usage description to your app’s `Info.plist` (the example
   app sets `NSCameraUsageDescription`). The scanner requests access when it
   opens; without this key the system denies camera access.
-- **Privacy:** prebuilt `Lens24.xcframework` and the `lens24f` pod ship
-  `PrivacyInfo.xcprivacy` manifests for App Store SDK requirements. If you use
-  evaluation mode without a license, the plugin stores a **device-local trial
-  start time in the Keychain**—reflect that in your App Privacy answers (not
-  used for tracking).
+- **Privacy manifests:** the lens24f pod ships `PrivacyInfo.xcprivacy` via
+  `lens24f_privacy` (plugin bridge + required-reason APIs for the recognizer
+  stack). The vendored **`Lens24.xcframework`** may not include its own manifest
+  until a future lens24i release; your app’s privacy report should still list
+  SDK APIs from the plugin manifest. If you use evaluation mode without a license,
+  the plugin stores a **device-local trial start time in the Keychain**—reflect
+  that in your App Privacy answers (not used for tracking).
+- **App size:** expect on the order of **~10 MB** added to your IPA from the
+  Lens24 recognizer models and bridge XCFrameworks (varies by slice and
+  compression).
+- **Export compliance:** the plugin verifies license signatures with standard
+  Ed25519 (authentication only). Whether you answer **no** to custom encryption
+  on App Store Connect (`ITSAppUsesNonExemptEncryption`) is your compliance
+  decision; many apps treat this as exempt authentication crypto.
 - **Scan UI:** card capture runs in a **full-screen UIKit** view controller
   presented from Flutter (not SwiftUI).
 
@@ -239,15 +259,15 @@ pod install
 cd ..
 ```
 
-On first install, the lens24f pod **clones**
+On first install (or after a plugin version bump), the lens24f pod **clones**
 [lens24f-ios](https://github.com/vlasentiy/lens24f-ios) at tag **`v` + plugin
 version** (e.g. `v0.0.1`) and vendors `Lens24.xcframework` and
 `lens24f.xcframework`. See [ios/BINARY_DISTRIBUTION.md](../ios/BINARY_DISTRIBUTION.md).
 
 Ensure your **bundle ID** matches the one on the license.
 
-**Maintainers only:** `LENS24F_IOS_SOURCE=1 pod install` compiles Swift from
-source; do not use this flag in customer apps.
+**Maintainers only:** `LENS24F_IOS_SOURCE=1` and `LENS24_MAINTAINER=1` compile
+Swift from source; do not use these flags in customer apps.
 
 ---
 

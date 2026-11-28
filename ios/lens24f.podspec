@@ -59,7 +59,8 @@ Flutter plugin bridging the Lens24 iOS/Android card recognizer SDKs.
       set -euo pipefail
       LENS24="Frameworks/Lens24.xcframework"
       PLUGIN="Frameworks/lens24f.xcframework"
-      if [ -d "$LENS24" ] && [ -d "$PLUGIN" ]; then
+      STAMP="Frameworks/.lens24f-ios-tag"
+      if [ -d "$LENS24" ] && [ -d "$PLUGIN" ] && [ -f "$STAMP" ] && [ "$(cat "$STAMP")" = "#{binaries_tag}" ]; then
         exit 0
       fi
       echo "Fetching iOS frameworks from #{binaries_repo} (#{binaries_tag})"
@@ -69,6 +70,7 @@ Flutter plugin bridging the Lens24 iOS/Android card recognizer SDKs.
       mkdir -p Frameworks
       rm -rf "$LENS24" "$PLUGIN"
       cp -R "$TMP/lens24f-ios/Frameworks/Lens24.xcframework" "$TMP/lens24f-ios/Frameworks/lens24f.xcframework" Frameworks/
+      echo "#{binaries_tag}" > "$STAMP"
     CMD
     s.preserve_paths = 'Frameworks/**/*', 'lens24f/Sources/lens24f/PrivacyInfo.xcprivacy'
   end

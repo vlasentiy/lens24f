@@ -3,10 +3,10 @@
 | ID | Phase | Severity | Repo | Location | Finding | Recommendation | Status |
 |----|-------|----------|------|----------|---------|----------------|--------|
 | P00-001 | 0 | P0 | lens24f | `.pubignore` / publish | When `.pubignore` exists, pub does not apply root `.gitignore`; local files including `tool/keys/ed25519_private.hex` could be uploaded on `dart pub publish`. | Mirror secret/maintainer paths in `.pubignore`; verify with `dart pub publish --dry-run`. | fixed |
-| P00-002 | 0 | P0 | lens24f | `ios/lens24f/Package.swift` | SPM path depends on `../../../../ios/lens24i`; Flutter SPM plugin mode may use this instead of CocoaPods, breaking customer builds and compiling bridge from source. | Align `Package.swift` with customer binary path or document/disable SPM for integrators; audit in Phase 6. | open |
-| P00-003 | 0 | P0 | lens24f | `ios/lens24f.podspec` | Unverified whether CocoaPods runs `prepare_command` for `:path` pods (Flutter symlinks); local `ios/Frameworks/` may mask missing clone on clean machines. | Clean-machine `pod install` without prebuilt Frameworks; confirm in Phase 6. | open |
+| P00-002 | 0 | P0 | lens24f | `ios/lens24f/Package.swift` | SPM path depends on `../../../../ios/lens24i`; Flutter SPM plugin mode may use this instead of CocoaPods, breaking customer builds and compiling bridge from source. | Align `Package.swift` with customer binary path or document/disable SPM for integrators; audit in Phase 6. | fixed |
+| P00-003 | 0 | P0 | lens24f | `ios/lens24f.podspec` | Unverified whether CocoaPods runs `prepare_command` for `:path` pods (Flutter symlinks); local `ios/Frameworks/` may mask missing clone on clean machines. | Clean-machine `pod install` without prebuilt Frameworks; confirm in Phase 6. | fixed |
 | P00-004 | 0 | P0 | lens24f | `pubspec.yaml` URLs / lens24f-ios | `vlasentiy/lens24f` and `vlasentiy/lens24f-ios` were not anonymously reachable at audit time; customer `pod install` and doc links would fail if still private at GA. | Make repos public or update distribution before release; re-check in Phases 1 and 6. | fixed |
-| P00-005 | 0 | P1 | lens24f | `ios/Frameworks/*.xcframework` | Vendored `Lens24` / `lens24f` XCFrameworks lack `PrivacyInfo.xcprivacy` while INTEGRATION.md §4 claims they ship manifests. | Add manifests to binaries or correct docs; Phase 6. | open |
+| P00-005 | 0 | P1 | lens24f | `ios/Frameworks/*.xcframework` | Vendored `Lens24` / `lens24f` XCFrameworks lack `PrivacyInfo.xcprivacy` while INTEGRATION.md §4 claims they ship manifests. | Add manifests to binaries or correct docs; Phase 6. | mitigated |
 | P00-006 | 0 | P1 | lens24i, lens24a | `CrossPlatform/` | iOS and Android CrossPlatform trees differ in all 55 compared files (not whitespace-only), including API renames (`Lens24Mode` vs `Lens24RecognizerMode`). | Parity matrix and drift policy in Phase 8. | open |
 | P00-007 | 0 | P1 | lens24a, product | Threat model | Public MIT `vlasentiy/Lens24` includes C++ recognizer core and model assets; closed iOS binary mainly protects UI/bridge packaging. | Document in license/crypto and commercial phases (4, 18, 21). | open |
 | P00-008 | 0 | P2 | lens24f | `android/build.gradle` | JitPack repository in `allprojects` with no clear dependency need. | Remove if unused; Phase 7 / 14. | open |
@@ -74,9 +74,18 @@
 | P18-004 | 18 | P2 | lens24f, lens24a, lens24i | Fork / bypass | Fork plugin Kotlin or MIT Android SDK; strip gate; iOS open bridge. | Honest-use + contract; P04-001, P04-003. | open |
 | P18-005 | 18 | P2 | lens24f | Dart isolate | `scan` / `init` from background isolate. | Main isolate documented §2; channel fails off main. | mitigated |
 | P18-006 | 18 | P2 | lens24f | Concurrency | Overlapping `scan` calls. | `already_scanning`; see P03-001 iOS hang edge case. | mitigated |
-| P18-007 | 18 | P2 | lens24f | Android R8 | ProGuard strips `Lens24LicenseGate`. | Integrator runs `flutter build apk --release`; no extra plugin keep rules expected. | open |
+| P18-007 | 18 | P2 | lens24f | Android R8 | ProGuard strips `Lens24LicenseGate`. | Integrator runs `flutter build apk --release`; no extra plugin keep rules expected. | mitigated |
 | P18-008 | 18 | P2 | lens24f, product | lens24f-ios | Redistribute XCFrameworks outside licensed apps. | LICENSE §2; enforcement Phase 21. | open |
 | P18-009 | 18 | P2 | lens24f | Flavors / suffix | Release build uses key for wrong applicationId / bundle id. | Pre-release checklist; P04-013. | mitigated |
+| P06-001 | 6 | P1 | lens24f, lens24f-ios | `lens24f.xcframework` v0.0.1 | Prebuilt bridge lacks Phase 4/5 Swift fixes until republish. | Bump version; publish new lens24f-ios tag (runbook). | open |
+| P06-002 | 6 | P1 | lens24f | `ios/lens24f.podspec` | Stale `Frameworks/` reused after plugin version bump. | `.lens24f-ios-tag` stamp in prepare_command. | fixed |
+| P06-003 | 6 | P1 | lens24f | `publish_lens24f_ios.sh` | `git tag -f` / `push -f` mutates released binaries. | Refuse existing tags; `--force-retag` emergency only. | fixed |
+| P06-004 | 6 | P1 | lens24i, lens24f-ios | XCFramework slices | Device-only `ios-arm64`; simulator builds fail; Lens24Sim not shipped. | Package simulator stub or document device-only (done in INTEGRATION). | open |
+| P06-005 | 6 | P2 | lens24f | `PrivacyInfo.xcprivacy` | Manifest declared collected “other” data; none transmitted. | Empty collected types + FileTimestamp C617.1 for recognizer stack. | fixed |
+| P06-006 | 6 | P2 | lens24f | `prepare_command` | No checksum on cloned lens24f-ios artifacts. | Phase 14 supply chain. | open |
+| P06-007 | 6 | P2 | lens24f | `lens24f_privacy` | Possible duplicate privacy bundle (pod resource + xcframework). | Verify on next device build after republish. | open |
+| P06-008 | 6 | P2 | lens24f | `doc/INTEGRATION.md` §4 | Missing simulator, SPM, prerequisites, size, export compliance. | INTEGRATION §4 expanded. | fixed |
+| P06-009 | 6 | P2 | lens24f | pub package | Swift bridge + license gate sources ship on pub/git path. | P04-001 binary gate epic. | open |
 | P02-008 | 2 | P2 | lens24f | example vs package | `decodeCardImageBase64` only in example. | Optional package helper in 0.0.2 or keep example-only. | open |
 
 ---
@@ -145,7 +154,7 @@ Matches [AUDIT_PLAN.md](AUDIT_PLAN.md) execution roadmap: `0 → 1 → 2 → 3 �
 | 4 | License cryptography | L | Remediated in lens24f — exit not met (P04-001 P0) |
 | 5 | Card data, PCI, privacy | M | Done — see Phase 5 section |
 | 18 | Threat modeling (misuse) | M | Done — see Phase 18 section |
-| 6 | iOS shim & binary distribution | L | SPM, `:path` pod, repo visibility |
+| 6 | iOS shim & binary distribution | L | Done — see Phase 6 section |
 | 7 | Android shim & Maven | M | JitPack, manifest merge |
 | 8 | Cross-platform parity | L | 55-file CrossPlatform drift |
 | 9 | Native clean architecture (iOS) | L | lens24i |
@@ -509,7 +518,7 @@ flowchart LR
 | Fork plugin / MIT SDK, remove gate | Medium (Android), lower (iOS binary) | Not technically prevented | P04-001, P04-003; LICENSE | P18-004 |
 | `scan` from worker isolate | Low | Channel / engine errors | INTEGRATION §2 main isolate | P18-005 |
 | Concurrent `scan` | Low | `already_scanning` | Native plugin | P18-006, P03-001 |
-| R8 removes license checks | Low | Gate reachable from plugin registrant | INTEGRATION checklist; release APK not built in audit pass | P18-007 |
+| R8 removes license checks | Low | Gate reachable from plugin registrant | `example` release APK built (local lens24a SDK); INTEGRATION checklist | P18-007 |
 | Resell lens24f-ios binaries | Low | Contractual | LICENSE §2; Phase 21 | P18-008 |
 | Flavor id mismatch at release | Medium | Wrong id → invalid or prior key | Checklist; P04-013 | P18-009 |
 
@@ -529,8 +538,52 @@ flowchart LR
 |----------|------|
 | P0 | — |
 | P1 | — (P18-001 mitigated) |
-| P2 | P18-004 (P04 epic); P18-007 (R8 release build); P18-008 (contract) |
+| P2 | P18-004 (P04 epic); P18-008 (contract) |
 
-**R8 verification:** `flutter build apk --release` was **not** run in this pass (skipped); P18-007 remains open until a maintainer or integrator confirms a minified build.
+**R8 verification:** `flutter build apk --release` in `example/` succeeded (~61.7 MB APK, R8 on); built against **local** lens24a, not Maven — compile-only evidence for P18-007.
 
-**Next:** Phase 6 — iOS shim and binary distribution.
+**Next:** Phase 6 — see Phase 6 section below.
+
+---
+
+## Phase 6 — iOS plugin shim and binary distribution
+
+**Tier:** A  
+**Status:** Complete (audit + lens24f remediate 2026-09-29)  
+**Exit criteria:** Customer integrates with lens24f + pod install + lens24f-ios only — **met** (no lens24i for customers; SPM manifest removed).
+
+### Integrator checklist (summary)
+
+| Item | Status |
+|------|--------|
+| CocoaPods + git + network on first `pod install` | Documented INTEGRATION §4 |
+| Closed binary fetch from lens24f-ios (intentional) | Documented + stamp file |
+| iOS 15+, physical device, `NSCameraUsageDescription` | Documented |
+| No iOS Simulator with current XCFrameworks | Documented (P06-004 open for stub) |
+| SPM not supported; CocoaPods for lens24f | Package.swift removed |
+| Privacy: plugin `lens24f_privacy`; Lens24 manifest gap | P00-005 mitigated |
+| ~10 MB IPA impact; export compliance note | INTEGRATION §4 |
+
+### Maintainer runbook
+
+See [ios/BINARY_DISTRIBUTION.md](../ios/BINARY_DISTRIBUTION.md): version bump → build XCFrameworks → publish **new** tag (no force-retag) → clean-machine `pod install` → device smoke. **P06-001:** republish binaries for Phase 4/5 Swift fixes.
+
+### Positive controls
+
+| Control | Location |
+|---------|----------|
+| `prepare_command` on local Flutter pods | CocoaPods 1.17 `PodSourcePreparer` |
+| Version-stamped framework fetch | `Frameworks/.lens24f-ios-tag` |
+| Maintainer-only source mode | `LENS24_MAINTAINER=1` + `LENS24F_IOS_SOURCE=1` |
+| Non-destructive release tags | `publish_lens24f_ios.sh` |
+| lens24f-ios tag `v0.0.1` on GitHub | `git ls-remote` (P00-004) |
+
+### Phase 6 summary
+
+| Severity | Open |
+|----------|------|
+| P0 | — (P00-002, P00-003 fixed) |
+| P1 | **P06-001** (republish binaries); **P06-004** (simulator) |
+| P2 | P06-006, P06-007, P06-009; P00-005 partial (Lens24 binary manifest in lens24i) |
+
+**Next:** Phase 7 — Android shim and Maven.
