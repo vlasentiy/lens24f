@@ -71,8 +71,7 @@ class _DemoHomePageState extends State<DemoHomePage> {
     }
   }
 
-  bool get _canScan =>
-      !_bootstrapping && (_bootstrap?.isReady ?? false);
+  bool get _canScan => !_bootstrapping && (_bootstrap?.isReady ?? false);
 
   @override
   Widget build(BuildContext context) {
@@ -142,9 +141,9 @@ class _DemoHomePageState extends State<DemoHomePage> {
                               ),
                             ),
                           ),
-                          const SizedBox(height: 16),
-                          const Divider(),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 8),
+                          const Divider(height: 1),
+                          const SizedBox(height: 8),
                           ScanResultPanel(
                             headline: _resultHeadline,
                             detail: _resultDetail,

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:lens24f_example/theme/demo_theme.dart';
 import 'package:lens24f_example/widgets/animated_card_preview.dart';
+import 'package:lens24f_example/widgets/demo_lottie_card.dart';
 
 class ScanResultPanel extends StatelessWidget {
   const ScanResultPanel({
@@ -54,20 +55,18 @@ class ScanResultPanel extends StatelessWidget {
 
     if (headline == null) {
       return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Icon(
-            Icons.credit_card_outlined,
-            size: 40,
-            color: colorScheme.outline,
-          ),
-          const SizedBox(height: 12),
+          const DemoLottieCard(size: 184, zoom: 1.26),
+          const SizedBox(height: 6),
           Text(
             'Scan result',
             style: theme.textTheme.titleSmall?.copyWith(
               fontWeight: FontWeight.w600,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 2),
           Text(
             'Tap “Scan a card” to run Lens24f.scan and see output here.',
             textAlign: TextAlign.center,
