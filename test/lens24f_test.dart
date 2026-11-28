@@ -8,9 +8,6 @@ import 'package:lens24f/lens24f_platform_interface.dart';
 class MockLens24fPlatform
     with MockPlatformInterfaceMixin
     implements Lens24fPlatform {
-  @override
-  Future<String?> getPlatformVersion() => Future.value('42');
-
   String? lastInitLicense;
 
   @override
@@ -31,14 +28,6 @@ void main() {
 
   test('$MethodChannelLens24f is the default instance', () {
     expect(initialPlatform, isInstanceOf<MethodChannelLens24f>());
-  });
-
-  test('getPlatformVersion', () async {
-    Lens24f lens24fPlugin = Lens24f();
-    MockLens24fPlatform fakePlatform = MockLens24fPlatform();
-    Lens24fPlatform.instance = fakePlatform;
-
-    expect(await lens24fPlugin.getPlatformVersion(), '42');
   });
 
   test('scan', () async {

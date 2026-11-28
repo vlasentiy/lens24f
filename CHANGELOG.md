@@ -1,3 +1,7 @@
+## Unreleased
+
+* **Breaking:** Removed `Lens24f.getPlatformVersion()` (template API that returned OS version only).
+
 ## 0.0.1
 
 * Initial release: `Lens24f.init` and `Lens24f.scan` on iOS and Android.

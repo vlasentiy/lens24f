@@ -127,8 +127,7 @@ this app’s IDs.
 ## 3. Scan a card
 
 ```dart
-final lens24 = Lens24f();
-final result = await lens24.scan();
+final result = await const Lens24f().scan();
 
 switch (result) {
   case CardScanSuccess success:
@@ -143,7 +142,11 @@ switch (result) {
 }
 ```
 
-See the [example](../example/) app and API docs in `lib/`.
+Minimal wiring lives in
+[example/lib/demo/demo_home_page.dart](../example/lib/demo/demo_home_page.dart).
+Optional helpers (scan options, result text) are in
+[example/lib/integration/example_lens24.dart](../example/lib/integration/example_lens24.dart).
+API docs are under `lib/`.
 
 ---
 

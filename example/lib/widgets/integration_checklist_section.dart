@@ -13,7 +13,8 @@ class IntegrationChecklistSection extends StatelessWidget {
   final ValueChanged<bool> onExpandedChanged;
 
   static const _tips = [
-    'Start with integration/example_lens24.dart — init, scan options, result handling.',
+    'See demo/demo_home_page.dart — Lens24f.init then const Lens24f().scan().',
+    'Optional: example_lens24.dart for scan options and result formatting.',
     'Call Lens24f.init once before Lens24f.scan.',
     'iOS: physical device; run pod install after pub get.',
     'Android: applicationId must match your license when licensed.',

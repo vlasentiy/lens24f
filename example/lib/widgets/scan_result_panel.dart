@@ -68,7 +68,7 @@ class ScanResultPanel extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           Text(
-            'Tap “Scan a card” to run Lens24f.scan and see output here.',
+            'Tap “Scan a card” to run const Lens24f().scan() and see output here.',
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyMedium?.copyWith(
               color: colorScheme.onSurfaceVariant,

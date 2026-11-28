@@ -37,8 +37,4 @@ class Lens24f {
   }) {
     return Lens24fPlatform.instance.scan(options);
   }
-
-  Future<String?> getPlatformVersion() {
-    return Lens24fPlatform.instance.getPlatformVersion();
-  }
 }

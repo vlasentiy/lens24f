@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:lens24f/lens24f.dart';
 import 'package:lens24f_example/integration/example_lens24.dart';
 import 'package:lens24f_example/widgets/integration_checklist_section.dart';
+import 'package:lens24f_example/widgets/integration_snippet_card.dart';
 import 'package:lens24f_example/widgets/license_section.dart';
 import 'package:lens24f_example/widgets/scan_result_panel.dart';
 import 'package:lens24f_example/widgets/section_header.dart';
@@ -15,10 +16,9 @@ class DemoHomePage extends StatefulWidget {
 }
 
 class _DemoHomePageState extends State<DemoHomePage> {
-  final _lens24f = const Lens24f();
-
-  bool _bootstrapping = true;
-  Lens24Bootstrap? _bootstrap;
+  bool _initializing = true;
+  bool _usingLicenseKey = false;
+  String? _initError;
 
   bool _licenseSectionExpanded = false;
   bool _checklistExpanded = false;
@@ -30,19 +30,32 @@ class _DemoHomePageState extends State<DemoHomePage> {
   @override
   void initState() {
     super.initState();
-    _startBootstrap();
+    _initLens24();
   }
 
-  Future<void> _startBootstrap() async {
-    final result = await bootstrapLens24(_lens24f);
-    if (!mounted) return;
-    setState(() {
-      _bootstrapping = false;
-      _bootstrap = result;
-      if (result.initError != null) {
+  Future<void> _initLens24() async {
+    final license = exampleLens24License();
+    _usingLicenseKey = license != null;
+
+    try {
+      await Lens24f.init(license: license);
+      if (!mounted) return;
+      setState(() => _initializing = false);
+    } on PlatformException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _initializing = false;
+        _initError = e.message ?? e.code;
         _licenseSectionExpanded = true;
-      }
-    });
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _initializing = false;
+        _initError = e.toString();
+        _licenseSectionExpanded = true;
+      });
+    }
   }
 
   Future<void> _scanCard() async {
@@ -53,7 +66,9 @@ class _DemoHomePageState extends State<DemoHomePage> {
     });
 
     try {
-      final result = await _lens24f.scan(options: exampleCardScanOptions());
+      final result = await const Lens24f().scan(
+        options: exampleCardScanOptions(),
+      );
       if (!mounted) return;
 
       final presentation = presentScanResult(result);
@@ -71,13 +86,12 @@ class _DemoHomePageState extends State<DemoHomePage> {
     }
   }
 
-  bool get _canScan => !_bootstrapping && (_bootstrap?.isReady ?? false);
+  bool get _canScan => !_initializing && _initError == null;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final bootstrap = _bootstrap;
 
     return Scaffold(
       body: SafeArea(
@@ -105,6 +119,8 @@ class _DemoHomePageState extends State<DemoHomePage> {
                       color: colorScheme.onSurfaceVariant,
                     ),
                   ),
+                  const SizedBox(height: 16),
+                  const IntegrationSnippetCard(),
                   const SizedBox(height: 20),
                   Card(
                     child: Padding(
@@ -116,7 +132,7 @@ class _DemoHomePageState extends State<DemoHomePage> {
                             onPressed: _canScan ? _scanCard : null,
                             icon: AnimatedSwitcher(
                               duration: const Duration(milliseconds: 200),
-                              child: _bootstrapping
+                              child: _initializing
                                   ? SizedBox(
                                       key: const ValueKey('preparing'),
                                       width: 22,
@@ -134,9 +150,9 @@ class _DemoHomePageState extends State<DemoHomePage> {
                             label: AnimatedSwitcher(
                               duration: const Duration(milliseconds: 200),
                               child: Text(
-                                _bootstrapping ? 'Preparing…' : 'Scan a card',
+                                _initializing ? 'Preparing…' : 'Scan a card',
                                 key: ValueKey(
-                                  _bootstrapping ? 'preparing' : 'ready',
+                                  _initializing ? 'preparing' : 'ready',
                                 ),
                               ),
                             ),
@@ -165,9 +181,9 @@ class _DemoHomePageState extends State<DemoHomePage> {
                           onExpandedChanged: (value) {
                             setState(() => _licenseSectionExpanded = value);
                           },
-                          usingLicenseKey: bootstrap?.usingLicenseKey ?? false,
-                          bootstrapping: _bootstrapping,
-                          initError: bootstrap?.initError,
+                          usingLicenseKey: _usingLicenseKey,
+                          bootstrapping: _initializing,
+                          initError: _initError,
                         ),
                         const Divider(height: 1),
                         IntegrationChecklistSection(
@@ -179,16 +195,6 @@ class _DemoHomePageState extends State<DemoHomePage> {
                       ],
                     ),
                   ),
-                  if (bootstrap?.nativePluginVersion != null) ...[
-                    const SizedBox(height: 24),
-                    Text(
-                      'Native plugin ${bootstrap!.nativePluginVersion}',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: colorScheme.outline,
-                      ),
-                    ),
-                  ],
                 ]),
               ),
             ),

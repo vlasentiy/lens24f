@@ -48,8 +48,6 @@ class Lens24fPlugin :
         result: Result
     ) {
         when (call.method) {
-            "getPlatformVersion" ->
-                result.success("Android ${android.os.Build.VERSION.RELEASE}")
             "initLicense" -> initLicense(call, result)
             "scanCard" -> scanCard(call, result)
             else -> result.notImplemented()

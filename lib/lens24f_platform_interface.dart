@@ -25,10 +25,6 @@ abstract class Lens24fPlatform extends PlatformInterface {
     _instance = instance;
   }
 
-  Future<String?> getPlatformVersion() {
-    throw UnimplementedError('platformVersion() has not been implemented.');
-  }
-
   /// Stores [license] on the native side for later verification.
   ///
   /// Pass `null` or omit to clear a previously set license (evaluation mode).

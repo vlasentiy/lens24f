@@ -3,21 +3,6 @@ import 'package:lens24f/lens24f.dart';
 import 'package:lens24f_example/theme/demo_theme.dart';
 import 'package:lens24f_example/util/scanned_card_format.dart';
 
-/// Result of calling [bootstrapLens24] at startup.
-class Lens24Bootstrap {
-  const Lens24Bootstrap({
-    required this.usingLicenseKey,
-    this.initError,
-    this.nativePluginVersion,
-  });
-
-  final bool usingLicenseKey;
-  final String? initError;
-  final String? nativePluginVersion;
-
-  bool get isReady => initError == null;
-}
-
 /// What to show in the demo UI after [Lens24f.scan].
 class ScanPresentation {
   const ScanPresentation({
@@ -32,35 +17,13 @@ class ScanPresentation {
 }
 
 // ---------------------------------------------------------------------------
-// Copy these patterns into your app — this file is the integration reference.
+// Optional helpers for this example app. Your app can inline the same logic.
 // ---------------------------------------------------------------------------
 
-/// Call once before [Lens24f.scan], e.g. from `initState` or app bootstrap.
-///
-/// Licensed builds: pass your key with
-/// `--dart-define=LENS24_LICENSE=your_key` and read it via [String.fromEnvironment].
-Future<Lens24Bootstrap> bootstrapLens24(Lens24f lens24f) async {
-  const licenseFromEnv = String.fromEnvironment('LENS24_LICENSE');
-  final license = licenseFromEnv.isEmpty ? null : licenseFromEnv;
-
-  try {
-    await Lens24f.init(license: license);
-    final version = await lens24f.getPlatformVersion();
-    return Lens24Bootstrap(
-      usingLicenseKey: license != null,
-      nativePluginVersion: version,
-    );
-  } on PlatformException catch (e) {
-    return Lens24Bootstrap(
-      usingLicenseKey: license != null,
-      initError: e.message ?? e.code,
-    );
-  } catch (e) {
-    return Lens24Bootstrap(
-      usingLicenseKey: license != null,
-      initError: e.toString(),
-    );
-  }
+/// `--dart-define=LENS24_LICENSE=…` or `null` for evaluation mode.
+String? exampleLens24License() {
+  const fromEnv = String.fromEnvironment('LENS24_LICENSE');
+  return fromEnv.isEmpty ? null : fromEnv;
 }
 
 /// Scanner options for this example — tune flags and strings for your product.

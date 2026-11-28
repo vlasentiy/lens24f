@@ -13,14 +13,6 @@ class MethodChannelLens24f extends Lens24fPlatform {
   final methodChannel = const MethodChannel('lens24f');
 
   @override
-  Future<String?> getPlatformVersion() async {
-    final version = await methodChannel.invokeMethod<String>(
-      'getPlatformVersion',
-    );
-    return version;
-  }
-
-  @override
   Future<void> init({String? license}) async {
     await methodChannel.invokeMethod<void>('initLicense', <String, Object?>{
       'license': license,
