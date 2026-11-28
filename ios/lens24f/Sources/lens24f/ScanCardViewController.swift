@@ -48,6 +48,8 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
   /// Retries hint install until Lens24's async `positionUIEdges` gives the frame a real size.
   private var hintInstallRetryWorkItem: DispatchWorkItem?
   private var evaluationWatermarkLabel: UILabel?
+  private var appSwitcherCoverView: UIView?
+  private var appSwitcherObservers: [NSObjectProtocol] = []
 
   init(options: Options, completion: @escaping (Outcome) -> Void) {
     self.options = options
@@ -67,6 +69,11 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
     configureNavigation()
     configureLayout()
     installEvaluationWatermarkIfNeeded()
+    installAppSwitcherPrivacyObservers()
+  }
+
+  deinit {
+    tearDownAppSwitcherPrivacyObservers()
   }
 
   override func viewDidAppear(_ animated: Bool) {
@@ -179,6 +186,47 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
   }
 
   // MARK: - Private
+
+  private func installAppSwitcherPrivacyObservers() {
+    let center = NotificationCenter.default
+    let resign = center.addObserver(
+      forName: UIApplication.willResignActiveNotification,
+      object: nil,
+      queue: .main
+    ) { [weak self] _ in
+      self?.showAppSwitcherCover()
+    }
+    let active = center.addObserver(
+      forName: UIApplication.didBecomeActiveNotification,
+      object: nil,
+      queue: .main
+    ) { [weak self] _ in
+      self?.hideAppSwitcherCover()
+    }
+    appSwitcherObservers = [resign, active]
+  }
+
+  private func tearDownAppSwitcherPrivacyObservers() {
+    let center = NotificationCenter.default
+    appSwitcherObservers.forEach { center.removeObserver($0) }
+    appSwitcherObservers = []
+    hideAppSwitcherCover()
+  }
+
+  private func showAppSwitcherCover() {
+    guard appSwitcherCoverView == nil else { return }
+    let cover = UIView(frame: view.bounds)
+    cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+    cover.backgroundColor = .black
+    cover.isAccessibilityElement = false
+    view.addSubview(cover)
+    appSwitcherCoverView = cover
+  }
+
+  private func hideAppSwitcherCover() {
+    appSwitcherCoverView?.removeFromSuperview()
+    appSwitcherCoverView = nil
+  }
 
   private func installEvaluationWatermarkIfNeeded() {
     guard options.showEvaluationWatermark, evaluationWatermarkLabel == nil else { return }
@@ -553,6 +601,7 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
   private func finish(_ outcome: Outcome) {
     guard !didFinish else { return }
     didFinish = true
+    tearDownAppSwitcherPrivacyObservers()
     hintInstallRetryWorkItem?.cancel()
     hintInstallRetryWorkItem = nil
     if isTorchOn {

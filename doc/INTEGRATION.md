@@ -249,7 +249,57 @@ After upgrading the plugin, run `pod install` again on iOS.
 
 ---
 
-## 7. Security and expectations
+## 7. Card data and integrator responsibilities
+
+This section is **engineering guidance**, not legal or PCI advice. Your acquirer,
+QSA, or counsel decides your compliance scope.
+
+### What the SDK returns
+
+| Field | When | Notes |
+|-------|------|--------|
+| `cardNumber` (PAN) | Always on success | Primary account number as recognized text |
+| `cardHolderName` | When `scanCardHolder` is true (default) | Optional |
+| `expirationDate` | When `scanExpirationDate` is true (default) | Typically `MM/YY` |
+| `cardImageBase64` | When `saveCardImage` is true (default **false**) | JPEG; may show PAN and name on the card |
+
+The SDK does **not** scan or return **CVV/CVC**. Do not build flows that ask users
+to scan or type CVV into fields populated from this plugin.
+
+There is **no network telemetry** in the plugin or documented offline SDK path;
+card data leaves the device only if **your app** sends it (for example to a PSP).
+
+### What you must do in your app
+
+- **Do not log** PAN, expiry, holder name, or card images (`print`, `debugPrint`,
+  crash breadcrumbs, analytics). Configure crash reporters to scrub card patterns.
+- **Mask PAN in UI** (for example last four digits). The bundled **example app**
+  shows full PAN and the card image on purpose for demos — **do not copy that
+  into production**.
+- **Minimize retention** — tokenize with your payment provider as soon as
+  possible; do not write PAN to `SharedPreferences`, files, or backups. Exclude
+  sensitive screens from Android backup (`allowBackup` / backup rules).
+- **`saveCardImage`** — enable only when you need a preview; decode, use, then
+  drop references so the JPEG bytes can be collected. The image can contain
+  readable card details.
+- **Protect result screens** — on Android, consider `FLAG_SECURE` on activities
+  that show PAN. On iOS, hide sensitive Flutter content when the app resigns
+  active (app switcher). The native **scanner** on Android uses `FLAG_SECURE` in
+  release SDK builds; the plugin adds an app-switcher cover on iOS in bridge
+  source (shipped via updated `lens24f-ios` binaries).
+- **Strings in memory** — Dart, Kotlin, and Swift strings cannot be securely
+  zeroed; keep card data in scope for the shortest time needed.
+
+### PCI scope (high level)
+
+Using this SDK does not by itself make you PCI compliant. If you **store,
+process, or transmit** cardholder data outside your PSP’s tokenization, you may
+need SAQ or full PCI programs. Prefer **direct tokenization** (PAN sent only to
+your certified PSP) and avoid persisting PAN in your backend.
+
+---
+
+## 8. Security and expectations
 
 - The license is verified **offline**; there is no license server.
 - **Honest-use compliance** — license checks and evaluation watermarks run in
@@ -277,7 +327,7 @@ After upgrading the plugin, run `pod install` again on iOS.
 
 ---
 
-## 8. Technical support
+## 9. Technical support
 
 For integration issues under an active license or evaluation, contact
 **[vlas.artanov@gmail.com](mailto:vlas.artanov@gmail.com)**. Licensing and

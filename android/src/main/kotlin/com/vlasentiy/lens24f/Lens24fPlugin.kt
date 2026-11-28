@@ -39,6 +39,7 @@ class Lens24fPlugin :
     override fun onAttachedToEngine(flutterPluginBinding: FlutterPlugin.FlutterPluginBinding) {
         applicationContext = flutterPluginBinding.applicationContext
         licenseGate = Lens24LicenseGate(applicationContext)
+        sweepStaleCardImages(applicationContext.cacheDir)
         channel = MethodChannel(flutterPluginBinding.binaryMessenger, "lens24f")
         channel.setMethodCallHandler(this)
     }
@@ -121,6 +122,8 @@ class Lens24fPlugin :
 
         val intent = builder.build()
         frameColorArgb(call)?.let { applyFrameColor(intent, it) }
+
+        sweepStaleCardImages(applicationContext.cacheDir)
 
         pendingResult = result
         activity.startActivityForResult(intent, SCAN_REQUEST_CODE)
@@ -260,6 +263,35 @@ class Lens24fPlugin :
 
     companion object {
         private const val SCAN_REQUEST_CODE = 24124
+        private const val CARD_IMAGE_CACHE_DIR = "lens24"
+        private const val CARD_IMAGE_FILE_PREFIX = "card_image_"
+        private const val CARD_IMAGE_FILE_SUFFIX = ".jpg"
+
+        /**
+         * Removes leftover SDK card JPEGs under `cacheDir/lens24/` (for example
+         * after a process kill before the plugin read the scan result).
+         */
+        internal fun sweepStaleCardImages(cacheDir: File?) {
+            if (cacheDir == null) {
+                return
+            }
+            val dir = File(cacheDir, CARD_IMAGE_CACHE_DIR)
+            if (!dir.isDirectory) {
+                return
+            }
+            dir.listFiles()?.forEach { file ->
+                if (!file.isFile) {
+                    return@forEach
+                }
+                val name = file.name
+                if (
+                    name.startsWith(CARD_IMAGE_FILE_PREFIX) &&
+                    name.endsWith(CARD_IMAGE_FILE_SUFFIX)
+                ) {
+                    CardImageCache.deleteQuietly(file)
+                }
+            }
+        }
 
         /** Same Flutter field as iOS: base64 JPEG for `Image.memory`. */
         internal fun encodeCardImageBase64(data: Intent?): String? {

@@ -60,6 +60,14 @@
 | P04-011 | 4 | P2 | lens24f | Token format `L24.1` | No `kid`; key rotation revokes all outstanding tokens; no offline revocation. | `L24.2` + key list; default expiring licenses (Phase 21). | mitigated |
 | P04-012 | 4 | P2 | lens24f | iOS watermark | Eval watermark is removable `UILabel` overlay. | Render inside recognizer (P04-001 epic). | open |
 | P04-013 | 4 | P2 | lens24f | `init` / scan | `applicationIdSuffix` or extension bundle mismatch at init → ignored init → silent trial. | Document; multi-id claims backlog. | fixed |
+| P05-001 | 5 | P1 | lens24f | `doc/INTEGRATION.md` | No integrator-responsibilities / PCI posture section for PAN, images, logging, retention. | Add §7 card data + scope guidance (Phase 5 exit). | fixed |
+| P05-002 | 5 | P2 | lens24a, lens24f | `CardImageCache` / `cacheDir` | SDK writes `lens24/card_image_*.jpg`; orphan if process dies before plugin reads result; JPEG also in Intent extras. | SDK cleanup on abandon; plugin sweeps stale files (mitigated in lens24f). | mitigated |
+| P05-003 | 5 | P2 | lens24a | `Card.toString` | Redacts PAN but logs holder name + expiry if `toString` used in debug. | Redact or omit PII in `toString`. | open |
+| P05-004 | 5 | P2 | lens24i | `Lens24Result.description` | Prints full PAN, name, expiry, image pointer in debug strings. | Redact in closed SDK release. | open |
+| P05-005 | 5 | P2 | lens24f | iOS scanner UI | Live camera visible in app-switcher snapshot. | Opaque cover on resign active (bridge source; ship via lens24f-ios). | fixed |
+| P05-006 | 5 | P2 | lens24a | `ScanCardActivity` | `FLAG_SECURE` only when `!BuildConfig.DEBUG` (debug SDK / local path). | Document; release Maven AAR has secure flag. | mitigated |
+| P05-007 | 5 | P2 | lens24f | `ScannedCard` / channel | PAN and optional JPEG live in Dart heap until GC; no zeroization API. | Document; default `saveCardImage: false`. | mitigated |
+| P05-008 | 5 | P2 | lens24f | example app | Demo shows full PAN and card image (educational). | Document as non-production pattern in INTEGRATION §7. | fixed |
 | P02-008 | 2 | P2 | lens24f | example vs package | `decodeCardImageBase64` only in example. | Optional package helper in 0.0.2 or keep example-only. | open |
 
 ---
@@ -126,7 +134,7 @@ Matches [AUDIT_PLAN.md](AUDIT_PLAN.md) execution roadmap: `0 → 1 → 2 → 3 �
 | 3 | Method channel contract | M | Done — see Phase 3 section |
 | 11 | Example app & integrator UX | M | Done — see Phase 11 section |
 | 4 | License cryptography | L | Remediated in lens24f — exit not met (P04-001 P0) |
-| 5 | Card data, PCI, privacy | M | lens24f + native results |
+| 5 | Card data, PCI, privacy | M | Done — see Phase 5 section |
 | 18 | Threat modeling (misuse) | M | lens24f |
 | 6 | iOS shim & binary distribution | L | SPM, `:path` pod, repo visibility |
 | 7 | Android shim & Maven | M | JitPack, manifest merge |
@@ -400,4 +408,76 @@ flowchart TD
 | P1 | — (P04-002–P04-007 fixed or mitigated) |
 | P2 | **P04-012** (watermark; tied to P04-001); P00-007 (documented via P04-003) |
 
-**Next:** Phase 5 (card data, PCI, and privacy). Track **P04-001** as a separate remediation epic (lens24i + lens24f-ios) before marketing GA.
+**Next:** Phase 18 (integrator misuse). Track **P04-001** as a separate remediation epic (lens24i + lens24f-ios) before marketing GA.
+
+---
+
+## Phase 5 — Card data, PCI, and privacy
+
+**Tier:** A  
+**Status:** Complete (audit + lens24f remediate 2026-09-29)  
+**Exit criteria:** Outline for integrator responsibilities to reduce PCI scope — **met** ([INTEGRATION.md](INTEGRATION.md) §7).
+
+### Verdict
+
+- **Fields:** PAN always on success; optional holder, expiry, JPEG (`saveCardImage`, default off). **No CVV.**
+- **Network:** No plugin/SDK telemetry found; offline scan path only.
+- **Logging:** Plugin Dart/Kotlin/Swift does not log card data. Native SDK debug paths may expose PII via `toString` / `description` (P05-003, P05-004).
+- **Screen capture:** Android release scanner uses `FLAG_SECURE`; iOS bridge adds app-switcher black cover (P05-005; requires lens24f-ios republish for vendored customers).
+- **At rest:** Transient Android cache JPEGs mitigated by plugin sweep + post-scan delete; license trial timestamps only (Keychain / SharedPreferences). See P00-005 for PrivacyInfo manifests.
+
+### Data flow
+
+```mermaid
+flowchart LR
+  camera[Camera frames] --> sdk["Native SDK lens24a / lens24i"]
+  sdk -->|"PAN name expiry"| bridge[Plugin bridge]
+  sdk -->|"JPEG optional"| cacheFile["Android cacheDir JPEG transient"]
+  cacheFile --> bridge
+  bridge -->|"MethodChannel map"| dart[ScannedCard]
+  dart --> integrator["Integrator PSP tokenization UI"]
+```
+
+### Retention (engineering view)
+
+| Data | Where | Lifetime | Cleared by |
+|------|--------|----------|------------|
+| Camera frames | Native recognizer buffers | During scan | SDK stop / VC dismiss |
+| PAN / name / expiry | Intent / channel / Dart `String` | Until GC / app exit | Integrator must not persist |
+| Card JPEG | Android `cacheDir/lens24/card_image_*.jpg` | Until read or sweep | SDK + plugin `encodeCardImageBase64`; plugin `sweepStaleCardImages` |
+| Card JPEG base64 | Dart optional field | Until GC | Integrator discards after use |
+| License trial anchor | Keychain / SharedPreferences | 30-day eval | Not card data |
+| App-switcher snapshot | iOS system | Multitasking UI | Bridge privacy cover while scanner open |
+
+### Positive controls
+
+| Control | Location |
+|---------|----------|
+| No CVV in API | `ScannedCard`, native `Card` / `Lens24Result` |
+| Default no card image | `CardScanOptions.saveCardImage == false` |
+| Post-scan cache delete | `Lens24fPlugin.encodeCardImageBase64`, `CardImageCache.deleteQuietly` |
+| Stale JPEG sweep | `Lens24fPlugin.sweepStaleCardImages` |
+| iOS multitasking cover | `ScanCardViewController` resign-active overlay |
+| Integrator PCI outline | INTEGRATION.md §7 |
+| Sensitive dartdoc | `lib/scanned_card.dart` |
+
+### Remediation delivered (lens24f)
+
+| ID | Deliverable |
+|----|-------------|
+| P05-001, P05-008 | INTEGRATION.md §7 + example warning |
+| P05-002 | `sweepStaleCardImages` + unit test |
+| P05-005 | App-switcher cover in `ScanCardViewController` |
+| P05-006, P05-007 | Documented in INTEGRATION §7 |
+
+### Phase 5 summary
+
+| Severity | Open |
+|----------|------|
+| P0 | — |
+| P1 | — (P05-001 fixed) |
+| P2 | P05-003, P05-004 (native SDK); P05-002/006/007 mitigated or documented |
+
+**iOS verification:** App-switcher cover not compile-tested in this pass (vendored binary path default); source change is in public bridge Swift.
+
+**Next:** Phase 18 — threat modeling (integrator misuse).
