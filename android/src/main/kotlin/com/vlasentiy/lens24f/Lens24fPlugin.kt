@@ -7,6 +7,7 @@ import android.os.Build
 import android.util.Base64
 import com.vlasentiy.lens24f.license.Lens24LicenseGate
 import com.vlasentiy.lens24f.license.Lens24ScanAccess
+import java.io.File
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
@@ -18,6 +19,8 @@ import io.flutter.plugin.common.PluginRegistry
 import lens24.intent.Card
 import lens24.intent.ScanCardIntent
 import lens24.ui.ScanCardRequest
+import lens24.utils.CardImageCache
+import lens24.utils.IntentUtils
 
 /** Lens24fPlugin */
 class Lens24fPlugin :
@@ -177,15 +180,18 @@ class Lens24fPlugin :
 
         when (resultCode) {
             Activity.RESULT_OK -> {
-                @Suppress("DEPRECATION")
-                val card: Card? = data?.getParcelableExtra(ScanCardIntent.RESULT_CARD_DATA)
+                val card: Card? =
+                    data?.let {
+                        IntentUtils.getParcelableExtra(
+                            it,
+                            ScanCardIntent.RESULT_CARD_DATA,
+                            Card::class.java,
+                        )
+                    }
                 if (card == null) {
                     result.error("scan_failed", "Scan succeeded but card data was missing.", null)
                 } else {
-                    val cardImageBase64 =
-                        data
-                            ?.getByteArrayExtra(ScanCardIntent.RESULT_CARD_IMAGE)
-                            ?.let { Base64.encodeToString(it, Base64.NO_WRAP) }
+                    val cardImageBase64 = encodeCardImageBase64(data)
                     result.success(
                         buildMap {
                             put("cardNumber", card.cardNumber)
@@ -256,5 +262,36 @@ class Lens24fPlugin :
 
     companion object {
         private const val SCAN_REQUEST_CODE = 24124
+
+        /** Same Flutter field as iOS: base64 JPEG for `Image.memory`. */
+        internal fun encodeCardImageBase64(data: Intent?): String? {
+            if (data == null) {
+                return null
+            }
+            val jpegBytes = data.getByteArrayExtra(ScanCardIntent.RESULT_CARD_IMAGE)
+            if (jpegBytes != null && jpegBytes.isNotEmpty()) {
+                deleteCardImageUriQuietly(data)
+                return Base64.encodeToString(jpegBytes, Base64.NO_WRAP)
+            }
+            val imagePath = data.getStringExtra(ScanCardIntent.RESULT_CARD_IMAGE_URI)
+            if (imagePath != null) {
+                val file = File(imagePath)
+                return try {
+                    if (file.isFile) {
+                        Base64.encodeToString(file.readBytes(), Base64.NO_WRAP)
+                    } else {
+                        null
+                    }
+                } finally {
+                    CardImageCache.deleteQuietly(file)
+                }
+            }
+            return null
+        }
+
+        private fun deleteCardImageUriQuietly(data: Intent) {
+            val imagePath = data.getStringExtra(ScanCardIntent.RESULT_CARD_IMAGE_URI) ?: return
+            CardImageCache.deleteQuietly(File(imagePath))
+        }
     }
 }
