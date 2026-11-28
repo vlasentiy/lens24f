@@ -13,21 +13,21 @@ Future<void> main() async {
   const dual = LicenseClaims(
     iosBundleId: 'com.test.vectors',
     androidApplicationId: 'com.test.vectors',
-    issuedAtSeconds: 1_700_000_000,
-    expiresAtSeconds: 1_800_000_000,
+    issuedAtSeconds: 1700000000,
+    expiresAtSeconds: 1800000000,
   );
   const iosOnly = LicenseClaims(
     iosBundleId: 'com.test.vectors',
-    issuedAtSeconds: 1_700_000_000,
+    issuedAtSeconds: 1700000000,
   );
   const expired = LicenseClaims(
     androidApplicationId: 'com.test.vectors',
-    issuedAtSeconds: 1_700_000_000,
-    expiresAtSeconds: 1_700_086_400,
+    issuedAtSeconds: 1700000000,
+    expiresAtSeconds: 1700086400,
   );
   const hyphenIos = LicenseClaims(
     iosBundleId: 'com.my-company.app',
-    issuedAtSeconds: 1_700_000_000,
+    issuedAtSeconds: 1700000000,
   );
 
   final validToken = await signLicense(dual, privateSeed: seed);
@@ -47,8 +47,8 @@ Future<void> main() async {
     'bundleId': 'com.test.vectors',
     'androidApplicationId': 'com.test.vectors',
     'hyphenIosBundleId': 'com.my-company.app',
-    'validNowUnix': 1_750_000_000,
-    'expiredNowUnix': 1_700_086_400,
+    'validNowUnix': 1750000000,
+    'expiredNowUnix': 1700086400,
   });
   out.writeAsStringSync(jsonBody);
 

@@ -45,3 +45,17 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+// integration_test pulls Espresso 3.2.x onto the app classpath; AGP 9 rejects its
+// duplicate androidx.test.espresso namespace in the main manifest merge.
+configurations.configureEach {
+    resolutionStrategy {
+        force(
+            "androidx.test:monitor:1.7.0",
+            "androidx.test:runner:1.6.1",
+            "androidx.test:rules:1.6.1",
+            "androidx.test.espresso:espresso-core:3.6.1",
+            "androidx.test.espresso:espresso-idling-resource:3.6.1",
+        )
+    }
+}

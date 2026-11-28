@@ -17,8 +17,8 @@ topics:
   - payments
 
 environment:
-  sdk: 3.13.5
-  flutter: '>=3.47.7'
+  sdk: ^3.5.0
+  flutter: '>=3.22.0'
 
 dependencies:
   flutter:

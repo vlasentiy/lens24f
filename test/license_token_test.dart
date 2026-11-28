@@ -13,7 +13,7 @@ void main() {
     const claims = LicenseClaims(
       iosBundleId: 'com.vlasentiy.lens24fExample',
       androidApplicationId: 'com.vlasentiy.lens24f_example',
-      issuedAtSeconds: 1_700_000_000,
+      issuedAtSeconds: 1700000000,
     );
 
     final token = await signLicense(claims, privateSeed: privateSeed);
@@ -38,7 +38,7 @@ void main() {
     final token = await signLicense(
       const LicenseClaims(
         iosBundleId: 'com.buyer.app',
-        issuedAtSeconds: 1_700_000_000,
+        issuedAtSeconds: 1700000000,
       ),
       privateSeed: privateSeed,
     );
@@ -65,8 +65,8 @@ void main() {
     final token = await signLicense(
       const LicenseClaims(
         androidApplicationId: 'com.buyer.app',
-        issuedAtSeconds: 1_700_000_000,
-        expiresAtSeconds: 1_700_086_400,
+        issuedAtSeconds: 1700000000,
+        expiresAtSeconds: 1700086400,
       ),
       privateSeed: privateSeed,
     );
@@ -75,7 +75,7 @@ void main() {
       token,
       publicKeyBytes: publicKey,
       androidApplicationId: 'com.buyer.app',
-      now: DateTime.fromMillisecondsSinceEpoch(1_700_086_400_000, isUtc: true),
+      now: DateTime.fromMillisecondsSinceEpoch(1700086400000, isUtc: true),
     );
     expect(check.status, LicenseStatus.expired);
   });
@@ -88,7 +88,7 @@ void main() {
     final token = await signLicense(
       const LicenseClaims(
         iosBundleId: 'com.buyer.app',
-        issuedAtSeconds: 1_700_000_000,
+        issuedAtSeconds: 1700000000,
       ),
       privateSeed: privateSeed,
     );

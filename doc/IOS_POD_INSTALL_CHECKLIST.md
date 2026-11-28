@@ -7,7 +7,7 @@ Run before you push **lens24f-ios** tag `v0.0.2` or publish **lens24f** `0.0.2`.
 - macOS with Xcode (iphoneos SDK)
 - CocoaPods (`pod --version`)
 - `git`
-- Flutter **≥ 3.47.7** (Dart **3.13.5**) if rebuilding XCFrameworks
+- Flutter **≥ 3.22.0** (Dart **^3.5.0**) if rebuilding XCFrameworks
 - Physical iPhone for scanner smoke tests
 
 ## 1. Rebuild binaries (maintainer)
