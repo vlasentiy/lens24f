@@ -14,10 +14,16 @@ void main() {
   setUp(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
-          if (methodCall.method == 'scanCard') {
-            return <String, Object?>{'cardNumber': '42'};
+          switch (methodCall.method) {
+            case 'initLicense':
+              return null;
+            case 'scanCard':
+              return <String, Object?>{'cardNumber': '42'};
+            case 'getPlatformVersion':
+              return '42';
+            default:
+              return null;
           }
-          return '42';
         });
   });
 
@@ -28,6 +34,23 @@ void main() {
 
   test('getPlatformVersion', () async {
     expect(await platform.getPlatformVersion(), '42');
+  });
+
+  test('initLicense', () async {
+    MethodCall? captured;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
+          captured = methodCall;
+          return null;
+        });
+
+    await platform.init(license: 'L24.1.payload.sig');
+    expect(captured?.method, 'initLicense');
+    expect(captured?.arguments, {'license': 'L24.1.payload.sig'});
+
+    await platform.init();
+    expect(captured?.method, 'initLicense');
+    expect(captured?.arguments, {'license': null});
   });
 
   test('scan success', () async {

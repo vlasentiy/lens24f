@@ -27,6 +27,10 @@ class Lens24fPlugin :
     private var activityBinding: ActivityPluginBinding? = null
     private var pendingResult: Result? = null
 
+    /** Set via `initLicense`; verified before scan in a later release. */
+    @Suppress("unused")
+    private var storedLicense: String? = null
+
     override fun onAttachedToEngine(flutterPluginBinding: FlutterPlugin.FlutterPluginBinding) {
         channel = MethodChannel(flutterPluginBinding.binaryMessenger, "lens24f")
         channel.setMethodCallHandler(this)
@@ -39,9 +43,27 @@ class Lens24fPlugin :
         when (call.method) {
             "getPlatformVersion" ->
                 result.success("Android ${android.os.Build.VERSION.RELEASE}")
+            "initLicense" -> initLicense(call, result)
             "scanCard" -> scanCard(call, result)
             else -> result.notImplemented()
         }
+    }
+
+    private fun initLicense(
+        call: MethodCall,
+        result: Result
+    ) {
+        val raw = call.argument<Any?>("license")
+        storedLicense =
+            when (raw) {
+                null -> null
+                is String -> raw.trim().ifEmpty { null }
+                else -> {
+                    result.error("invalid_license", "License must be a string.", null)
+                    return
+                }
+            }
+        result.success(null)
     }
 
     private fun scanCard(

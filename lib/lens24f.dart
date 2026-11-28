@@ -10,6 +10,17 @@ export 'scanned_card.dart';
 class Lens24f {
   const Lens24f();
 
+  /// Registers a purchased license string with the native plugin.
+  ///
+  /// Call once before [scan], typically during app startup. Omit [license] or
+  /// pass `null` for evaluation mode (trial and watermark are enforced
+  /// natively in a later release).
+  ///
+  /// Throws [PlatformException] if the native plugin rejects the arguments.
+  static Future<void> init({String? license}) {
+    return Lens24fPlatform.instance.init(license: license);
+  }
+
   /// Presents the card scanner and returns the result of the scan.
   ///
   /// Pass [options] to customize recognition behavior, UI strings, and styling.

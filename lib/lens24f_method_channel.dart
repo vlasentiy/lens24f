@@ -19,6 +19,14 @@ class MethodChannelLens24f extends Lens24fPlatform {
   }
 
   @override
+  Future<void> init({String? license}) async {
+    await methodChannel.invokeMethod<void>(
+      'initLicense',
+      <String, Object?>{'license': license},
+    );
+  }
+
+  @override
   Future<CardScanResult> scan(CardScanOptions options) async {
     try {
       final map = await methodChannel.invokeMethod<Map<Object?, Object?>>(

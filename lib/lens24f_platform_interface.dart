@@ -29,6 +29,13 @@ abstract class Lens24fPlatform extends PlatformInterface {
     throw UnimplementedError('platformVersion() has not been implemented.');
   }
 
+  /// Stores [license] on the native side for later verification.
+  ///
+  /// Pass `null` or omit to clear a previously set license (evaluation mode).
+  Future<void> init({String? license}) {
+    throw UnimplementedError('init() has not been implemented.');
+  }
+
   Future<CardScanResult> scan(CardScanOptions options) {
     throw UnimplementedError('scan() has not been implemented.');
   }

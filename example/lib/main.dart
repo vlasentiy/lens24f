@@ -30,6 +30,9 @@ class _MyAppState extends State<MyApp> {
   Future<void> initPlatformState() async {
     String platformVersion;
     try {
+      // Evaluation: no license. After purchase:
+      // await Lens24f.init(license: 'L24.1....');
+      await Lens24f.init();
       platformVersion =
           await _lens24fPlugin.getPlatformVersion() ??
           'Unknown platform version';

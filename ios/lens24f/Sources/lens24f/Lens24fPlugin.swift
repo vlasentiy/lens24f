@@ -3,6 +3,8 @@ import UIKit
 
 public class Lens24fPlugin: NSObject, FlutterPlugin {
   private var pendingResult: FlutterResult?
+  /// Set via `initLicense`; verified before scan in a later release.
+  private var storedLicense: String?
 
   public static func register(with registrar: FlutterPluginRegistrar) {
     let channel = FlutterMethodChannel(name: "lens24f", binaryMessenger: registrar.messenger())
@@ -14,11 +16,33 @@ public class Lens24fPlugin: NSObject, FlutterPlugin {
     switch call.method {
     case "getPlatformVersion":
       result("iOS " + UIDevice.current.systemVersion)
+    case "initLicense":
+      initLicense(call: call, result: result)
     case "scanCard":
       scanCard(call: call, result: result)
     default:
       result(FlutterMethodNotImplemented)
     }
+  }
+
+  private func initLicense(call: FlutterMethodCall, result: @escaping FlutterResult) {
+    let args = call.arguments as? [String: Any] ?? [:]
+    if args["license"] == nil || args["license"] is NSNull {
+      storedLicense = nil
+    } else if let license = args["license"] as? String {
+      let trimmed = license.trimmingCharacters(in: .whitespacesAndNewlines)
+      storedLicense = trimmed.isEmpty ? nil : trimmed
+    } else {
+      result(
+        FlutterError(
+          code: "invalid_license",
+          message: "License must be a string.",
+          details: nil
+        )
+      )
+      return
+    }
+    result(nil)
   }
 
   private func scanCard(call: FlutterMethodCall, result: @escaping FlutterResult) {

@@ -11,6 +11,13 @@ class MockLens24fPlatform
   @override
   Future<String?> getPlatformVersion() => Future.value('42');
 
+  String? lastInitLicense;
+
+  @override
+  Future<void> init({String? license}) async {
+    lastInitLicense = license;
+  }
+
   @override
   Future<CardScanResult> scan(CardScanOptions options) {
     return Future.value(
@@ -42,5 +49,16 @@ void main() {
     final outcome = await lens24fPlugin.scan();
     expect(outcome, isA<CardScanSuccess>());
     expect((outcome as CardScanSuccess).card.cardNumber, '4111111111111111');
+  });
+
+  test('init forwards license to platform', () async {
+    MockLens24fPlatform fakePlatform = MockLens24fPlatform();
+    Lens24fPlatform.instance = fakePlatform;
+
+    await Lens24f.init(license: 'L24.1.test');
+    expect(fakePlatform.lastInitLicense, 'L24.1.test');
+
+    await Lens24f.init();
+    expect(fakePlatform.lastInitLicense, isNull);
   });
 }
