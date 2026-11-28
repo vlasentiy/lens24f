@@ -19,11 +19,11 @@ Flutter plugin bridging the Lens24 iOS/Android card recognizer SDKs.
   s.platform = :ios, '15.0'
   s.swift_version = '5.0'
 
-  # Lens24: rebuild from local ios/lens24 when available (includes WOUtils fixes), else GitHub 0.0.1.
+  # Lens24: rebuild from local ios/lens24i when available, else GitHub 0.0.1.
   s.prepare_command = <<-CMD
     set -euo pipefail
     DEST="Frameworks/Lens24.xcframework"
-    LOCAL="../../../ios/lens24"
+    LOCAL="../../../ios/lens24i"
     if [ -d "$LOCAL/Lens24.xcodeproj" ]; then
       echo "Building Lens24.xcframework from local source at $LOCAL"
       (cd "$LOCAL" && ./scripts/build_xcframework.sh --rebuild)

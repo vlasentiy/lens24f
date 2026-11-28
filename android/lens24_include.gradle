@@ -9,7 +9,7 @@ if (gradlePropsFile.isFile()) {
 }
 def lens24MavenCoordinate = "io.github.vlasentiy:lens24:${gradleProps.getProperty("lens24MavenVersion", "3.0.0")}"
 def propsFile = new File(baseDir, "lens24.properties")
-def defaultDir = new File(baseDir, "../../../android/lens24").canonicalFile
+def defaultDir = new File(baseDir, "../../../android/lens24a").canonicalFile
 def lens24Dir = defaultDir
 def sdkBuildFile = new File(lens24Dir, "sdk/build.gradle")
 def propsOverride = null
