@@ -132,6 +132,21 @@
 | P10-013 | 10 | P2 | lens24a | `proguard-customer.pro` | Keeps `RecognitionCore` + `intent.**` only; JNI callbacks on `RecognitionCoreNdk` rely on defaults. | Explicit `@Keep` class keep; **P07-004**. | open |
 | P10-014 | 10 | P2 | lens24a | `RecognitionCoreDelegate.cpp` | `ClearJniException` swallows callback errors; `ThrowNew` on worker then cleared; local ref churn; card preview `RGB_565`. | Log/clear policy; delete locals; ARGB for card image. | open |
 | P10-015 | 10 | P2 | lens24a | `ScanCardCallback` | `Log.i` of `card.toString()` in release (holder + expiry) — escalates **P05-003** for native integrators. | `BuildConfig.DEBUG` guard or remove. | open |
+| P17-001 | 17 | P1 | lens24f, lens24i | INTEGRATION §4, podspec, example guide | Docs claim iOS **15.0**; shipped `Lens24` binary **minos 15.6** — doc coherence facet of **P09-001**. | Align deployment target + docs; republish **P06-001**. | open |
+| P17-002 | 17 | P1 | lens24f | INTEGRATION §5, §6 | Maven **3.0.0** presented as customer path; current plugin does not compile against published AAR — doc coherence facet of **P07-001**. | Republish lens24 + bump pin; note in §6 table. | open |
+| P17-003 | 17 | P1 | lens24i | `README.md` | SPM “recommended for Flutter”; lens24f INTEGRATION §4 says SPM not supported — facet of **P09-015**. | Maintainer README banner → lens24f INTEGRATION. | open |
+| P17-004 | 17 | P1 | lens24a | `README.md` | Badge **API 21+** vs lens24f effective **minSdk 24** (INTEGRATION §5 fixed for Flutter). | Update lens24a README when publishing SDK. | open |
+| P17-005 | 17 | P1 | lens24a | `CHANGELOG.md` | Stops at **1.1.0**; Maven ships **3.0.0** — facet of **P10-009**. | Maintain CHANGELOG with Maven releases. | open |
+| P17-006 | 17 | P2 | lens24f | INTEGRATION §6 | Version table lists lens24f-ios tag only; omits `lens24MavenVersion` pin. | Add Android row (`0.0.1` → `3.0.0`). | open |
+| P17-007 | 17 | P2 | lens24f | INTEGRATION §3 | Golden path points integrators to **AUDIT_LOG Phase 11** instead of example paths only. | Link `example/` files only. | open |
+| P17-008 | 17 | P2 | lens24f | `example/README.md` | Default Flutter template; no link to `doc/INTEGRATION.md`. | Replace with plugin-specific getting started. | open |
+| P17-009 | 17 | P2 | lens24f | `ios/BINARY_DISTRIBUTION.md` | Example tag **`v0.0.2`** vs `pubspec.yaml` **0.0.1**. | Use current plugin version in maintainer doc. | open |
+| P17-010 | 17 | P2 | lens24f | `README.md` | Hero link targets `vlasentiy/Lens24` (Android SDK repo) not lens24f plugin repo. | Primary link → lens24f + INTEGRATION. | open |
+| P17-011 | 17 | P2 | lens24f | INTEGRATION | **P03-006**: null `toolbarTitle` / whitespace hints differ iOS vs Android — not documented. | Document in §3 scan options. | open |
+| P17-012 | 17 | P2 | lens24f | INTEGRATION §7 | App-switcher cover on iOS tied to updated lens24f-ios — requires **P06-001** republish; may overstate vendored bits. | Qualify “when bridge binary includes fix”. | open |
+| P17-013 | 17 | P2 | lens24a, lens24f | Product boundary | lens24a README documents **`lens24-lite`**; lens24f docs silent on lite vs full Maven coord. | Document Flutter uses full `lens24` only. | open |
+| P17-014 | 17 | P2 | lens24f | `CHANGELOG.md` | `## Unreleased` empty while audit/doc work accumulated pre-GA. | Release-notes pass before pub bump. | open |
+| P17-015 | 17 | P2 | lens24i | `README.md` | Source links mix `Lens24` vs `Lens24_iOS` GitHub URLs. | Single canonical repo URL in maintainer README. | open |
 | P02-008 | 2 | P2 | lens24f | example vs package | `decodeCardImageBase64` only in example. | Optional package helper in 0.0.2 or keep example-only. | open |
 
 ---
@@ -205,7 +220,7 @@ Matches [AUDIT_PLAN.md](AUDIT_PLAN.md) execution roadmap: `0 → 1 → 2 → 3 �
 | 8 | Cross-platform parity | L | Done — see Phase 8 section |
 | 9 | Native clean architecture (iOS) | L | Done — see Phase 9 section |
 | 10 | Native clean architecture (Android) | L | Done — see Phase 10 section |
-| 17 | Documentation coherence | M | lens24f + maintainer READMEs |
+| 17 | Documentation coherence | M | Done — see Phase 17 section |
 | 21 | License product & commercial sales | M | After 4 + 17 |
 | 14 | Dependencies & supply chain | M | P00-001; lens24a `my-public-key.asc` hygiene |
 | 12 | Testing strategy | M | No CI yet |
@@ -963,4 +978,119 @@ Races: torch `enableTorch` from render + main (**P10-012**); static JNI callback
 
 Remediation for customer-visible Android fixes ships with a new Maven `lens24` artifact (**P07-001**); lens24f audit did not modify lens24a sources.
 
-**Next:** Phase 17 — Documentation coherence.
+**Next:** Phase 17 — see Phase 17 section below.
+
+---
+
+## Phase 17 — Documentation coherence
+
+**Tier:** B  
+**Status:** Complete (audit-only 2026-10-06)  
+**Exit criteria:** Every INTEGRATION integrator step has a verified code/doc anchor or logged P1 gap — **met** (anchor matrix below; P1 gaps **P17-001**, **P17-002**, **P09-001**, **P07-001**).
+
+**Scope:** Customer docs in lens24f — [INTEGRATION.md](INTEGRATION.md), [README.md](../README.md), [CHANGELOG.md](../CHANGELOG.md), example in-app guide (`plugin_guide_section.dart`, `example_lens24.dart`, `demo_home_page.dart`); pins in `pubspec.yaml`, `ios/lens24f.podspec`, `android/gradle.properties`, `android/build.gradle`. Maintainer-only: [android/BINARY_DISTRIBUTION.md](../android/BINARY_DISTRIBUTION.md), [ios/BINARY_DISTRIBUTION.md](../ios/BINARY_DISTRIBUTION.md). Sibling drift logged (no commits): lens24i/lens24a READMEs and lens24a CHANGELOG. Commercial/checkout claims deferred to **Phase 21**.
+
+### Doc ↔ code flow (customer lane)
+
+```mermaid
+flowchart LR
+  subgraph customerDocs [Customer docs]
+    INT[INTEGRATION.md]
+    RM[README.md]
+    CL[CHANGELOG.md]
+    EX[example guide widgets]
+  end
+  subgraph code [Verified anchors]
+    DART[lib and example_lens24.dart]
+    AND[android/build.gradle gradle.properties]
+    IOS[ios/lens24f.podspec]
+  end
+  INT --> DART
+  INT --> AND
+  INT --> IOS
+  RM --> INT
+  EX --> INT
+```
+
+### INTEGRATION step anchor matrix
+
+| Step | Doc location | Code / doc anchor | Status |
+|------|----------------|-------------------|--------|
+| Pre-start | Intro, Commercial licensing | [LICENSE](../LICENSE), `tool/keys/README.md` | **Verified** |
+| §1 Add dependency | `pubspec.yaml`, git `ref:` | `pubspec.yaml` `version: 0.0.1` | **Verified** |
+| §2 Init (production) | `--dart-define`, release guard | `lib/lens24f.dart`, `example_lens24.dart` | **Verified** |
+| §2 Pre-release checklist | R8, isolate, no binary redistribution | `Lens24fPlugin.kt`, `proguard-customer.pro` (SDK) | **Gap** — Maven **3.0.0** path broken until **P07-001** (**P17-002**) |
+| §2 Evaluation / invalid key | trial, `invalid_license` | native gates + Dart `Lens24f.init` | **Verified** |
+| §3 Scan / errors | sealed results, channel codes | `lib/src/`, Kotlin/Swift plugin mapping | **Verified**; UI option asymmetry **P03-006** (**P17-011**) |
+| §3 Golden path | Phase 11 audit log + example files | `demo_home_page.dart`, `example_lens24.dart` | **Gap** — AUDIT_LOG not integrator-facing (**P17-007**) |
+| §4 iOS setup | 15.0, device, pod clone lens24f-ios | `lens24f.podspec` `platform :ios, '15.0'`, `prepare_command` tag `v#{version}` | **Gap** — binary **minos 15.6** (**P09-001**, **P17-001**) |
+| §5 Android (Maven-only) | checklist, do not clone lens24a | `android/build.gradle`, `lens24MavenVersion=3.0.0` | **Verified** checklist; **Gap** on compile (**P07-001**, **P17-002**) |
+| §5 Permissions / manifest merge | CAMERA, predictive back | lens24a SDK `AndroidManifest.xml` (Maven artifact) | **Verified** |
+| §6 Version alignment | lens24f ↔ lens24f-ios tag | `0.0.1` → `v0.0.1` | **Partial** — missing Maven row (**P17-006**) |
+| §7 Card data / PCI | fields, integrator duties | `ScannedCard`, §7 tables (**P05-001** in doc) | **Verified**; iOS switcher note vs **P06-001** (**P17-012**) |
+| §8 Security | offline license, MIT Android SDK | **P04-003**, signing key paths | **Verified** |
+| §9 Technical support | email | matches Commercial table | **Verified** |
+
+No integrator-facing step **requires** cloning lens24i or lens24a; §5 and BINARY_DISTRIBUTION quarantine maintainer paths (**P07-002** mitigated for example `lens24_include.gradle`).
+
+### Proposed INTEGRATION.md TOC (future edit — not applied this phase)
+
+1. What you need before you start  
+2. Commercial licensing (cross-link Phase 21 when written)  
+3. Add the dependency  
+4. Initialize the license (production, checklist, evaluation, invalid key)  
+5. Scan a card (options table incl. **P03-006** quirks, errors, golden path → `example/` only)  
+6. iOS setup (+ **§6.1 Deployment target vs shipped binary (15.6)**)  
+7. Android setup (Maven-only checklist unchanged)  
+8. **Version alignment** — table: lens24f ↔ lens24f-ios tag ↔ `io.github.vlasentiy:lens24` (from `lens24MavenVersion`)  
+9. Card data and integrator responsibilities  
+10. Security and expectations  
+11. Technical support  
+12. **Appendix: Maintainer-only** — links to `android/` and `ios/` BINARY_DISTRIBUTION only  
+13. **Supported cards and platforms** (stub → Phase 16 / **P08-008**)
+
+### Ranked doc defects (Phase 17 themes)
+
+| Rank | ID | Theme | Sev | Related |
+|------|-----|-------|-----|---------|
+| 1 | P17-001 | iOS 15.0 docs vs 15.6 binary | P1 | P09-001, P06-001 |
+| 2 | P17-002 | Maven 3.0.0 doc vs plugin compile | P1 | P07-001 |
+| 3 | P17-003 | lens24i README SPM/Flutter vs CocoaPods-only | P1 | P09-015 |
+| 4 | P17-004 | lens24a README minSdk 21 vs API 24 floor | P1 | P07-003 |
+| 5 | P17-005 | lens24a CHANGELOG vs Maven 3.0.0 | P1 | P10-009 |
+| 6 | P17-006 | §6 missing Android version row | P2 | — |
+| 7 | P17-007 | Golden path references AUDIT_LOG | P2 | Phase 11 |
+| 8 | P17-008 | example/README template | P2 | — |
+| 9 | P17-009 | BINARY_DISTRIBUTION version example drift | P2 | — |
+| 10 | P17-010 | README links Android SDK repo first | P2 | — |
+| 11 | P17-011 | Scan UI option platform asymmetry undocumented | P2 | P03-006 |
+| 12 | P17-012 | §7 iOS switcher cover vs vendored binary age | P2 | P06-001 |
+| 13 | P17-013 | lens24-lite not in lens24f product story | P2 | — |
+| 14 | P17-014 | CHANGELOG Unreleased empty | P2 | — |
+| 15 | P17-015 | lens24i README URL inconsistency | P2 | — |
+
+### Positive controls
+
+| Control | Location |
+|---------|----------|
+| Maven-only Android path; explicit “do not clone lens24a” | INTEGRATION §5 checklist |
+| Maintainer local SDK / iOS source flags documented separately | `android/BINARY_DISTRIBUTION.md`, `ios/BINARY_DISTRIBUTION.md`, podspec `LENS24_MAINTAINER` guard |
+| Single integrator entry from README | README → INTEGRATION |
+| pub.dev documentation URL | `pubspec.yaml` `documentation:` → INTEGRATION on GitHub |
+| Example in-app guide matches `example_lens24.dart` snippets | Phase 11 fixes in `plugin_guide_section.dart` |
+| iOS customer binary fetch via lens24f-ios tag (not lens24i clone) | podspec `prepare_command`, INTEGRATION §4 |
+| `Package.swift` customer binary path (no lens24i path for Flutter) | **P00-002** fixed |
+| Version table iOS slice correct for current release | INTEGRATION §6 `0.0.1` / `v0.0.1` |
+| Commercial contact consistent | INTEGRATION Commercial + §9 support email |
+
+### Phase 17 summary
+
+| Severity | Open |
+|----------|------|
+| P0 | — |
+| P1 | P17-001 … P17-005 (overlap remediation with P07-001, P09-001, P10-009) |
+| P2 | P17-006 … P17-015 |
+
+This phase did not edit INTEGRATION.md, README, CHANGELOG, example copy, or sibling-repo READMEs.
+
+**Next:** Phase 21 — License product, documentation, and commercial sales.
