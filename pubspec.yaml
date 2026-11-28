@@ -1,7 +1,10 @@
 name: lens24f
-description: "A new Flutter project."
+description: "Flutter plugin for the Lens24 card scanning SDK."
 version: 0.0.1
-homepage:
+homepage: https://github.com/vlasentiy/Lens24
+repository: https://github.com/vlasentiy/Lens24
+issue_tracker: https://github.com/vlasentiy/Lens24/issues
+license: MIT
 
 environment:
   sdk: ^3.10.9
