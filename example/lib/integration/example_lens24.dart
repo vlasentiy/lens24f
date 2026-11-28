@@ -20,6 +20,35 @@ class ScanPresentation {
 // Optional helpers for this example app. Your app can inline the same logic.
 // ---------------------------------------------------------------------------
 
+/// In-app and copy-paste init pattern (`--dart-define=LENS24_LICENSE=…`).
+const exampleInitLicenseSnippet = '''String? exampleLens24License() {
+  const fromEnv = String.fromEnvironment('LENS24_LICENSE');
+  return fromEnv.isEmpty ? null : fromEnv;
+}
+
+await Lens24f.init(license: exampleLens24License());''';
+
+/// Recommended scan + result handling (includes [CardScanFailure.code]).
+const exampleScanSnippet = '''final result = await const Lens24f().scan(
+  options: exampleCardScanOptions(),
+);
+
+switch (result) {
+  case CardScanSuccess(:final card):
+    break;
+  case CardScanCancelled():
+    break;
+  case CardScanManualInput():
+    break;
+  case CardScanFailure(:final message, :final code):
+    if (code == 'license_required') {
+      // Trial ended or no valid license.
+    } else if (code == 'scan_failed') {
+      // Camera or SDK error.
+    }
+    break;
+}''';
+
 /// `--dart-define=LENS24_LICENSE=…` or `null` for evaluation mode.
 String? exampleLens24License() {
   const fromEnv = String.fromEnvironment('LENS24_LICENSE');
@@ -62,12 +91,22 @@ ScanPresentation presentScanResult(CardScanResult result) {
         headline: 'Manual input',
         detail:
             'Open your own card form here — the SDK only signals that the user '
-            'chose manual entry.',
+            'chose manual entry. (Native cancel wording does not apply to this '
+            'result type.)',
       );
-    case CardScanFailure(:final message):
-      return ScanPresentation(
-        headline: 'Scan blocked',
-        detail: message,
-      );
+    case CardScanFailure(:final message, :final code):
+      final headline = switch (code) {
+        'license_required' => 'License required',
+        'scan_failed' => 'Scan failed',
+        _ => 'Scan blocked',
+      };
+      final detail = switch (code) {
+        'license_required' =>
+          '$message\n\nRenew or purchase a commercial license for production.',
+        'scan_failed' =>
+          '$message\n\nCheck camera permission and try again.',
+        _ => message,
+      };
+      return ScanPresentation(headline: headline, detail: detail);
   }
 }

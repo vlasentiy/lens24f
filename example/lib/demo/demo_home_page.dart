@@ -85,7 +85,7 @@ class _DemoHomePageState extends State<DemoHomePage> {
     }
   }
 
-  bool get _canScan => !_initializing && _initError == null;
+  bool get _canScan => !_initializing;
 
   @override
   Widget build(BuildContext context) {
@@ -154,6 +154,17 @@ class _DemoHomePageState extends State<DemoHomePage> {
                               ),
                             ),
                           ),
+                          if (_initError != null) ...[
+                            const SizedBox(height: 8),
+                            Text(
+                              'License init failed, but you can still scan in '
+                              'evaluation mode (native license gate applies at '
+                              'scan time).',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colorScheme.error,
+                              ),
+                            ),
+                          ],
                           const SizedBox(height: 8),
                           const Divider(height: 1),
                           const SizedBox(height: 8),

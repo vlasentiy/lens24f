@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lens24f_example/integration/example_lens24.dart';
 import 'package:lens24f_example/widgets/bullet_line.dart';
 import 'package:lens24f_example/widgets/demo_code_block.dart';
 import 'package:lens24f_example/widgets/demo_subheading.dart';
@@ -61,6 +62,11 @@ class LicenseSection extends StatelessWidget {
                 'To try the scanner without a key, omit LENS24_LICENSE and use '
                 'evaluation mode (trial and watermark).',
           ),
+          const BulletLine(
+            text:
+                'You can still tap Scan a card—evaluation mode is enforced when '
+                'the scanner opens.',
+          ),
           const DemoSubheading('Evaluation init'),
           const DemoCodeBlock(code: _evaluationInitSnippet),
         ],
@@ -95,12 +101,7 @@ class LicenseSection extends StatelessWidget {
           style: bodyMuted,
         ),
         const SizedBox(height: 8),
-        const DemoCodeBlock(
-          code:
-              "await Lens24f.init(\n"
-              "  license: String.fromEnvironment('LENS24_LICENSE'),\n"
-              ");",
-        ),
+        const DemoCodeBlock(code: exampleInitLicenseSnippet),
         const DemoCodeBlock(code: _licensedRunSnippet),
         const DemoSubheading('Evaluation'),
         Text(

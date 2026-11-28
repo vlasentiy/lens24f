@@ -169,11 +169,15 @@ facade — either style is fine).
 New native error codes must be handled in the Dart plugin before native releases
 send them; otherwise Dart rethrows an unrecognized [PlatformException].
 
-Minimal wiring lives in
-[example/lib/demo/demo_home_page.dart](../example/lib/demo/demo_home_page.dart).
-Optional helpers (scan options, result text) are in
-[example/lib/integration/example_lens24.dart](../example/lib/integration/example_lens24.dart).
-API docs are under `lib/`.
+### Golden path (example app)
+
+Follow the numbered script in the maintainer audit log (Phase 11), or trace the
+same flow in the bundled example:
+
+1. [example/lib/integration/example_lens24.dart](../example/lib/integration/example_lens24.dart) — `exampleLens24License()`, `exampleCardScanOptions()`, `presentScanResult()`.
+2. [example/lib/demo/demo_home_page.dart](../example/lib/demo/demo_home_page.dart) — startup `init`, scan button, error handling.
+
+Minimal wiring lives in `demo_home_page.dart`. API docs are under `lib/`.
 
 ---
 
@@ -217,6 +221,10 @@ source; do not use this flag in customer apps.
 - The plugin depends on the Lens24 Android SDK
   **`io.github.vlasentiy:lens24`** (MIT) from Maven Central by default.
 - Ensure your app **`applicationId`** matches the one on the license.
+- **Camera and hardware:** the Lens24 SDK manifest merges `CAMERA`, `FLASHLIGHT`,
+  and `VIBRATE` into your app. You do not need to declare them again in your
+  host `AndroidManifest.xml` unless your policy requires explicit documentation.
+  Runtime permission is requested when the scanner opens.
 - **Predictive back (Android 13+):** the Lens24 SDK manifest enables
   `android:enableOnBackInvokedCallback`. For predictive animations on your own
   Flutter routes, keep that flag on your app’s `<application>` (if merge does not

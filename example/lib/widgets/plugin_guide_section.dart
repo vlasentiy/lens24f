@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lens24f_example/integration/example_lens24.dart';
 import 'package:lens24f_example/widgets/bullet_line.dart';
 import 'package:lens24f_example/widgets/demo_code_block.dart';
 import 'package:lens24f_example/widgets/demo_subheading.dart';
@@ -13,23 +14,6 @@ class PluginGuideSection extends StatelessWidget {
 
   final bool expanded;
   final ValueChanged<bool> onExpandedChanged;
-
-  static const _initSnippet = '''await Lens24f.init(
-  license: String.fromEnvironment('LENS24_LICENSE'),
-);''';
-
-  static const _scanSnippet = '''final result = await const Lens24f().scan();
-
-switch (result) {
-  case CardScanSuccess():
-    break;
-  case CardScanCancelled():
-    break;
-  case CardScanManualInput():
-    break;
-  case CardScanFailure():
-    break;
-}''';
 
   @override
   Widget build(BuildContext context) {
@@ -50,9 +34,9 @@ switch (result) {
           ),
         ),
         const DemoSubheading('Initialize'),
-        const DemoCodeBlock(code: _initSnippet),
+        const DemoCodeBlock(code: exampleInitLicenseSnippet),
         const DemoSubheading('Scan'),
-        const DemoCodeBlock(code: _scanSnippet),
+        const DemoCodeBlock(code: exampleScanSnippet),
         const DemoSubheading('Example project'),
         const BulletLine(
           text:
@@ -77,6 +61,16 @@ switch (result) {
         const BulletLine(
           text:
               'Android: applicationId must match the ID on your license when licensed.',
+        ),
+        const BulletLine(
+          text:
+              'Android: CAMERA (and related) permissions are merged from the '
+              'Lens24 SDK manifest—you do not need to duplicate them in your app.',
+        ),
+        const BulletLine(
+          text:
+              'CardScanManualInput is distinct from cancel; do not rely on '
+              'native error messages to tell them apart.',
         ),
       ],
     );

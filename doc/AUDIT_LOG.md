@@ -40,6 +40,13 @@
 | P03-011 | 3 | P2 | lens24f | Native tests | Activity-result / scan outcome mapping not unit-tested on Kotlin/Swift. | Robolectric or Phase 19 QA. | open |
 | P03-012 | 3 | P2 | lens24f | `RunnerTests.swift` | `@testable import lens24f` requires `LENS24F_IOS_SOURCE=1` (vendored binary path). | Document in test file header. | fixed |
 | P03-013 | 3 | P2 | lens24f | `lens24f_method_channel.dart` | Unrecognized native error codes rethrow to Dart; new codes need Dart mapping first. | Process for wire changes in INTEGRATION. | fixed |
+| P11-001 | 11 | P1 | lens24f | `example/.../demo_home_page.dart` | Scan disabled when `init` fails (`_canScan` requires `_initError == null`); contradicts INTEGRATION §3 (failed `init` does not block `scan`; native gate at scan time). | Align example with docs or document intentional stricter demo policy. | fixed |
+| P11-002 | 11 | P1 | lens24f | `license_section.dart`, `plugin_guide_section.dart` | In-app `DemoCodeBlock` snippets use `String.fromEnvironment('LENS24_LICENSE')` without empty-string guard; runtime uses `exampleLens24License()` correctly. | Match snippets to `example_lens24.dart` pattern. | fixed |
+| P11-003 | 11 | P1 | lens24f | `integration/example_lens24.dart` | `presentScanResult` ignores `CardScanFailure.code` (`license_required` vs `scan_failed`). | Branch on `code` in example + guide. | fixed |
+| P11-004 | 11 | P2 | lens24f | `plugin_guide_section.dart` | Scan snippet omits `options` and `CardScanFailure(:final code, :final message)`. | Update guide snippets. | fixed |
+| P11-005 | 11 | P2 | lens24f | `example/test`, `integration_test` | Widget test is smoke-only; integration tests cover `init` only—not golden-path UI or `presentScanResult`. | Add example tests in remediate or Phase 12. | fixed |
+| P11-006 | 11 | P2 | lens24f | Example guide, INTEGRATION §5 | Android `CAMERA` comes from SDK manifest merge; example `AndroidManifest.xml` has no `uses-permission`; not explained in guide or §5. | Document merge behavior for integrators. | fixed |
+| P11-007 | 11 | P2 | lens24f | `example_lens24.dart` | Example does not note native `manual_input` message matches cancel text (see P03-007). | Clarify in guide or remediate pass. | fixed |
 | P02-008 | 2 | P2 | lens24f | example vs package | `decodeCardImageBase64` only in example. | Optional package helper in 0.0.2 or keep example-only. | open |
 
 ---
@@ -104,7 +111,7 @@ Matches [AUDIT_PLAN.md](AUDIT_PLAN.md) execution roadmap: `0 → 1 → 2 → 3 �
 | 1 | Release and packaging | S | Done — see Phase 1 section |
 | 2 | Public Dart API | M | Done — see Phase 2 section |
 | 3 | Method channel contract | M | Done — see Phase 3 section |
-| 11 | Example app & integrator UX | M | lens24f |
+| 11 | Example app & integrator UX | M | Done — see Phase 11 section |
 | 4 | License cryptography | L | Include P00-007 |
 | 5 | Card data, PCI, privacy | M | lens24f + native results |
 | 18 | Threat modeling (misuse) | M | lens24f |
@@ -249,4 +256,51 @@ Packaging metadata meets **P0** exit; pre-publish **P1** doc/changelog items add
 | P1 | P03-001, P03-002 (deferred XCFramework / wire change) |
 | P2 | P02-005, P02-008, P03-006, P03-007, P03-010, P03-011 |
 
-**Next:** Phase 11 (example app & integrator UX).
+**Next:** Phase 11 — see Phase 11 section below.
+
+---
+
+## Phase 11 — Flutter example app and integrator UX
+
+**Tier:** B  
+**Status:** Complete (audit 2026-09-28; remediation same day)  
+**Exit criteria:** Golden path documented; P0 doc/UI mismatches logged — **met** (no P0).
+
+### Verdict
+
+The example teaches **license hygiene** (`--dart-define=LENS24_LICENSE`, no committed keys), **init → scan → result switch** via `integration/example_lens24.dart`, and in-app pointers to `INTEGRATION.md`. iOS `NSCameraUsageDescription` matches INTEGRATION §4; Android `enableOnBackInvokedCallback` matches §5. **Remediation:** scan allowed after failed `init` with inline notice; shared `exampleInitLicenseSnippet` / `exampleScanSnippet`; `presentScanResult` branches on `CardScanFailure.code`; INTEGRATION golden-path pointer and Android camera merge note; example unit/widget tests for result presentation and license error UI.
+
+### Golden path (integrator script)
+
+1. Add `lens24f` to `pubspec.yaml`; run `flutter pub get`.
+2. **iOS:** Minimum 15.0; add `NSCameraUsageDescription` (see `example/ios/Runner/Info.plist`); `cd ios && pod install`; scan on a **physical device**.
+3. **Android:** Match `applicationId` to the license; `CAMERA` is merged from the Lens24 SDK manifest (example app manifest need not declare it); keep `android:enableOnBackInvokedCallback="true"` on `<application>`.
+4. On the **main isolate**, at startup: `await Lens24f.init(license: …)` using secrets—prefer `exampleLens24License()` (`String.fromEnvironment` + `isEmpty ? null : fromEnv`), not raw `fromEnvironment` in UI snippets (P11-002).
+5. On `invalid_license`, show the error; INTEGRATION §3 allows calling `scan` after failed `init` (native enforces at scan)—the example matches this (P11-001 fixed).
+6. Present scan with `await const Lens24f().scan(options: …)`—use `exampleCardScanOptions()` as a template.
+7. `switch` on `CardScanResult`; use `CardScanFailure.code` for `license_required` vs `scan_failed` (`presentScanResult` and guide snippets).
+8. Catch `PlatformException` for `no_activity` / `already_scanning` (example: “Plugin error” headline).
+9. **Camera permission:** native scanner requests on open; no `permission_handler` in example (optional pre-request for integrators).
+10. Licensed run: `flutter run --dart-define=LENS24_LICENSE=L24.1…` (see `license_section.dart`).
+
+### Gap matrix (AUDIT_PLAN checks)
+
+| Check | Result | Finding |
+|-------|--------|---------|
+| License pattern safe to copy | Shared snippets in `example_lens24.dart` | — |
+| Permission flow | iOS plist; Android merge documented | — |
+| Error UX vs production | `failure.code` in example; camera Settings blocked by P03-002 | P03-002 |
+| Widget / integration tests | `presentScanResult` + license error widget tests | device scan still manual |
+| Manifest parity with doc | iOS + back callback + §5 camera merge | — |
+| Eval vs licensed teaching | Scan after failed init aligned with §3 | — |
+| PCI teaching | Full PAN on demo screen | P2 note for Phase 5 (masking guidance) |
+
+### Phase 11 summary
+
+| Severity | Open |
+|----------|------|
+| P0 | — |
+| P1 | — (P11-001–003 fixed) |
+| P2 | — (P11-004–007 fixed) |
+
+**Next:** Phase 4 (license cryptography).
