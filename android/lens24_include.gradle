@@ -1,0 +1,50 @@
+// Includes local lens24/sdk as :lens24-sdk when available.
+// Set lens24PluginAndroidDir to the plugin's android/ directory before applying.
+
+def baseDir = hasProperty("lens24PluginAndroidDir") ? lens24PluginAndroidDir : settingsDir
+def gradleProps = new Properties()
+def gradlePropsFile = new File(baseDir, "gradle.properties")
+if (gradlePropsFile.isFile()) {
+    gradlePropsFile.withInputStream { gradleProps.load(it) }
+}
+def lens24MavenCoordinate = "io.github.vlasentiy:lens24:${gradleProps.getProperty("lens24MavenVersion", "3.0.0")}"
+def propsFile = new File(baseDir, "lens24.properties")
+def defaultDir = new File(baseDir, "../../../android/lens24").canonicalFile
+def lens24Dir = defaultDir
+def sdkBuildFile = new File(lens24Dir, "sdk/build.gradle")
+def propsOverride = null
+
+if (propsFile.isFile()) {
+    def props = new Properties()
+    propsFile.withInputStream { props.load(it) }
+    if (props.getProperty("dir")) {
+        lens24Dir = new File(props.getProperty("dir")).canonicalFile
+        sdkBuildFile = new File(lens24Dir, "sdk/build.gradle")
+    }
+    if (props.containsKey("useLocal")) {
+        propsOverride = Boolean.parseBoolean(props.getProperty("useLocal"))
+    }
+}
+
+def sdkExists = sdkBuildFile.isFile()
+def useLocal = sdkExists && (propsOverride == null || propsOverride)
+
+if (useLocal) {
+    println("Lens24: using local SDK at ${lens24Dir.absolutePath}")
+    include ":lens24-sdk"
+    project(":lens24-sdk").projectDir = new File(lens24Dir, "sdk")
+
+    // Values expected by lens24/sdk/build.gradle (normally from lens24/build.gradle ext).
+    gradle.beforeProject { project ->
+        if (project == project.rootProject) {
+            project.ext.minSdkVersion = 21
+            project.ext.compileSdkVersion = 36
+            project.ext.constraintlayoutVersion = "2.2.1"
+            project.ext.appCompatVersion = "1.7.1"
+        }
+    }
+} else if (propsOverride == false) {
+    println("Lens24: useLocal=false in lens24.properties — using Maven ${lens24MavenCoordinate}")
+} else {
+    println("Lens24: local SDK not found at ${lens24Dir.absolutePath} — using Maven ${lens24MavenCoordinate}")
+}

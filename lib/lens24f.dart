@@ -1,6 +1,5 @@
 import 'card_scan_options.dart';
 import 'card_scan_result.dart';
-import 'scanned_card.dart';
 import 'lens24f_platform_interface.dart';
 
 export 'card_scan_options.dart';

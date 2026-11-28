@@ -1,6 +1,7 @@
 *.iml
 .gradle
 /local.properties
+/lens24.properties
 /.idea/workspace.xml
 /.idea/libraries
 .DS_Store

@@ -1,1 +1,4 @@
 rootProject.name = 'lens24f'
+
+ext.lens24PluginAndroidDir = settingsDir
+apply from: "lens24_include.gradle"
