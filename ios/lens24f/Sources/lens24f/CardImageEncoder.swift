@@ -9,32 +9,28 @@ enum CardImageEncoder {
     rawValue: CGImageAlphaInfo.premultipliedLast.rawValue
   )
 
-  /// Encodes a card preview as base64 PNG/JPEG, repacking SDK bitmaps with invalid CGImage metadata.
-  static func base64JPEG(from image: UIImage?, quality: CGFloat = 0.85) -> String? {
+  /// JPEG quality shared with Android `Bitmap.compress(JPEG, 85, …)` in the Lens24 SDK.
+  static let jpegCompressionQuality: CGFloat = 0.85
+
+  /// Encodes a card preview as base64 JPEG (same format as Android `cardImageBase64`).
+  static func base64JPEG(from image: UIImage?, quality: CGFloat = jpegCompressionQuality) -> String? {
     guard let cgImage = repackedCGImage(from: image?.cgImage) else { return nil }
-    // PNG avoids JPEG's stricter CGImage validation; Flutter `Image.memory` accepts both.
-    return encode(cgImage, type: .png, quality: quality)
-      ?? encode(cgImage, type: .jpeg, quality: quality)
+    return encodeJPEG(cgImage, quality: quality)
   }
 
-  private static func encode(_ cgImage: CGImage, type: UTType, quality: CGFloat) -> String? {
+  private static func encodeJPEG(_ cgImage: CGImage, quality: CGFloat) -> String? {
     let data = NSMutableData()
     guard let destination = CGImageDestinationCreateWithData(
       data as CFMutableData,
-      type.identifier as CFString,
+      UTType.jpeg.identifier as CFString,
       1,
       nil
     ) else {
       return nil
     }
 
-    if type == .jpeg {
-      let options = [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary
-      CGImageDestinationAddImage(destination, cgImage, options)
-    } else {
-      CGImageDestinationAddImage(destination, cgImage, nil)
-    }
-
+    let options = [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary
+    CGImageDestinationAddImage(destination, cgImage, options)
     guard CGImageDestinationFinalize(destination) else { return nil }
     return (data as Data).base64EncodedString()
   }

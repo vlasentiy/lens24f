@@ -16,8 +16,7 @@ class ScannedCard {
   /// Recognized expiration date, when [CardScanOptions.scanExpirationDate] is enabled.
   final String? expirationDate;
 
-  /// Base64-encoded JPEG of the aligned card image when
-  /// [CardScanOptions.saveCardImage] is enabled.
+  /// Base64-encoded JPEG card preview when [CardScanOptions.saveCardImage] is enabled.
   final String? cardImageBase64;
 
   factory ScannedCard.fromMap(Map<Object?, Object?> map) {
