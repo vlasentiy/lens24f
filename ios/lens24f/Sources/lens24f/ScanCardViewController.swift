@@ -37,6 +37,7 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
   private var didConfigureRecognizer = false
   private var isTorchOn = false
   private var torchBarButtonItem: UIBarButtonItem?
+  private var dimOverlayView: ScanDimOverlayView?
 
   init(options: Options, completion: @escaping (Outcome) -> Void) {
     self.options = options
@@ -71,6 +72,7 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
           }
           self.view.layoutIfNeeded()
           self.recognizer?.startCamera()
+          self.installDimOverlayIfNeeded()
           if self.isTorchOn {
             self.recognizer?.turnTorch(on: true, withValue: 1.0)
           }
@@ -81,8 +83,15 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
     }
   }
 
+  override func viewDidLayoutSubviews() {
+    super.viewDidLayoutSubviews()
+    installDimOverlayIfNeeded()
+  }
+
   override func viewWillDisappear(_ animated: Bool) {
     super.viewWillDisappear(animated)
+    dimOverlayView?.removeFromSuperview()
+    dimOverlayView = nil
     if Thread.isMainThread {
       recognizer?.stopCamera()
     } else {
@@ -250,6 +259,49 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
     ])
   }
 
+  private func installDimOverlayIfNeeded() {
+    guard !didFinish else { return }
+    guard let previewRoot = cameraContainer.subviews.first else { return }
+
+    if previewRoot.subviews.contains(where: { NSStringFromClass(type(of: $0)).contains("WOScanDimOverlay") }) {
+      return
+    }
+
+    guard let frameView = findScanFrameView(in: previewRoot) else { return }
+
+    if let dimOverlayView, dimOverlayView.superview == previewRoot {
+      dimOverlayView.updateForScanAreaLayout()
+      return
+    }
+
+    let overlay = ScanDimOverlayView()
+    previewRoot.insertSubview(overlay, belowSubview: frameView)
+    NSLayoutConstraint.activate([
+      overlay.topAnchor.constraint(equalTo: previewRoot.topAnchor),
+      overlay.leadingAnchor.constraint(equalTo: previewRoot.leadingAnchor),
+      overlay.trailingAnchor.constraint(equalTo: previewRoot.trailingAnchor),
+      overlay.bottomAnchor.constraint(equalTo: previewRoot.bottomAnchor),
+    ])
+    overlay.bindToScanAreaView(frameView)
+    dimOverlayView = overlay
+  }
+
+  private func findScanFrameView(in root: UIView) -> UIView? {
+    for subview in root.subviews {
+      let className = NSStringFromClass(type(of: subview))
+      if className.contains("WOScanDimOverlay") || subview is ScanDimOverlayView {
+        continue
+      }
+      if let imageView = subview as? UIImageView, imageView.image != nil {
+        return imageView
+      }
+      if let found = findScanFrameView(in: subview) {
+        return found
+      }
+    }
+    return nil
+  }
+
   private func configureRecognizer() {
     var mode: Lens24DataMode = .number
     if options.scanExpirationDate {
@@ -320,5 +372,92 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
     } else {
       DispatchQueue.main.async(execute: dismissBlock)
     }
+  }
+}
+
+// MARK: - Scan dim overlay (mirrors Lens24 WOScanDimOverlayView / WOFrameLayout)
+
+private enum ScanFrameLayout {
+  static let portraitFrameAssetWidth: CGFloat = 1023
+  static let portraitFrameBorderWidth: CGFloat = 15
+  static let portraitFrameInnerCornerRadius: CGFloat = 0
+  static let dimAlpha: CGFloat = 0.55
+
+  static func scanFrameBorderWidth(for scanAreaSize: CGSize) -> CGFloat {
+    guard scanAreaSize.width > 0 else { return 0 }
+    return scanAreaSize.width * (portraitFrameBorderWidth / portraitFrameAssetWidth)
+  }
+
+  static func scanFrameCornerRadius(for scanAreaSize: CGSize) -> CGFloat {
+    guard scanAreaSize.width > 0 else { return 0 }
+    return scanAreaSize.width * (portraitFrameInnerCornerRadius / portraitFrameAssetWidth)
+  }
+}
+
+private final class ScanDimOverlayView: UIView {
+  private weak var scanAreaView: UIView?
+  private let maskLayer = CAShapeLayer()
+  private let dimAlpha: CGFloat
+
+  init(dimAlpha: CGFloat = ScanFrameLayout.dimAlpha) {
+    self.dimAlpha = dimAlpha
+    super.init(frame: .zero)
+    translatesAutoresizingMaskIntoConstraints = false
+    isUserInteractionEnabled = false
+    backgroundColor = UIColor.black.withAlphaComponent(dimAlpha)
+
+    maskLayer.fillRule = .evenOdd
+    maskLayer.fillColor = UIColor.white.cgColor
+  }
+
+  @available(*, unavailable)
+  required init?(coder: NSCoder) {
+    fatalError("init(coder:) has not been implemented")
+  }
+
+  func bindToScanAreaView(_ scanAreaView: UIView) {
+    self.scanAreaView = scanAreaView
+    updateForScanAreaLayout()
+  }
+
+  func updateForScanAreaLayout() {
+    guard let scanAreaView,
+          let superview,
+          scanAreaView.superview == superview
+    else {
+      layer.mask = nil
+      return
+    }
+
+    superview.layoutIfNeeded()
+
+    guard !bounds.isEmpty else {
+      layer.mask = nil
+      return
+    }
+
+    var hole = convert(scanAreaView.bounds, from: scanAreaView)
+    guard hole.width >= 1, hole.height >= 1 else {
+      layer.mask = nil
+      return
+    }
+
+    let holeOutset = ScanFrameLayout.scanFrameBorderWidth(for: scanAreaView.bounds.size)
+    hole = hole.insetBy(dx: holeOutset, dy: holeOutset)
+
+    let cornerRadius =
+      ScanFrameLayout.scanFrameCornerRadius(for: scanAreaView.bounds.size) + holeOutset
+
+    let path = UIBezierPath(rect: bounds)
+    path.append(UIBezierPath(roundedRect: hole, cornerRadius: cornerRadius))
+
+    maskLayer.frame = bounds
+    maskLayer.path = path.cgPath
+    layer.mask = maskLayer
+  }
+
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    updateForScanAreaLayout()
   }
 }
