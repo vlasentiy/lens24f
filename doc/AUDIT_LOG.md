@@ -117,6 +117,21 @@
 | P09-013 | 9 | P2 | lens24i | Xcode project | `gnu++0x`, framework `SWIFT_VERSION` 3.0, mixed 15.0/15.6; `Lens24.framework` / xcframework in git. | Shared xcconfig; CI artifacts only (**P00-009**). | open |
 | P09-014 | 9 | P2 | lens24i | `Lens24Sim` | No-op camera; never `didFailWithError` — blank simulator (**P06-004**). | Fail fast or mock scan; package simulator slice. | open |
 | P09-015 | 9 | P2 | lens24i | `README.md` | SPM “recommended for Flutter”; `from: "1.0.0"`; iOS 15 vs binary 15.6 — lens24f is CocoaPods-only. | Phase 17 doc coherence. | open |
+| P10-001 | 10 | P1 | lens24a | `RecognitionCore.deploy` | `sDeployed` gate: first scan’s mode only loads models via `nativeSetDataPath`; later scans with date/name bits can hit undeployed recognizers (e.g. empty date cascade). | Track deployed mode bits; deploy delta per scan. | open |
+| P10-002 | 10 | P1 | lens24a | `RecognitionCore.deploy`, `CRecognitionCore::Deploy` | `nativeDeploy` is void; Java sets `sDeployed=true` even when native `Deploy()` fails early. | Surface deploy failure to UI (mirror iOS `ModelLoadFailed`). | open |
+| P10-003 | 10 | P1 | lens24a | `NeuroDataHelper`, `UnzipFile` | Model cache writes in-place; skip if `length()>0` — truncated files after kill. | Temp file + atomic rename; size/hash check. | open |
+| P10-004 | 10 | P1 | lens24a | `CardRecognizer-jni.cpp`, `ProcessFrameThread` | No `GetArrayLength` vs YV12 size; hard-coded 1280×720 vs `ImageProxy` crop; `ReleaseByteArrayElements(...,0)` copies back each frame. | Validate dims/buffer; pass actual size; `JNI_ABORT`. | open |
+| P10-005 | 10 | P1 | lens24a | `InitLibraryFragment`, `ScanCardFragment` | `onStop` cancels deploy with no restart; request not in fragment args; permission deny → hard error; `ScanCardFragment` listener not cleared on detach. | Args + restart deploy; settings/rationale UX; detach cleanup. | open |
+| P10-006 | 10 | P1 | lens24a | JNI + Java singletons | `g_core`, static frame buffers; `RecognitionCore` / `RecognitionCoreNdk` singleton; static callbacks race `sInstance` without lock. | Document one-scanner-per-process; or scoped lifecycle. | open |
+| P10-007 | 10 | P1 | lens24a | `CrossPlatform/`, OpenCV headers | Working tree removes author copyright lines (58 files); `my-public-key.asc` untracked, not gitignored. | Do not commit without Phase 15 review; gitignore key file. | open |
+| P10-008 | 10 | P1 | lens24a | Tests / CI | No `sdk/src/test`, `androidTest`, or `.github/workflows`. | Phase 18 strategy; JNI/YUV/deploy fixtures. | open |
+| P10-009 | 10 | P1 | lens24a | Public API | No metalava/japicmp; `CHANGELOG` vs Maven 3.0.0; `CardImageCache` etc. public without `@RestrictTo` — **P07-001** root cause. | API check in release; restrict internals. | open |
+| P10-010 | 10 | P1 | lens24a | `RenderThread`, `CameraManager`, UI | God classes (583/480/421/416/407 lines); camera → static `RecognitionCore` with no boundary. | `FrameSource` + recognizer facade + presenter (**P09-004** parallel). | open |
+| P10-011 | 10 | P2 | lens24a | `ScanCardActivity` | JPEG `byte[]` in `RESULT_CARD_IMAGE` + path — binder / `TransactionTooLarge` risk; plugin reads bytes. | URI/path only (**P05-002**). | open |
+| P10-012 | 10 | P2 | lens24a | Camera / `ProcessFrameThread` | Per-frame `byte[]` alloc; analysis executor never shut down; torch unsynchronized; `processFrame` ignores `mActive`; spurious wakeup → NPE. | Pool buffers; shutdown executor; sync torch. | open |
+| P10-013 | 10 | P2 | lens24a | `proguard-customer.pro` | Keeps `RecognitionCore` + `intent.**` only; JNI callbacks on `RecognitionCoreNdk` rely on defaults. | Explicit `@Keep` class keep; **P07-004**. | open |
+| P10-014 | 10 | P2 | lens24a | `RecognitionCoreDelegate.cpp` | `ClearJniException` swallows callback errors; `ThrowNew` on worker then cleared; local ref churn; card preview `RGB_565`. | Log/clear policy; delete locals; ARGB for card image. | open |
+| P10-015 | 10 | P2 | lens24a | `ScanCardCallback` | `Log.i` of `card.toString()` in release (holder + expiry) — escalates **P05-003** for native integrators. | `BuildConfig.DEBUG` guard or remove. | open |
 | P02-008 | 2 | P2 | lens24f | example vs package | `decodeCardImageBase64` only in example. | Optional package helper in 0.0.2 or keep example-only. | open |
 
 ---
@@ -189,7 +204,7 @@ Matches [AUDIT_PLAN.md](AUDIT_PLAN.md) execution roadmap: `0 → 1 → 2 → 3 �
 | 7 | Android shim & Maven | M | Done — see Phase 7 section |
 | 8 | Cross-platform parity | L | Done — see Phase 8 section |
 | 9 | Native clean architecture (iOS) | L | Done — see Phase 9 section |
-| 10 | Native clean architecture (Android) | L | lens24a |
+| 10 | Native clean architecture (Android) | L | Done — see Phase 10 section |
 | 17 | Documentation coherence | M | lens24f + maintainer READMEs |
 | 21 | License product & commercial sales | M | After 4 + 17 |
 | 14 | Dependencies & supply chain | M | P00-001; lens24a `my-public-key.asc` hygiene |
@@ -828,4 +843,124 @@ iOS-specific Obj-C++ is ~1,700 lines (`Lens24.mm` **872**); static `Lens24/lib` 
 | P1 | P09-001 … P09-005 |
 | P2 | P09-006 … P09-015 |
 
-**Next:** Phase 10 — Native SDK clean architecture (lens24a).
+**Next:** Phase 10 — see Phase 10 section below.
+
+---
+
+## Phase 10 — Native SDK clean architecture (lens24a)
+
+**Tier:** E  
+**Status:** Complete (audit-only 2026-10-05)  
+**Exit criteria:** Top refactor themes ranked and mapped to P1/P2 — **met** (15 themes, no implementation).
+
+**Scope:** `sdk/src/main/java/lens24/**`, `sdk/src/main/cpp/crossplatform/jniImpl/`, CrossPlatform recognizer boundary at JNI; skip bulk `eigen/`, `opencv2/` vendored trees except integration notes.
+
+### Layering (maintainer view)
+
+```mermaid
+flowchart TD
+  hostApp[HostApp or Lens24fPlugin] --> scanIntent[ScanCardIntent and ScanCardActivity]
+  scanIntent --> initFrag[InitLibraryFragment deploy]
+  scanIntent --> scanFrag[ScanCardFragment UI]
+  scanFrag --> scanMgr[ScanManager]
+  scanMgr --> renderThr[RenderThread GL plus camera owner]
+  renderThr --> camMgr[CameraManager CameraX 1280x720]
+  camMgr --> yuv[YuvUtils YV12 copy per frame]
+  yuv --> procThr[ProcessFrameThread]
+  procThr --> recCore[RecognitionCore static singleton]
+  initFrag --> recCore
+  recCore --> ndk[RecognitionCoreNdk static callbacks]
+  ndk --> jni["CardRecognizer-jni.cpp g_core plus static buffers"]
+  jni --> cpp[CrossPlatform CRecognitionCore worker thread]
+  cpp --> delegate[jniImpl RecognitionCoreDelegate]
+  delegate --> ndk
+```
+
+Java SDK surface ~6.5k lines under `lens24/`; largest types: `RenderThread` (583), `CameraManager` (480), `ScanCardFragment` (421), `CardDetectionStateView` (416), `ScanManager` (407). JNI entry: `CardRecognizer-jni.cpp` (340) + `RecognitionCoreDelegate.cpp` (288).
+
+### JNI safety matrix
+
+| Surface | Risk | Evidence | Theme |
+|---------|------|----------|-------|
+| `nativeProcessFrameYV12` | OOB read / wrong geometry | No `GetArrayLength`; static 720×1280 buffers; Java always `(1280,720)` | **P10-004**, **P08-009** |
+| `GetByteArrayElements` | Unnecessary copy-back | `ReleaseByteArrayElements(..., 0)` on read-only input | **P10-004** |
+| `nativeSetDataPath` / deploy | Partial model load | Mode bitmask gates asset paths; deploy-once in Java | **P10-001**, **P10-002** |
+| Static `g_core` + frame temps | One core per process | File-scope buffers in JNI | **P10-006** |
+| `RecognitionDidFinish` | Swallowed Java errors | `ClearJniException` after `CallStaticVoidMethod`; `catch(...)` + `ThrowNew` on worker | **P10-014** |
+| Global refs | Leak if core outlives JVM teardown | Cached in delegate ctor; `DeleteGlobalRef` in dtor via `JniHelpers` | Positive control |
+| UTF strings | Leak on failure path | `GetJStringContent` releases on success | Positive control |
+
+### Thread map
+
+| Thread / executor | Work | Handoff |
+|-------------------|------|---------|
+| Main | Activity/Fragment, CameraX bind/unbind, overlay invalidate, recognition result `Handler` | `RecognitionCoreNdk` messages |
+| `RenderThread` | EGL preview, owns `CameraManager` open/release | `Handler` IPC to camera |
+| `mAnalysisExecutor` (single) | CameraX `ImageAnalysis`, `YuvUtils.imageToYv12`, `processFrame` | Latest frame to `ProcessFrameThread` |
+| `ProcessFrameThread` | `processFrameYV12` → native | `onFrameProcessed` → main `ScanManagerHandler` |
+| CrossPlatform worker | `ProcessFrameThreaded` (`std::thread [this]`) | `RecognitionCoreDelegate` attach → static Java callbacks |
+
+Races: torch `enableTorch` from render + main (**P10-012**); static JNI callbacks vs `shutdown()` (**P10-006**); analysis callback after pause partially gated (**P10-012**).
+
+### Evidence (2026-10-05)
+
+| Item | Finding |
+|------|---------|
+| Deploy once | `RecognitionCore.java:47-53` `sDeployed`; `CardRecognizer-jni.cpp:153-196` mode-gated paths |
+| Deploy errors | `CRecognitionCore::Deploy` early return; Java still marks deployed — **P10-002**, **P08-004** |
+| Camera | `FALLBACK_RULE_NONE`, 1280×720 only — **P08-009**, **P10-004** |
+| Results | `ScanCardActivity` puts JPEG bytes + cache path — **P10-011**, **P05-002** |
+| ProGuard | `proguard-customer.pro` two keep lines; library `-dontobfuscate` — **P10-013** |
+| Maven API drift | Plugin needs `CardImageCache`, `RESULT_CARD_IMAGE_URI` — **P07-001**, **P10-009** |
+| Copyright diff | 58-file header deletion in lens24a working tree (not committed in lens24f audit) — **P10-007** |
+| Tests | Zero unit/instrumentation tests — **P10-008** |
+
+### Ranked refactor themes
+
+| Rank | ID | Theme | Sev | Related |
+|------|-----|-------|-----|---------|
+| 1 | P10-001 | Deploy-once vs per-scan recognition mode | P1 | Lens24fPlugin scan options |
+| 2 | P10-002 | Propagate native deploy failure | P1 | P08-004 |
+| 3 | P10-003 | Crash-safe model cache (assets + `.gz`) | P1 | P09-002 |
+| 4 | P10-004 | JNI frame validation + geometry | P1 | P08-009 |
+| 5 | P10-005 | Init/scan fragment lifecycle + permissions | P1 | — |
+| 6 | P10-006 | Process-global singletons (Java + JNI) | P1 | P08-003 |
+| 7 | P10-007 | Copyright / key hygiene in lens24a tree | P1 | P08-011, Phase 14 |
+| 8 | P10-008 | Tests and CI for SDK | P1 | Phase 18 |
+| 9 | P10-009 | Public API stability tooling | P1 | P07-001 |
+| 10 | P10-010 | Split god classes; camera ↔ core boundary | P1 | P09-004 |
+| 11 | P10-011 | Result Intent image delivery | P2 | P05-002 |
+| 12 | P10-012 | Frame pipeline perf + lifecycle hygiene | P2 | P08-009 |
+| 13 | P10-013 | Consumer R8 explicit JNI keeps | P2 | P07-004 |
+| 14 | P10-014 | JNI callback error handling | P2 | — |
+| 15 | P10-015 | Release logging of cardholder PII | P2 | P05-003 |
+
+### Positive controls
+
+| Control | Location |
+|---------|----------|
+| Global jclass/method refs; attach-safe `DeleteGlobalRef` | `RecognitionCoreDelegate`, `TorchDelegate`, `JniHelpers.h` |
+| `GetStringUTFChars` / `ReleaseStringUTFChars` paired | `CardRecognizer-jni.cpp` |
+| Versioned model cache dir | `NeuroDataHelper` + `NEURO_DATA_VERSION` |
+| `STRATEGY_KEEP_ONLY_LATEST` + latest-wins in `ProcessFrameThread` | `CameraManager`, `ProcessFrameThread` |
+| `image.close()` in `finally` | `CameraManager` analyzer |
+| Stride-aware YUV copy (when not fast-path) | `YuvUtils` |
+| Camera unbind on main without blocking render join | `CameraManager` |
+| `WeakReference` in `ScanManagerHandler` | `ScanManagerHandler` |
+| `ScanCardActivity` `exported=false`, portrait, release `FLAG_SECURE` | Manifest + activity |
+| Demo Activity Result API + `project(":sdk")` | `demo/` |
+| Linker 16 KB page size | `CMakeLists.txt` `max-page-size=16384` |
+| `Lens24.release()` / `RecognitionCore.shutdown()` documented per-process | `Lens24.java`, `RecognitionCore.java` |
+| `keys/`, `private.properties` gitignored | lens24a `.gitignore` |
+
+### Phase 10 summary
+
+| Severity | Open |
+|----------|------|
+| P0 | — |
+| P1 | P10-001 … P10-010 |
+| P2 | P10-011 … P10-015 |
+
+Remediation for customer-visible Android fixes ships with a new Maven `lens24` artifact (**P07-001**); lens24f audit did not modify lens24a sources.
+
+**Next:** Phase 17 — Documentation coherence.
