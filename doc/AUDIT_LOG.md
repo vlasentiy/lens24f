@@ -7,7 +7,7 @@
 | P00-003 | 0 | P0 | lens24f | `ios/lens24f.podspec` | Unverified whether CocoaPods runs `prepare_command` for `:path` pods (Flutter symlinks); local `ios/Frameworks/` may mask missing clone on clean machines. | Clean-machine `pod install` without prebuilt Frameworks; confirm in Phase 6. | fixed |
 | P00-004 | 0 | P0 | lens24f | `pubspec.yaml` URLs / lens24f-ios | `vlasentiy/lens24f` and `vlasentiy/lens24f-ios` were not anonymously reachable at audit time; customer `pod install` and doc links would fail if still private at GA. | Make repos public or update distribution before release; re-check in Phases 1 and 6. | fixed |
 | P00-005 | 0 | P1 | lens24f | `ios/Frameworks/*.xcframework` | Vendored `Lens24` / `lens24f` XCFrameworks lack `PrivacyInfo.xcprivacy` while INTEGRATION.md §4 claims they ship manifests. | Add manifests to binaries or correct docs; Phase 6. | mitigated |
-| P00-006 | 0 | P1 | lens24i, lens24a | `CrossPlatform/` | iOS and Android CrossPlatform trees differ in all 55 compared files (not whitespace-only), including API renames (`Lens24Mode` vs `Lens24RecognizerMode`). | Parity matrix and drift policy in Phase 8. | open |
+| P00-006 | 0 | P1 | lens24i, lens24a | `CrossPlatform/` | iOS and Android CrossPlatform trees differ in all 55 compared files (not whitespace-only), including API renames (`Lens24Mode` vs `Lens24RecognizerMode`). | Parity matrix and drift policy in Phase 8. | mitigated |
 | P00-007 | 0 | P1 | lens24a, product | Threat model | Public MIT `vlasentiy/Lens24` includes C++ recognizer core and model assets; closed iOS binary mainly protects UI/bridge packaging. | Document in license/crypto and commercial phases (4, 18, 21). | open |
 | P00-008 | 0 | P2 | lens24f | `android/build.gradle` | JitPack repository in `allprojects` with no clear dependency need. | Remove if unused; Phase 7 / 14. | fixed |
 | P00-009 | 0 | P2 | lens24f, lens24i, lens24a | CI | No `.github/` workflows in any of the three repos at audit time. | Add minimal CI in Phase 12 / O1. | open |
@@ -91,6 +91,17 @@
 | P07-003 | 7 | P2 | lens24f | `android/build.gradle` | Plugin `minSdk` 24 vs SDK `minSdk` 21 when built from lens24a. | Document effective floor API 24 in INTEGRATION §5. | fixed |
 | P07-004 | 7 | P2 | lens24f | `android/build.gradle` | Plugin AAR has no `consumerProguardFiles` for license gate (SDK ships consumer rules only). | Release APK evidence (P18-007); optional plugin rules in Phase 14. | open |
 | P07-005 | 7 | P2 | lens24f | `android/gradle.properties` | `lens24MavenVersion` only in plugin tree; customers pick up pin via lens24f release, not override. | Document in INTEGRATION §5 / BINARY_DISTRIBUTION. | fixed |
+| P08-001 | 8 | P1 | lens24a | `NumberRecognizer::CheckSum` | Android first-digit whitelist is 2/4/5 only; iOS also accepts 6 and 9 (Discover, UnionPay, RuPay, Maestro, etc.). | Port iOS whitelist to lens24a; ship with **P07-001** Maven release. | open |
+| P08-002 | 8 | P1 | lens24a | CrossPlatform recognizers | Android lacks iOS crash hardening: `.at()` in Caffe lists, unchecked date indices, missing `ValidateROI`, weak Caffe batch guards; worker exceptions → `std::terminate`. | Port iOS null/bounds/ROI guards. | open |
+| P08-003 | 8 | P1 | lens24a | `RecognitionCore`, `RecognitionResult`, `TorchManager` | Android: `[this]` worker thread, unsynchronized `_edges`, non-atomic torch state, file-static date attempt counter, `SetRecognitionStatus` replaces flags (no mutex). | Port iOS snapshot, `shared_from_this`, atomics, mutex, OR status. | open |
+| P08-004 | 8 | P1 | lens24a | `RecognitionCore::Recognize` | Android flow differs: card image only in Number\|Date branch; unconditional `RecognitionDidFinish(Name)`; no torch-off on idle; `Deploy()` is `void`. | Align callback order and semantics with iOS. | open |
+| P08-005 | 8 | P1 | lens24i, lens24a | `DateRecognizer`, `NameRecognizer` | Date cascade: Android sorts by `levelWeights`; iOS truncates. Name: Android fixed `20×29` rect on `nameMat`; iOS uses `charSize` on `xLoc`. | Port Android date picker to iOS; port iOS name ROI to Android. | open |
+| P08-006 | 8 | P1 | lens24i, lens24a | `NumberRecognizer::CheckSum` | Rule `first==2 && second!=2` accepts only **22xx** on both; rejects Mastercard 2-series **23–27** (and most Mir). | Fix BIN/IIN range on both platforms. | open |
+| P08-007 | 8 | P1 | lens24i, lens24a, process | `CrossPlatform/` | Forked duplicate trees with no sync; root cause of P08-001–005. | Single shared core + CI diff gate (**P00-009**). | open |
+| P08-008 | 8 | P2 | lens24i, lens24a, lens24f | Recognizer layout | 4×4 digit layout → 16-digit PAN only; no Amex (15), typical JCB/Diners, or 19-digit cards. | Document supported card scope (Phase 16). | open |
+| P08-009 | 8 | P2 | lens24a | Camera pipeline | CameraX targets **1280×720** only (`FALLBACK_RULE_NONE`); fixed YV12 geometry in core vs iOS dynamic NV12 stride. | Device matrix (Phase 19) or dynamic geometry like iOS. | open |
+| P08-010 | 8 | P2 | lens24i | `CaffeResources/*.caffemodel.gz` | iOS ships FP32 blobs (~2× gz size); Android FP16 `fp16_data` with identical decoded weights. | Adopt FP16 assets on iOS; ship with **P06-001** republish. | open |
+| P08-011 | 8 | P2 | lens24i, lens24a | `CrossPlatform/` headers | iOS copy omits author copyright blocks; Android `CV/canny.cpp` lacks OpenCV/Intel header iOS retains. | Restore notices; Phase 14 / 21 legal review. | open |
 | P02-008 | 2 | P2 | lens24f | example vs package | `decodeCardImageBase64` only in example. | Optional package helper in 0.0.2 or keep example-only. | open |
 
 ---
@@ -160,8 +171,8 @@ Matches [AUDIT_PLAN.md](AUDIT_PLAN.md) execution roadmap: `0 → 1 → 2 → 3 �
 | 5 | Card data, PCI, privacy | M | Done — see Phase 5 section |
 | 18 | Threat modeling (misuse) | M | Done — see Phase 18 section |
 | 6 | iOS shim & binary distribution | L | Done — see Phase 6 section |
-| 7 | Android shim & Maven | M | JitPack, manifest merge |
-| 8 | Cross-platform parity | L | 55-file CrossPlatform drift |
+| 7 | Android shim & Maven | M | Done — see Phase 7 section |
+| 8 | Cross-platform parity | L | Done — see Phase 8 section |
 | 9 | Native clean architecture (iOS) | L | lens24i |
 | 10 | Native clean architecture (Android) | L | lens24a |
 | 17 | Documentation coherence | M | lens24f + maintainer READMEs |
@@ -644,4 +655,82 @@ See [android/BINARY_DISTRIBUTION.md](../android/BINARY_DISTRIBUTION.md): sibling
 | P1 | **P07-001** (republish Maven lens24 + bump pin) |
 | P2 | P07-004; P07-002 mitigated |
 
-**Next:** Phase 8 — Cross-platform recognition parity (lens24i ↔ lens24a).
+**Next:** Phase 8 — see Phase 8 section below.
+
+---
+
+## Phase 8 — Cross-platform recognition parity (lens24i ↔ lens24a)
+
+**Tier:** A  
+**Status:** Complete (audit-only 2026-09-30)  
+**Exit criteria:** Intentional differences documented; unintentional drift flagged P1+ — **met**.
+
+### Method
+
+- Compared `ios/lens24i/Lens24/CrossPlatform/**` with `android/lens24a/sdk/src/main/cpp/crossplatform/CrossPlatform/**` (**58** `.cpp`/`.h` files).
+- Normalized diffs: `diff -w -B --strip-trailing-cr` with comment-line ignore where noted.
+- **39** files differ only by ≤14 lines (mostly Android’s 7-line “Created by Vladimir Tchernitski” header absent on iOS); **19** files have substantive drift.
+- Model parity: all **8** paired `.prototxt` / cascade `.xml.gz` files byte-identical; `.caffemodel.gz` differ in on-disk encoding only — decoded weights match (**max abs diff 0.0**; Android `fp16_data` field in `caffe.proto`).
+
+### Parity matrix
+
+| Feature | iOS | Android | Notes |
+|---------|-----|---------|-------|
+| PAN layout (4×4 → 16 digits) | Yes | Yes | Same |
+| Luhn check | Yes | Yes | Same |
+| First-digit BIN gate | 2, 4, 5, **6, 9** | 2, 4, 5 only | **Drift** P08-001 |
+| 2-series second digit rule | `2` then `2` only | Same | **Shared bug** P08-006 |
+| Expiry (MMYY, 5 attempts) | Yes | Yes | Cascade rect pick differs P08-005 |
+| Holder name pipeline | Same nets | Same nets | ROI/char rect differs P08-005 |
+| Edge detect + torch (`kNonTorchTries=10`) | Same algo | Same algo | Guards/atomics differ P08-003 |
+| Camera buffer | NV12, dynamic `bytesPerRow` | YV12 1280×720 after JNI rotate | Intentional P08-009 |
+| Card image grab timing | After text phases; any mode combo | Only inside Number\|Date; before name | **Drift** P08-004 |
+| `RecognitionDidFinish` phases | Name callback if Name mode on | Always sends Name (`isFinal`) | **Drift** P08-004 |
+| `Deploy()` | `bool` | `void` | **Drift** P08-004 |
+| Public enums | `Lens24Mode` / `Lens24Orientation` | `Lens24RecognizerMode` / `…Orientation` | Intentional (names only) |
+| Model weights | FP32 files | FP16 on disk | Intentional P08-010 |
+| Wire to lens24f | `Lens24Result` month+year → `MM/yy` | `Card` `MM/yy` | Same at channel layer |
+| Async vs sync result delivery | `Lens24ResultMode` | JNI `isFirst` / `isFinal` only | Intentional (native SDK) |
+
+### Drift heatmap (substantive diff lines, top 10)
+
+| Lines | File |
+|------:|------|
+| 282 | `Recognizer/RecognitionCore.cpp` |
+| 100 | `CV/canny.cpp` (NEON/OpenCV header; not algorithm) |
+| 60 | `Recognizer/FrameStorage.cpp` |
+| 59 | `Recognizer/NameRecognizer.cpp` |
+| 55 | `CaffePredictor/CaffeNeuralNetwork.cpp` |
+| 52 | `Recognizer/DateRecognizer.cpp` |
+| 49 | `Recognizer/RecognitionCore.h` |
+| 35 | `Include/Public/Enums.h` (renames) |
+| 34 | `Recognizer/RecognitionResult.cpp` |
+| 33 | `Recognizer/NumberRecognizer.cpp` |
+
+### Positive controls
+
+| Control | Evidence |
+|---------|----------|
+| Identical Caffe weights (8 nets) | FP16 decode vs FP32; max diff 0.0 |
+| Identical prototxt + Haar cascades | Byte match across asset trees |
+| Same Luhn + 16-digit recognition path | Shared algorithm structure |
+| lens24f expiry wire format | `MM/yy` on both bridges |
+
+### Remediation bundling
+
+| Track | Ship with |
+|-------|-----------|
+| lens24a: P08-001–004 (and CrossPlatform API for **P07-001**) | New Maven `lens24` + `lens24MavenVersion` bump |
+| lens24i: P08-005 (date rects), P08-010 (FP16 models) | **P06-001** lens24f-ios republish |
+| Both: P08-006 BIN rule, P08-007 single source | Maintainer epic; CI in **P00-009** |
+| Docs: P08-008 card scope | Phase 16 |
+
+### Phase 8 summary
+
+| Severity | Open |
+|----------|------|
+| P0 | — |
+| P1 | P08-001, P08-002, P08-003, P08-004, P08-005, P08-006, P08-007 |
+| P2 | P08-008, P08-009 (intentional platform choices), P08-010, P08-011 |
+
+**Next:** Phase 9 — Native SDK clean architecture (lens24i).
