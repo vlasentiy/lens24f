@@ -56,7 +56,9 @@ class LicenseSection extends StatelessWidget {
           ),
           const BulletLine(
             text:
-                'Do not commit keys; pass them via --dart-define or CI secrets.',
+                'Do not commit keys; use --dart-define, '
+                '--dart-define-from-file=license.local.json, or CI secrets '
+                '(see assets/license.local.example.txt in this example).',
           ),
           const BulletLine(
             text:
@@ -89,8 +91,8 @@ class LicenseSection extends StatelessWidget {
       children: [
         Text(
           usingLicenseKey
-              ? 'This build was started with a production license key '
-                    '(LENS24_LICENSE).'
+              ? 'A license key was loaded for this build (LENS24_LICENSE, '
+                    '--dart-define-from-file, or assets/license.local.txt).'
               : 'No license key was provided. The SDK runs in evaluation mode '
                     'with a time-limited trial and on-screen watermark.',
           style: bodyMuted,

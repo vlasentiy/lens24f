@@ -113,7 +113,8 @@ class _DemoHomePageState extends State<DemoHomePage> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Use a physical iOS or Android device with a camera.',
+                    'Use a physical iPhone (iOS 15.6+) or Android phone with a '
+                    'camera. Recognition is not available on the iOS Simulator.',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: colorScheme.onSurfaceVariant,
                     ),

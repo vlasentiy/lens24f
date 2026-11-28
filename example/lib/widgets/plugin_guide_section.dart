@@ -27,8 +27,9 @@ class PluginGuideSection extends StatelessWidget {
       onExpandedChanged: onExpandedChanged,
       children: [
         Text(
-          'Add lens24f to pubspec.yaml, call init once at startup, then scan '
-          'when the user needs card capture.',
+          'Add lens24f to pubspec.yaml (see doc/INTEGRATION.md for version and '
+          'Git pinning), call Lens24f.init once on the main isolate before '
+          'any scan, then open the scanner when the user needs card capture.',
           style: theme.textTheme.bodyMedium?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
@@ -72,6 +73,11 @@ class PluginGuideSection extends StatelessWidget {
           text:
               'CardScanManualInput is distinct from cancel; do not rely on '
               'native error messages to tell them apart.',
+        ),
+        const BulletLine(
+          text:
+              'Wait for each scan future to finish before starting another '
+              '(otherwise already_scanning).',
         ),
       ],
     );
