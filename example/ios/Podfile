@@ -1,5 +1,5 @@
-# Lens24 requires iOS 15+ (device-only XCFramework; simulator not supported).
-platform :ios, '15.0'
+# Lens24 requires iOS 15.6+ (device-only XCFramework; simulator not supported).
+platform :ios, '15.6'
 
 # Maintainer: ios/lens24.properties (useLocal / rebuildNative) before CocoaPods reads lens24f.podspec.
 def apply_lens24_plugin_properties

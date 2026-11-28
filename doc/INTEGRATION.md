@@ -12,7 +12,7 @@ release is available.
 2. **License key** — offline string `L24.1…` issued for:
    - **iOS:** your app’s bundle ID (e.g. `com.example.myapp`)
    - **Android:** your app’s `applicationId` (same string unless you use flavors)
-3. **iOS:** a **physical iPhone** (iOS 15+). The recognizer is not available on
+3. **iOS:** a **physical iPhone** (iOS **15.6**+). The recognizer is not available on
    the simulator in current releases.
 4. **Network for first iOS build** — CocoaPods downloads iOS binaries from
    [lens24f-ios](https://github.com/vlasentiy/lens24f-ios) during `pod install`.
@@ -195,15 +195,61 @@ facade — either style is fine).
 | **`init` fails** | Previous license state is unchanged (a later successful `init` replaces it). |
 | **`invalid_license` on `init`** | Thrown as [PlatformException](https://api.flutter.dev/flutter/services/PlatformException-class.html); scan is not blocked until you call `scan` (native gate applies at scan time). |
 | **`license_required` on `scan`** | Returned as `CardScanFailure` with `code == 'license_required'` (trial ended or no valid license). |
-| **`no_activity`** | Android: plugin not attached to an Activity. iOS: no view controller available to present the scanner (same error code). |
+| **`no_activity`** | Android: plugin not attached to an Activity. iOS: no suitable view controller or scanner presentation failed (same error code). |
 | **`already_scanning`** | A scan is already in progress; wait for the first future to complete. |
 | **`cancelled` / `manual_input`** | Mapped to `CardScanCancelled` / `CardScanManualInput` (not thrown). |
-| **`scan_failed`** | `CardScanFailure` with `code == 'scan_failed'` (SDK/camera errors; message may differ by platform). |
+| **`camera_permission_denied`** | `CardScanFailure` with `code == 'camera_permission_denied'` when the user denied camera access; open system Settings before retrying. |
+| **`scan_failed`** | `CardScanFailure` with `code == 'scan_failed'` (other SDK/camera errors; message may differ by platform). |
 | **Per Flutter engine** | License state is stored in the native plugin instance for that engine. Call `init` in each engine (e.g. multiple Flutter views). |
 | **Add-to-app (Android)** | Host Activity must forward activity results to Flutter so `scanCard` can complete (standard Flutter embedding). |
 
 New native error codes must be handled in the Dart plugin before native releases
 send them; otherwise Dart rethrows an unrecognized [PlatformException].
+
+### Localization and accessibility
+
+- Pass on-screen scanner copy through `CardScanOptions.localization`
+  (`CardScanLocalization`): `toolbarTitle`, `scanHint`, `manualInputButtonText`,
+  and `bottomHint` (wire from your ARB / `intl` strings).
+- **Camera requirement:** scanning uses the device camera; offer **manual entry**
+  where users cannot use the camera.
+- **Platform chrome:** iOS back/torch VoiceOver labels may remain English until a
+  future bridge release; Android flash menu strings default to English in the
+  Maven AAR `values/strings.xml`.
+- **Supported cards:** recognizer framing targets typical **16-digit** PAN
+  layouts; document supported card types in your app.
+- **Testing:** run TalkBack (Android) and VoiceOver (iOS) on a release build
+  before GA (see maintainer Phase 19 manual QA script).
+
+```dart
+await Lens24f().scan(
+  options: CardScanOptions(
+    localization: CardScanLocalization(
+      toolbarTitle: '…',
+      scanHint: '…',
+      manualInputButtonText: '…',
+      bottomHint: '…',
+    ),
+  ),
+);
+```
+
+### Performance and size expectations
+
+- **First scan** may show a brief library initialization screen while recognition
+  models deploy and decompress (Android `InitLibraryFragment`; iOS equivalent in
+  the closed `Lens24` binary).
+- **Binary size:** Android ships compressed models inside the Maven `lens24` AAR
+  (~3–4 MB of `assets/` in current SDK source); your total APK/IPA increase
+  depends on ABIs, Flutter engine, and other deps. iOS: plan for on the order of
+  **~10 MB** from Lens24 + bridge XCFrameworks (device slice; verify with an
+  Archive build).
+- **Profiling:** use Android Studio Profiler or Xcode Instruments on a
+  **physical device** during a full scan. The lens24f Dart API does not process
+  camera frames; optimize native scan duration and memory, not the Flutter
+  isolate.
+- **Size analysis:** `flutter build apk --analyze-size` (Android) and App Store
+  Connect “App Size” after a release candidate.
 
 ### Golden path (example app)
 
@@ -243,9 +289,8 @@ Minimal wiring lives in `demo_home_page.dart`. API docs are under `lib/`.
   SDK APIs from the plugin manifest. If you use evaluation mode without a license,
   the plugin stores a **device-local trial start time in the Keychain**—reflect
   that in your App Privacy answers (not used for tracking).
-- **App size:** expect on the order of **~10 MB** added to your IPA from the
-  Lens24 recognizer models and bridge XCFrameworks (varies by slice and
-  compression).
+- **App size:** see §3 **Performance and size expectations** (~10 MB IPA
+  order-of-magnitude from recognizer + bridge XCFrameworks).
 - **Export compliance:** the plugin verifies license signatures with standard
   Ed25519 (authentication only). Whether you answer **no** to custom encryption
   on App Store Connect (`ITSAppUsesNonExemptEncryption`) is your compliance
