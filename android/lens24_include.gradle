@@ -41,6 +41,7 @@ if (useLocal) {
             project.ext.compileSdkVersion = 36
             project.ext.constraintlayoutVersion = "2.2.1"
             project.ext.appCompatVersion = "1.7.1"
+            project.ext.cameraXVersion = "1.4.2"
         }
     }
 } else if (propsOverride == false) {
