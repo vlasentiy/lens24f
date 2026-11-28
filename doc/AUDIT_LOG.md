@@ -194,6 +194,16 @@
 | P13-008 | 13 | P2 | lens24f | Android lint warnings | Plugin lint: `UseKtx` on `Lens24LicenseGate`; `NewerVersionAvailable` (AGP, Tink, Mockito, json) — **P14** overlap. | KTX `edit` extension; dep bumps in supply-chain phase. | open |
 | P13-009 | 13 | P2 | lens24f | Dead code | No orphaned symbols in `lib/`; `getPlatformVersion` already removed; `decodeCardImageBase64` example-only (**P02-008**); CrossPlatform/Caffe not in scope. | No action on vendored trees. | open |
 | P13-010 | 13 | P2 | lens24f | Positive control | `dart analyze lib` — **no issues**; `:lens24f:compileDebugKotlin` OK; `package:flutter_lints` on package + example. | Keep `dart analyze lib test` in CI (**P12-001**). | open |
+| P15-001 | 15 | P1 | lens24f, lens24a, lens24i | Benchmarks | No checked-in performance budgets or benchmark harness — **P00-009**; Phase 19 device QA. | Budget table in Phase 15 section; automate later. | open |
+| P15-002 | 15 | P1 | lens24a, lens24i | Cold start | Model **deploy/decompress** on first scan (`InitLibraryFragment` / iOS `deployWithMode`); loading UI; no latency SLA. | Publish target bands after Phase 19 measurement. | open |
+| P15-003 | 15 | P1 | lens24a | Memory | Peak heap during scan unbounded in docs; per-frame `byte[]` alloc — **P10-012**; Caffe + camera buffers. | Profiler + `dumpsys meminfo`; fix alloc backlog separately. | open |
+| P15-004 | 15 | P2 | lens24f | APK baseline | Example release APK **~61.7 MB** (Phase 18) used **local** lens24a — not Maven-only customer baseline. | `flutter build apk --analyze-size` on customer path. | open |
+| P15-005 | 15 | P2 | lens24f | IPA docs | INTEGRATION §4 **~10 MB** IPA delta without measurement recipe (slice/device variance). | Proposed INTEGRATION snippet in Phase 15. | open |
+| P15-006 | 15 | P2 | lens24a, lens24i | Torch / battery | `kNonTorchTries` **10** (`TorchManager.cpp`); torch from render + main — **P08-003**. | Low-light manual script Phase 19. | open |
+| P15-007 | 15 | P2 | lens24f | Profiling | No iOS Simulator perf path — **P06-004**; device-only Instruments. | Document in integrator perf notes. | open |
+| P15-008 | 15 | P2 | lens24f | Integrator docs | No `flutter build apk --analyze-size` / IPA size how-to in INTEGRATION. | Add § in future doc pass (outline in log). | open |
+| P15-009 | 15 | P2 | lens24f | Flutter overhead | `scanCard` is thin channel + full-screen native scanner; Dart CPU negligible during scan. | Profile native session, not Dart isolate. | open |
+| P15-010 | 15 | P2 | lens24a, lens24f | Positive control | Android compressed models **~3.7 MB** in `sdk/src/main/assets`; INTEGRATION 16 KB page size; local `ios/Frameworks` **~9.8 MB** (maintainer vendored; customer via lens24f-ios). | `du` / AAR unzip for regression. | open |
 | P02-008 | 2 | P2 | lens24f | example vs package | `decodeCardImageBase64` only in example. | Optional package helper in 0.0.2 or keep example-only. | open |
 
 ---
@@ -272,7 +282,7 @@ Matches [AUDIT_PLAN.md](AUDIT_PLAN.md) execution roadmap: `0 → 1 → 2 → 3 �
 | 14 | Dependencies & supply chain | M | Done — see Phase 14 section |
 | 12 | Testing strategy | M | Done — see Phase 12 section |
 | 13 | Static analysis & style | S | Done — see Phase 13 section |
-| 15 | Performance budgets | M | |
+| 15 | Performance budgets | M | Done — see Phase 15 section |
 | 16 | Accessibility & localization | S | |
 | 19 | Manual QA script | S | |
 | 20 | Consolidation & roadmap | M | Requires populated log |
@@ -1629,4 +1639,109 @@ Re-audit pass: command outputs match the initial Phase 13 log; **P13-001..010** 
 
 Audit-only: no format/analyze fixes or lint config committed.
 
-**Next:** Phase 15 — Performance and resource budgets.
+**Next:** Phase 15 — see Phase 15 section below.
+
+---
+
+## Phase 15 — Performance and resource budgets
+
+**Tier:** B  
+**Status:** Complete (audit 2026-10-08)  
+**Exit criteria:** At least one **measurable benchmark method** per critical metric — **met** via budget table below (methods documented; no in-repo harness).
+
+### Verdict
+
+Card recognition cost is **native-dominated**: Caffe model deploy/decompress on first open, continuous CameraX/AVFoundation preview, and per-frame inference. The **lens24f** Dart layer adds only method-channel launch/teardown. There are **no** checked-in latency or memory SLAs (**P15-001**). Android ships **~3.7 MB** gzip-compressed models in AAR assets (decompressed RAM/disk higher at runtime). Integrators see **~10 MB** IPA guidance (**P15-005**) and must measure on **physical devices** (**P15-007**). Frame-path allocation and torch threading risks are logged under **P10-012** / **P08-003**.
+
+### Evidence (2026-10-08)
+
+| Source | Finding |
+|--------|---------|
+| `du -sh lens24a/sdk/src/main/assets` | **3.7M** (`.caffemodel.gz` + cascades under `data/model/`) |
+| `du -sh lens24f/ios/Frameworks` | **9.8M** local vendored XCFrameworks (maintainer tree; customer path = lens24f-ios pod) |
+| Phase 18 | `flutter build apk --release` example **~61.7 MB** total APK (local lens24a, R8 on) — not isolated SDK delta |
+| INTEGRATION §4 | **~10 MB** IPA order-of-magnitude from recognizer + bridge XCFrameworks |
+| Android cold path | `ScanCardActivity` → `InitLibraryFragment` when deploy required → `RecognitionCoreUtils.deployRecognitionCoreSync` → JNI `CRecognitionCore::Deploy()` |
+| iOS cold path | `Lens24.mm` `deployWithMode:` / `deployCameraWithMode:` → `_recognitionCore->Deploy()` |
+| Torch | `kNonTorchTries` **10** in `TorchManager.cpp` before torch escalation |
+| Flutter | `Lens24fPlugin` starts `ScanCardActivity` / presents `ScanCardViewController`; no Dart-side frame loop |
+
+### Scan open pipeline (Android)
+
+```mermaid
+flowchart TB
+  subgraph cold [Cold scan open Android]
+    FlutterScan[Flutter scanCard]
+    Activity[ScanCardActivity]
+    InitLib[InitLibraryFragment deploy]
+    Preview[ScanCardFragment CameraX]
+    Infer[RecognitionCore per frame]
+  end
+  FlutterScan --> Activity
+  Activity --> InitLib
+  InitLib --> Preview
+  Preview --> Infer
+```
+
+### Resource budget table
+
+Proposed integrator expectations (numeric **TBD** until Phase 19 device QA). Each row includes ≥1 measurement method.
+
+| Metric | Proposed target (expectation) | How to measure |
+|--------|------------------------------|----------------|
+| **Model deploy / library init** | First scan session shows loading UI; noticeably slower than warm reopen | Android: logcat + stopwatch `InitLibraryFragment` → `onInitLibraryComplete`; iOS: time `deployWithMode`; repeat after `RecognitionCore.isDeployed()` |
+| **Time to camera preview** | Low single-digit seconds on mid-tier **physical** device | `adb shell am start -W` to scan activity; Android Studio System Trace (CameraX); iOS Instruments Time Profiler |
+| **Compressed model payload (Android)** | **~3.6–4 MB** in AAR `assets/` | `du` on `sdk/src/main/assets`; unzip Maven `lens24` AAR `assets/data/model` |
+| **App binary delta (customer)** | Android: native libs + models inside Maven AAR; iOS: **~10 MB** order-of-magnitude per INTEGRATION | `flutter build apk --analyze-size`; Play/App Store size reports; `du` XCFramework slices after `pod install` |
+| **Peak native heap during scan** | Device-dependent; set budget in Phase 19 | Android Studio Memory Profiler during scan; `adb shell dumpsys meminfo <pid>`; Xcode Instruments Allocations |
+| **Sustained CPU / thermal** | Preview + Caffe inference continuous while scanning | Android CPU Profiler; iOS Energy Log; test ≥60s scan session on warm device |
+| **Torch / flash** | Auto after failed edge detect attempts (`kNonTorchTries=10`) | Code review `TorchManager.cpp`; manual low-light Phase 19 script |
+| **Flutter plugin overhead** | Negligible vs native UI | Timeline: method-channel `scanCard` invoke vs Activity/VC foreground; no Dart frame processing |
+
+### Proposed INTEGRATION.md snippet (not applied — Phase 15 record only)
+
+```markdown
+### Performance and size expectations
+
+- **First scan** may show a brief library initialization screen while recognition models deploy and decompress (Android `InitLibraryFragment`; iOS equivalent in closed `Lens24` binary).
+- **Binary size:** Android ships compressed models inside the Maven `lens24` AAR (~3–4 MB of `assets/` in current SDK source); your total APK/IPA increase depends on ABIs, Flutter engine, and other deps. iOS: plan for on the order of **~10 MB** from Lens24 + bridge XCFrameworks (device slice; verify with an Archive build).
+- **Profiling:** Use Android Studio Profiler or Xcode Instruments on a **physical device** during a full scan. The lens24f Dart API does not process camera frames; optimize native scan duration and memory, not the Flutter isolate.
+- **Size analysis:** `flutter build apk --analyze-size` (Android) and App Store Connect “App Size” after release candidate.
+```
+
+### Ranked themes
+
+| Rank | ID | Theme | Sev | Related |
+|------|-----|-------|-----|---------|
+| 1 | P15-001 | No benchmark harness / CI perf | P1 | P00-009, Phase 19 |
+| 2 | P15-002 | Deploy latency on first open | P1 | InitLibraryFragment |
+| 3 | P15-003 | Memory / per-frame alloc | P1 | P10-012 |
+| 4 | P15-004 | Example APK not customer baseline | P2 | Phase 18 |
+| 5 | P15-005 | IPA size doc without recipe | P2 | INTEGRATION §4 |
+| 6 | P15-006 | Torch and battery | P2 | P08-003 |
+| 7 | P15-007 | Device-only profiling | P2 | P06-004 |
+| 8 | P15-008 | Missing analyze-size guidance | P2 | P15-008 |
+| 9 | P15-009 | Native-dominated Flutter path | P2 | — |
+| 10 | P15-010 | Known asset sizes (positive) | P2 | — |
+
+### Positive controls
+
+| Control | Evidence |
+|---------|----------|
+| Compressed models bounded in source tree | **3.7M** `sdk/src/main/assets` |
+| Deploy gated behind explicit UI | `InitLibraryFragment` / availability checker |
+| 16 KB page size documented for Play | INTEGRATION §Android |
+| Cross-platform torch attempt cap | `kNonTorchTries=10` shared CrossPlatform |
+| Flutter does not duplicate inference | Channel + native UI only |
+
+### Phase 15 summary
+
+| Severity | Open |
+|----------|------|
+| P0 | — |
+| P1 | P15-001 … P15-003 |
+| P2 | P15-004 … P15-010 |
+
+Audit-only: no INTEGRATION edits, benchmark scripts, or **P10-012** code fixes.
+
+**Next:** Phase 16 — Accessibility and localization.
