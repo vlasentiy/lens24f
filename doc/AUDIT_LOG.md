@@ -174,6 +174,16 @@
 | P14-010 | 14 | P2 | lens24f, product | MIT recognizer public | `vlasentiy/Lens24` MIT source vs commercial lens24f wrap — **P00-007**. | Product/legal clarity in THIRD_PARTY_NOTICES. | open |
 | P14-011 | 14 | P2 | lens24a | Positive control | AAR bundles `assets/licenses/` (`LICENSE.md`, `LICENSE-ThirdParty.txt`). | Point Flutter integrators to merged SDK notices. | open |
 | P14-012 | 14 | P2 | lens24f, lens24i, lens24a | Automation | No `.github/workflows` for deps/SBOM/CVE — **P00-009**. | Minimal CI in Phase 12. | open |
+| P12-001 | 12 | P1 | lens24f, lens24i, lens24a | CI | No `.github/workflows` in any repo — **P00-009**, **P14-012**. | Proposed GHA in Phase 12 section. | open |
+| P12-002 | 12 | P1 | lens24a | Tests | Zero `sdk/src/test` / `androidTest` — **P10-008**. | YuvUtils JVM; JNI/deploy fixtures. | open |
+| P12-003 | 12 | P1 | lens24i | Tests | No XCTest; CrossPlatform untested — **P09-005**. | Frame fixture target; simulator backlog. | open |
+| P12-004 | 12 | P1 | lens24f | Native bridge | Kotlin/Swift Activity-result → scan map untested — **P03-011**. | Robolectric or instrumented mapping tests. | open |
+| P12-005 | 12 | P2 | lens24f | Integration | `plugin_integration_test` covers `init` only; no `scanCard`. | Deferred camera E2E; Phase 19 device smoke. | open |
+| P12-006 | 12 | P2 | lens24f | iOS XCTest | `RunnerTests` needs `LENS24F_IOS_SOURCE=1` — **P03-012**; vendored path untested in CI. | macOS source-mode job or public API tests. | open |
+| P12-007 | 12 | P2 | lens24f | Android compile | No automated Maven-only `:lens24f:compileDebugKotlin` gate — **P07-001**. | CI matrix `useLocal=false`. | open |
+| P12-008 | 12 | P2 | lens24f | CI hygiene | No `license_vectors.json` sync check or `pub publish --dry-run` on PR — **P14-012**. | Add to proposed workflow. | open |
+| P12-009 | 12 | P2 | lens24f, product | Device QA | Real scan + camera not automatable in default CI. | Phase 19 manual script. | open |
+| P12-010 | 12 | P2 | lens24f | Positive control | **21** `flutter test` + JVM `Lens24LicenseVerifierTest` / plugin tests; shared vectors **P04-005**; P0 mock flows at Dart channel. | Keep in tier-1 CI. | open |
 | P02-008 | 2 | P2 | lens24f | example vs package | `decodeCardImageBase64` only in example. | Optional package helper in 0.0.2 or keep example-only. | open |
 
 ---
@@ -250,7 +260,7 @@ Matches [AUDIT_PLAN.md](AUDIT_PLAN.md) execution roadmap: `0 → 1 → 2 → 3 �
 | 17 | Documentation coherence | M | Done — see Phase 17 section |
 | 21 | License product & commercial sales | M | Done — see Phase 21 section |
 | 14 | Dependencies & supply chain | M | Done — see Phase 14 section |
-| 12 | Testing strategy | M | No CI yet |
+| 12 | Testing strategy | M | Done — see Phase 12 section |
 | 13 | Static analysis & style | S | lens24f surfaces |
 | 15 | Performance budgets | M | |
 | 16 | Accessibility & localization | S | |
@@ -1370,4 +1380,157 @@ Use lens24a [LICENSE-ThirdParty.txt](file:///Users/dn240293avo/Projects/home/and
 
 No new repo files; lens24a/lens24i/lens24f-ios sources unchanged.
 
-**Next:** Phase 12 — Testing strategy and coverage gaps.
+**Next:** Phase 12 — see Phase 12 section below.
+
+---
+
+## Phase 12 — Testing strategy and coverage gaps
+
+**Tier:** B  
+**Status:** Complete (audit 2026-10-08)  
+**Exit criteria:** P0 flows (**license fail**, **scan success mock**) have an **automated coverage plan** — **met** at lens24f Dart channel + JVM license layer; native/SDK/CI gaps logged.
+
+### Verdict
+
+**lens24f** has a solid **mock channel** regression suite and shared Ed25519 vectors across Dart and Kotlin. **Integration** exercises native `init` + `invalid_license` only. **lens24a** and **lens24i** have **no** automated test targets. **No CI** runs `flutter test`, Gradle unit tests, or vector sync (**P00-009**, **P14-012**). Real camera scan remains **Phase 19** manual QA.
+
+### Evidence (2026-10-08)
+
+| Command | Result |
+|---------|--------|
+| `flutter test` (repo root) | **21 passed** |
+| Android JVM unit tests | `cd example/android && ./gradlew :lens24f:testDebugUnitTest` (documented in `Lens24fPluginTest.kt` header; not run in CI) |
+
+### Inventory — lens24f automated today
+
+| Layer | Path | Coverage |
+|-------|------|----------|
+| Dart unit | `test/lens24f_method_channel_test.dart` (~13 cases) | `initLicense`, `invalid_license`, `scanCard` wire keys, `CardScanSuccess` / cancel / manual / `license_required` / `scan_failed` / `already_scanning` / `no_activity` via mock channel |
+| Dart unit | `test/license_token_test.dart`, `test/license_vectors_test.dart` | Ed25519 mint/verify; `test/fixtures/license_vectors.json` (**P04-005**) |
+| Dart unit | `test/lens24f_test.dart` | Facade `Lens24f.init` / `scan` delegation |
+| JVM (Android plugin) | `android/src/test/kotlin/.../Lens24LicenseVerifierTest.kt` | Vectors + verify statuses (**P04-004**) |
+| JVM | `Lens24fPluginTest.kt`, `CardImageSweepTest.kt` | `no_activity`, `initLicense`, stale image sweep |
+| Example Dart | `example/test/` | `presentScanResult` / license UI (**P11-005**) |
+| Integration | `example/integration_test/plugin_integration_test.dart` | Native `init` + `invalid_license`; **no** `scanCard` |
+| iOS XCTest | `example/ios/RunnerTests/RunnerTests.swift` | `initLicense` eval + `invalid_license`; requires **`LENS24F_IOS_SOURCE=1`** (**P03-012**) — not default vendored CI path |
+
+### Inventory — lens24a / lens24i
+
+| Repo | Automated tests |
+|------|-----------------|
+| **lens24a** | None — no `sdk/src/test` or `androidTest` (**P10-008**) |
+| **lens24i** | None — no XCTest target; maintainer scripts under `.zed/scripts/` only (**P09-005**) |
+
+### Test pyramid (today)
+
+```mermaid
+flowchart TB
+  subgraph pyramid [Test pyramid today]
+    E2E[Device scan manual Phase19]
+    INT[integration_test init only]
+    UNIT[Dart 21 + JVM Kotlin]
+    NATIVE[CrossPlatform JNI zero]
+  end
+  UNIT --> INT
+  INT --> E2E
+  NATIVE -.->|gap| UNIT
+```
+
+### P0 flow coverage plan
+
+| P0 flow | Automated today | Plan / gap |
+|---------|-----------------|------------|
+| **License fail** (`invalid_license` on `init`) | Dart channel test; integration test; Kotlin verifier vectors; iOS RunnerTests if source build | **Covered** — maintain in CI tier 1 |
+| **Scan success (mock)** | Dart `scan success` / full result map via mock `scanCard` | **Covered** at channel boundary — not native UI or camera |
+| **License fail at scan** (`license_required`) | Dart channel test → `CardScanFailure` | **Covered** mock only |
+| **Real scan success** | None without device + camera | **P12-009** → Phase 19 manual QA + optional device farm |
+
+### Test gap matrix
+
+| Area | Existing | Gap | Severity | Owner phase |
+|------|----------|-----|----------|-------------|
+| Kotlin Activity Result → scan map | Dart mock only | Native extras mapping untested (**P03-011**) | P1 | **P12-004** |
+| Swift scan / `ScanCard` result mapping | iOS RunnerTests init-only | Symmetric to P03-011 | P1 | Phase 12 backlog |
+| `scanCard` integration / instrumented | None | Camera permission, activity lifecycle | P2 | **P12-005** |
+| **lens24a** JNI / deploy / YuvUtils | None | **P10-004**, **P10-002** | P1 | **P12-002** |
+| **lens24i** CrossPlatform frames | None | **P09-005**, **P08-007** | P1 | **P12-003** |
+| CI | None in any repo | Maven compile gate (**P07-001**) not gated | P1 | **P12-001** |
+| iOS XCTest vendored vs source | Source-mode tests only | Default pod path untested (**P03-012**, **P06-004**) | P2 | **P12-006** |
+| `license_vectors.json` drift | Two copies (Dart + Android resources) | No CI diff step | P2 | **P12-008** |
+| `flutter test` on PRs | Local only | No workflow | P1 | **P12-001** |
+| Gradle `:lens24f:testDebugUnitTest` | Documented in plugin test header | Not automated | P2 | **P12-001** |
+| Real device scan | Manual | Not automatable in default CI | P2 | **P12-009** / Phase 19 |
+
+### Prioritized automation backlog (≤10)
+
+1. **CI workflow (lens24f):** `dart analyze lib test` + `flutter test` + `example/android ./gradlew :lens24f:testDebugUnitTest` (optional matrix: Maven-only `useLocal=false`).
+2. **Sync check:** `license_vectors.json` identical in `test/fixtures/` and `android/src/test/resources/`.
+3. **Kotlin Robolectric or instrumented:** `Lens24fPlugin` scan result mapping from mocked `ScanCardIntent` extras (**P03-011**).
+4. **Swift tests:** document “source-mode CI only” or lightweight tests against public channel API without `@testable` internals.
+5. **Dart:** keep channel contract tests as regression gate when adding error codes (Phase 3 matrix).
+6. **Integration:** add `scanCard` test behind skip flag when activity + mock native (hard); defer full camera to Phase 19.
+7. **lens24a:** JVM unit test for `YuvUtils` stride fast-path vs padded planes (pure Java).
+8. **lens24a:** native/cpp test target for token-free `NeuroDataHelper` path logic (optional, maintainer).
+9. **lens24i:** XCTest target with static frame buffer injection into CrossPlatform (long-term **P09-005**).
+10. **Device smoke:** document in Phase 19 script; link from “not automatable in CI” row above.
+
+### Proposed minimal GitHub Actions (outline only — not committed)
+
+```yaml
+# lens24f/.github/workflows/ci.yml (proposed)
+on: [push, pull_request]
+jobs:
+  analyze-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+      - run: dart analyze lib test
+      - run: flutter test
+  android-unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+      - run: cd example/android && ./gradlew :lens24f:testDebugUnitTest
+```
+
+Optional job: `pod lib lint` / iOS build with `LENS24F_IOS_SOURCE=1` on macOS (cost).
+
+### Ranked themes
+
+| Rank | ID | Theme | Sev | Related |
+|------|-----|-------|-----|---------|
+| 1 | P12-001 | No CI in any repo | P1 | P00-009, P14-012 |
+| 2 | P12-002 | lens24a zero automated tests | P1 | P10-008 |
+| 3 | P12-003 | lens24i no XCTest / CrossPlatform fixtures | P1 | P09-005 |
+| 4 | P12-004 | Native scan Activity-result mapping untested | P1 | P03-011 |
+| 5 | P12-005 | Integration `init` only; no `scanCard` E2E | P2 | — |
+| 6 | P12-006 | iOS RunnerTests source-mode only | P2 | P03-012 |
+| 7 | P12-007 | No Maven-only Android compile gate in CI | P2 | P07-001 |
+| 8 | P12-008 | No vector sync / publish dry-run in CI | P2 | P14-012 |
+| 9 | P12-009 | Real device scan manual | P2 | Phase 19 |
+| 10 | P12-010 | Dart + JVM P0 mock coverage (positive) | P2 | P04-005 |
+
+### Positive controls
+
+| Control | Evidence |
+|---------|----------|
+| 21 Dart tests pass (2026-10-08) | `flutter test` |
+| Channel P0 mock flows | `lens24f_method_channel_test.dart` |
+| Shared license vectors Dart ↔ Kotlin | **P04-005**, `Lens24LicenseVerifierTest` |
+| Example widget tests for integrator UX | **P11-005** |
+| Integration native init + invalid_license | `plugin_integration_test.dart` |
+| JVM plugin tests documented path | `Lens24fPluginTest.kt` header |
+
+### Phase 12 summary
+
+| Severity | Open |
+|----------|------|
+| P0 | — |
+| P1 | P12-001 … P12-004 |
+| P2 | P12-005 … P12-010 |
+
+Audit-only: no workflow files or new test code added.
+
+**Next:** Phase 13 — Static analysis and lint gates.
