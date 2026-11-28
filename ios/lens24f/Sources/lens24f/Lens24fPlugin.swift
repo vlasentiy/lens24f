@@ -101,6 +101,16 @@ public class Lens24fPlugin: NSObject, FlutterPlugin {
     let navigation = ScanNavigationController(rootViewController: scanner)
     navigation.modalPresentationStyle = .fullScreen
     presenter.present(navigation, animated: true)
+    if navigation.presentingViewController == nil {
+      pendingResult = nil
+      result(
+        FlutterError(
+          code: "no_activity",
+          message: "Unable to present the scanner.",
+          details: nil
+        )
+      )
+    }
   }
 
   private func licenseFlutterError(from error: Error, fallbackCode: String) -> FlutterError {
@@ -136,6 +146,14 @@ public class Lens24fPlugin: NSObject, FlutterPlugin {
       result(
         FlutterError(code: "manual_input", message: "Card scan was cancelled.", details: nil)
       )
+    case .cameraPermissionDenied:
+      result(
+        FlutterError(
+          code: "camera_permission_denied",
+          message: "Camera permission denied.",
+          details: nil
+        )
+      )
     case let .failed(message):
       result(FlutterError(code: "scan_failed", message: message, details: nil))
     }
@@ -150,6 +168,10 @@ public class Lens24fPlugin: NSObject, FlutterPlugin {
     while let presented = top?.presentedViewController {
       top = presented
     }
+    while let current = top, current.isBeingDismissed {
+      top = current.presentingViewController
+    }
+    guard let top, top.viewIfLoaded?.window != nil else { return nil }
     return top
   }
 

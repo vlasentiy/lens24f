@@ -28,6 +28,7 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
     )
     case cancelled
     case manualInput
+    case cameraPermissionDenied
     case failed(String)
   }
 
@@ -74,6 +75,9 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
 
   deinit {
     tearDownAppSwitcherPrivacyObservers()
+    if !didFinish {
+      completion(.cancelled)
+    }
   }
 
   override var preferredStatusBarStyle: UIStatusBarStyle {
@@ -108,7 +112,7 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
             self.recognizer?.turnTorch(on: true, withValue: 1.0)
           }
         } else {
-          self.finish(.failed("Camera permission denied."))
+          self.finish(.cameraPermissionDenied)
         }
       }
     }
@@ -118,6 +122,15 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
     super.viewDidLayoutSubviews()
     installDimOverlayIfNeeded()
     updateScanOverlayHints()
+  }
+
+  override func viewDidDisappear(_ animated: Bool) {
+    super.viewDidDisappear(animated)
+    guard !didFinish else { return }
+    let presenter = navigationController ?? self
+    if presenter.isBeingDismissed || isBeingDismissed {
+      completeWithoutDismiss(.cancelled)
+    }
   }
 
   override func viewWillDisappear(_ animated: Bool) {
@@ -631,6 +644,10 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
     let dismissBlock = { [weak self] in
       guard let self else { return }
       let presenter = self.navigationController ?? self
+      if presenter.presentingViewController == nil {
+        self.completion(outcome)
+        return
+      }
       presenter.dismiss(animated: true) { [completion] in
         completion(outcome)
       }
@@ -641,6 +658,21 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
     } else {
       DispatchQueue.main.async(execute: dismissBlock)
     }
+  }
+
+  /// Completes the scan when the UI was dismissed without calling `finish` (e.g. host app).
+  private func completeWithoutDismiss(_ outcome: Outcome) {
+    guard !didFinish else { return }
+    didFinish = true
+    tearDownAppSwitcherPrivacyObservers()
+    hintInstallRetryWorkItem?.cancel()
+    hintInstallRetryWorkItem = nil
+    if isTorchOn {
+      setTorchEnabled(false)
+    }
+    recognizer?.stopCamera()
+    recognizer = nil
+    completion(outcome)
   }
 }
 
