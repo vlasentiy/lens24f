@@ -89,6 +89,20 @@ void main() {
     );
   });
 
+  test('scan license required', () async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
+          throw PlatformException(
+            code: 'license_required',
+            message: 'Evaluation period ended.',
+          );
+        });
+
+    final outcome = await platform.scan(const CardScanOptions());
+    expect(outcome, isA<CardScanFailure>());
+    expect((outcome as CardScanFailure).message, 'Evaluation period ended.');
+  });
+
   test('scan failure', () async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (MethodCall methodCall) async {

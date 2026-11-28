@@ -16,7 +16,8 @@ class Lens24f {
   /// pass `null` for evaluation mode (trial and watermark are enforced
   /// natively in a later release).
   ///
-  /// Throws [PlatformException] if the native plugin rejects the arguments.
+  /// Throws [PlatformException] with code `invalid_license` when the key is
+  /// malformed, expired, or not valid for this app's bundle id / applicationId.
   static Future<void> init({String? license}) {
     return Lens24fPlatform.instance.init(license: license);
   }

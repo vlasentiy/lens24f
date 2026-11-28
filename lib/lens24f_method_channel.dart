@@ -45,6 +45,10 @@ class MethodChannelLens24f extends Lens24fPlatform {
           return const CardScanManualInput();
         case 'scan_failed':
           return CardScanFailure(error.message ?? 'Card scan failed.');
+        case 'license_required':
+          return CardScanFailure(
+            error.message ?? 'A valid Lens24 license is required.',
+          );
         default:
           rethrow;
       }
