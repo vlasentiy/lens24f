@@ -3,8 +3,6 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:cryptography/cryptography.dart';
-
 import 'license_token.dart';
 
 /// Writes [test/fixtures/license_vectors.json] for cross-platform verifier tests.
