@@ -47,6 +47,19 @@
 | P11-005 | 11 | P2 | lens24f | `example/test`, `integration_test` | Widget test is smoke-only; integration tests cover `init` only—not golden-path UI or `presentScanResult`. | Add example tests in remediate or Phase 12. | fixed |
 | P11-006 | 11 | P2 | lens24f | Example guide, INTEGRATION §5 | Android `CAMERA` comes from SDK manifest merge; example `AndroidManifest.xml` has no `uses-permission`; not explained in guide or §5. | Document merge behavior for integrators. | fixed |
 | P11-007 | 11 | P2 | lens24f | `example_lens24.dart` | Example does not note native `manual_input` message matches cancel text (see P03-007). | Clarify in guide or remediate pass. | fixed |
+| P04-001 | 4 | P0 | lens24f, lens24i | iOS bridge + `Lens24.xcframework` | License gate and eval watermark live only in public Swift (`Lens24LicenseGate`, `ScanCardViewController`); closed recognizer has no token check. `LENS24F_IOS_SOURCE=1` compiles editable gate against vendored binary. | Move verify + watermark into closed XCFramework; remove gate from public/pub; rebuild lens24f-ios. | open |
+| P04-002 | 4 | P1 | lens24f | `doc/INTEGRATION.md` §7, AUDIT_PLAN | Claims protection is strongest on iOS (closed binaries); enforcement is in open bridge until P04-001 fixed. | Reword to honest-use on both platforms until binary gate ships. | fixed |
+| P04-003 | 4 | P1 | lens24f, lens24a | Android path | Plugin Kotlin + MIT Maven SDK allow bypass (`setWatermarkEnabled(false)`, fork gate). Relates P00-007. | Product sign-off as accepted risk; Phase 21 terms. | mitigated |
+| P04-004 | 4 | P1 | lens24f | `Lens24LicenseVerifierTest.kt` | JVM unit test hits `android.util.Base64 not mocked`; valid native verify path untested on Android JVM. | Tink `subtle.Base64` or Robolectric + `org.json` on test classpath. | fixed |
+| P04-005 | 4 | P1 | lens24f | Native + Dart tests | No shared signed fixture proving Dart-minted token verifies on Kotlin/Swift (P03 matrix gap). | Test keypair fixture; injectable public key in verifiers for tests. | fixed |
+| P04-006 | 4 | P1 | lens24f | Issuer + Swift verifier | App-id regex rejects hyphenated iOS bundle ids (`com.my-company.app`). | iOS-specific pattern allowing `-`; keep Android rule. | fixed |
+| P04-007 | 4 | P1 | lens24f | `tool/keys/` | Signing seed in repo tree (gitignored); workspace tools can read; no rotation runbook. | Key outside repo; encrypted backup; rotation process. | mitigated |
+| P04-008 | 4 | P2 | lens24f | Trial / expiry | Android trial in SharedPreferences (clear data resets); clock rollback extends trial / delays expiry. | Deny negative elapsed; last-seen time high-water mark. | fixed |
+| P04-009 | 4 | P2 | lens24f | `Lens24TrialKeychain` | `SecItemAdd` status ignored; failed write → fresh trial each scan. | Fail closed or fallback when Keychain write fails. | fixed |
+| P04-010 | 4 | P2 | lens24f | Verifiers | Wrong-platform token (iOS-only on Android, etc.) returns `MALFORMED` not mismatch. | Clear error mapping for missing platform claim. | fixed |
+| P04-011 | 4 | P2 | lens24f | Token format `L24.1` | No `kid`; key rotation revokes all outstanding tokens; no offline revocation. | `L24.2` + key list; default expiring licenses (Phase 21). | mitigated |
+| P04-012 | 4 | P2 | lens24f | iOS watermark | Eval watermark is removable `UILabel` overlay. | Render inside recognizer (P04-001 epic). | open |
+| P04-013 | 4 | P2 | lens24f | `init` / scan | `applicationIdSuffix` or extension bundle mismatch at init → ignored init → silent trial. | Document; multi-id claims backlog. | fixed |
 | P02-008 | 2 | P2 | lens24f | example vs package | `decodeCardImageBase64` only in example. | Optional package helper in 0.0.2 or keep example-only. | open |
 
 ---
@@ -112,7 +125,7 @@ Matches [AUDIT_PLAN.md](AUDIT_PLAN.md) execution roadmap: `0 → 1 → 2 → 3 �
 | 2 | Public Dart API | M | Done — see Phase 2 section |
 | 3 | Method channel contract | M | Done — see Phase 3 section |
 | 11 | Example app & integrator UX | M | Done — see Phase 11 section |
-| 4 | License cryptography | L | Include P00-007 |
+| 4 | License cryptography | L | Remediated in lens24f — exit not met (P04-001 P0) |
 | 5 | Card data, PCI, privacy | M | lens24f + native results |
 | 18 | Threat modeling (misuse) | M | lens24f |
 | 6 | iOS shim & binary distribution | L | SPM, `:path` pod, repo visibility |
@@ -303,4 +316,88 @@ The example teaches **license hygiene** (`--dart-define=LENS24_LICENSE`, no comm
 | P1 | — (P11-001–003 fixed) |
 | P2 | — (P11-004–007 fixed) |
 
-**Next:** Phase 4 (license cryptography).
+**Next:** Phase 4 — see Phase 4 section below.
+
+---
+
+## Phase 4 — License and cryptography security
+
+**Tier:** A  
+**Status:** Remediated in lens24f (2026-09-28); **P04-001** / **P04-012** remain (lens24i epic)  
+**Exit criteria:** No P0; P1 items have mitigation plan — **not met** (open **P04-001** P0).
+
+### Verdict
+
+- **Cryptography sound:** `L24.1.<payload>.<sig>`; Ed25519 (Tink Android, CryptoKit iOS); signature verified over exact payload bytes before JSON parse; canonical JSON rebuild blocks parser differentials.
+- **Runtime gate:** `resolveScanAccess` re-validates stored license on every `scanCard`; enforcement is native (not Dart-only).
+- **Key hygiene:** Public key `eb62329a…1f61` aligned Dart/Kotlin/Swift; private seed gitignored + pubignored, not in git history; `issue_license.dart` excluded from pub; no license/PAN logging in plugin sources.
+- **Enforcement gap:** Tokens cannot be forged, but **clients can remove checks** — especially iOS (P04-001).
+
+### Bypass paths (threat summary)
+
+```mermaid
+flowchart TD
+  attacker[UnlicensedApp] --> iosA["Edit public Swift gate + LENS24F_IOS_SOURCE=1"]
+  attacker --> iosB["Vendor Lens24.xcframework + custom bridge"]
+  attacker --> andA["MIT lens24 SDK + watermark off"]
+  attacker --> andB["Fork plugin Kotlin, drop gate"]
+  iosA --> prodScan[Production scan without token]
+  iosB --> prodScan
+  andA --> prodScan
+  andB --> prodScan
+```
+
+`ios/lens24f.podspec` source-mode `prepare_command` exits early when `Frameworks/Lens24.xcframework` exists, so a prior customer `pod install` plus `LENS24F_IOS_SOURCE=1` builds the **editable** gate against the real recognizer. `Lens24.xcframework` headers expose no license API.
+
+### STRIDE (engineering view)
+
+| Category | Risk | Status | IDs |
+|----------|------|--------|-----|
+| Spoofing (forged token) | Attacker mints `L24.1` without private key | Mitigated (Ed25519) | — |
+| Tampering (payload) | Alter signed JSON | Mitigated (sig + canonical check) | — |
+| Tampering (client) | Strip gate / watermark in open sources or MIT SDK | **Not mitigated** | P04-001, P04-003, P04-012 |
+| Repudiation | Deny issuance | N/A offline; ledger → Phase 21 | P04-011 |
+| Information disclosure | Private key / license in logs | Key in tree (P04-007); no log leak found | P04-007 |
+| Denial of service | — | Low priority | — |
+| Elevation (eval → licensed) | Reset trial, clock back, hide watermark | Partial / weak | P04-008, P04-009, P04-012 |
+
+### Positive controls
+
+| Control | Location |
+|---------|----------|
+| Offline Ed25519 verify | `Lens24LicenseVerifier` (Kotlin/Swift), `tool/license/license_token.dart` |
+| Scan-time re-check | `Lens24LicenseGate.resolveScanAccess` |
+| 30-day eval + watermark | Plugin sets trial watermark; trial anchor Keychain (iOS) / SharedPreferences (Android) |
+| Minting tool | `tool/issue_license.dart` (not on pub) |
+| Cross-platform public key | `license_public_key.dart`, `Lens24LicensePublicKey` |
+
+### P0 remediation epic (P04-001)
+
+1. Implement license verify + eval watermark **inside** closed `Lens24.xcframework` (lens24i); refuse scan or burn watermark into recognizer UI layer.
+2. Stop shipping gate/watermark logic in public lens24f sources and pub tarball (private bridge or prebuilt-only `lens24f.xcframework`).
+3. Restrict `LENS24F_IOS_SOURCE=1` to maintainer credentials / private lens24i.
+4. Rebuild and tag **lens24f-ios**; align plugin version pins.
+
+### Remediation delivered (lens24f)
+
+| ID | Deliverable |
+|----|-------------|
+| P04-002 | INTEGRATION §7 honest-use on both platforms |
+| P04-003 | INTEGRATION §7 Android MIT accepted-risk note |
+| P04-004 | Tink Base64 + `org.json` test dep; JVM verify tests |
+| P04-005 | `tool/license/generate_test_vectors.dart`, `test/fixtures/license_vectors.json`, Dart + Kotlin tests |
+| P04-006 | iOS hyphen bundle-id regex (issuer + Swift) |
+| P04-007 | `LENS24_LICENSE_SEED_FILE`, `tool/keys/README.md` rotation runbook |
+| P04-008–P04-010, P04-013 | Native gates/verifiers + INTEGRATION §7 id mismatch |
+| P04-011 | Documented `L24.1` rotation limits in INTEGRATION + keys README |
+| Partial P04-001 | `LENS24_MAINTAINER=1` guard on source-mode `pod install` |
+
+### Phase 4 summary
+
+| Severity | Open |
+|----------|------|
+| P0 | **P04-001** (GA blocker per product decision) |
+| P1 | — (P04-002–P04-007 fixed or mitigated) |
+| P2 | **P04-012** (watermark; tied to P04-001); P00-007 (documented via P04-003) |
+
+**Next:** Phase 5 (card data, PCI, and privacy). Track **P04-001** as a separate remediation epic (lens24i + lens24f-ios) before marketing GA.

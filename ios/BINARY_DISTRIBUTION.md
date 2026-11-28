@@ -15,8 +15,13 @@ Compile the bridge from source and use local **lens24i** for Lens24:
 
 ```bash
 export LENS24F_IOS_SOURCE=1
+export LENS24_MAINTAINER=1
 cd example/ios && pod install
 ```
+
+`LENS24_MAINTAINER=1` is required; customer builds must not set `LENS24F_IOS_SOURCE`.
+Set `LENS24F_FORCE_FRAMEWORK_REBUILD=1` to rerun the lens24i copy step when
+`Frameworks/` already exists.
 
 Requires sibling `ios/lens24i` or an existing `Frameworks/Lens24.xcframework`.
 

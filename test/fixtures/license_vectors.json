@@ -1,0 +1,12 @@
+{
+  "publicKeyHex": "79b5562e8fe654f94078b112e8a98ba7901f853ae695bed7e0e3910bad049664",
+  "validToken": "L24.1.eyJpb3MiOiJjb20udGVzdC52ZWN0b3JzIiwiYW5kcm9pZCI6ImNvbS50ZXN0LnZlY3RvcnMiLCJpYXQiOjE3MDAwMDAwMDAsImV4cCI6MTgwMDAwMDAwMH0.rN8_WOc5HvcuZvWrdEGP6EbIZPxe-8j8qYgWKNc66voxLN5SIKdHC-5NewJ0zf-lw9XI5u-A3kmYfifdB9qHBQ",
+  "iosOnlyToken": "L24.1.eyJpb3MiOiJjb20udGVzdC52ZWN0b3JzIiwiaWF0IjoxNzAwMDAwMDAwfQ.pdPTrRRu4IVvH6r-e8-oOvkCvTdGwKlla_3A6bNCpfMmXzGicGvibxm-KsOOLC8UQmeDr7i5Ze-muMlZEagZDA",
+  "expiredToken": "L24.1.eyJhbmRyb2lkIjoiY29tLnRlc3QudmVjdG9ycyIsImlhdCI6MTcwMDAwMDAwMCwiZXhwIjoxNzAwMDg2NDAwfQ.j17dpBxGtpB2AQCuUfJ28WHsV-Q79yCycfNfO0w5_IXcXmkSwv4MWoYd8FwPvEq1_YzItAgwbUD3Vi97S02uBQ",
+  "hyphenIosToken": "L24.1.eyJpb3MiOiJjb20ubXktY29tcGFueS5hcHAiLCJpYXQiOjE3MDAwMDAwMDB9.7EL6SYx-t2R6ls8JHSGKJCTbpGPXwUhGgNrW-VDRS-Q1XUwXkhvwg0HFQF86oyfDcVBFRkVpXz72RzbmP_43Cw",
+  "bundleId": "com.test.vectors",
+  "androidApplicationId": "com.test.vectors",
+  "hyphenIosBundleId": "com.my-company.app",
+  "validNowUnix": 1750000000,
+  "expiredNowUnix": 1700086400
+}

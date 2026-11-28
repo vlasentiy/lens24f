@@ -32,8 +32,12 @@ Flutter plugin bridging the Lens24 iOS/Android card recognizer SDKs.
     s.source_files = 'lens24f/Sources/lens24f/**/*.swift'
     s.prepare_command = <<-CMD
       set -euo pipefail
+      if [ "${LENS24_MAINTAINER:-}" != "1" ]; then
+        echo "error: LENS24F_IOS_SOURCE=1 is maintainer-only. Set LENS24_MAINTAINER=1 with sibling lens24i." >&2
+        exit 1
+      fi
       DEST="Frameworks/Lens24.xcframework"
-      if [ -d "$DEST" ]; then
+      if [ -d "$DEST" ] && [ "${LENS24F_FORCE_FRAMEWORK_REBUILD:-}" != "1" ]; then
         exit 0
       fi
       LOCAL="../../../ios/lens24i"

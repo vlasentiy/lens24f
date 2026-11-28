@@ -11,7 +11,10 @@ import 'package:cryptography/cryptography.dart';
 /// message. A later native check copies this rule.
 const licenseTokenPrefix = 'L24.1';
 
-final _appIdPattern = RegExp(r'^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$');
+final _androidAppIdPattern =
+    RegExp(r'^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$');
+final _iosBundleIdPattern =
+    RegExp(r'^[A-Za-z][A-Za-z0-9-]*(\.[A-Za-z0-9-]+)+$');
 final _ed25519 = Ed25519();
 
 /// Claims inside a license payload.
@@ -190,14 +193,14 @@ void _requireClaims(LicenseClaims claims) {
       'license needs an iOS bundle id, an Android applicationId, or both',
     );
   }
-  if (ios != null && !_appIdPattern.hasMatch(ios)) {
+  if (ios != null && !_iosBundleIdPattern.hasMatch(ios)) {
     throw ArgumentError.value(
       ios,
       'iosBundleId',
-      'expected a bundle id like com.buyer.app',
+      'expected a bundle id like com.buyer.app or com.my-company.app',
     );
   }
-  if (android != null && !_appIdPattern.hasMatch(android)) {
+  if (android != null && !_androidAppIdPattern.hasMatch(android)) {
     throw ArgumentError.value(
       android,
       'androidApplicationId',

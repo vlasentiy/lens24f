@@ -6,7 +6,8 @@ import 'license/license_token.dart';
 
 /// Mints Lens24 license strings on your machine.
 ///
-/// The private key never leaves `tool/keys/ed25519_private.hex`.
+/// The private key never leaves your machine. Default path:
+/// `tool/keys/ed25519_private.hex`, or set `LENS24_LICENSE_SEED_FILE`.
 /// Buyers only receive the printed license string.
 ///
 /// ```
@@ -22,7 +23,10 @@ Future<void> main(List<String> args) async {
   }
 
   final root = _packageRoot();
-  final privateKeyFile = File('${root.path}/tool/keys/ed25519_private.hex');
+  final seedPath = Platform.environment['LENS24_LICENSE_SEED_FILE'];
+  final privateKeyFile = File(
+    seedPath ?? '${root.path}/tool/keys/ed25519_private.hex',
+  );
   final publicKeyFile = File('${root.path}/tool/keys/license_public_key.dart');
 
   if (options.generateKeys) {

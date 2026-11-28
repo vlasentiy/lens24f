@@ -252,9 +252,25 @@ After upgrading the plugin, run `pod install` again on iOS.
 ## 7. Security and expectations
 
 - The license is verified **offline**; there is no license server.
-- **Honest-use compliance** — determined users may attempt to bypass checks;
-  protection is strongest on **iOS** (closed binaries). Android plugin sources
-  are visible.
+- **Honest-use compliance** — license checks and evaluation watermarks run in
+  plugin code that ships with your app. A determined integrator can patch or
+  remove them on **both** iOS and Android. Closed iOS binaries raise the effort
+  bar but do not replace contractual terms; full enforcement inside the recognizer
+  is planned separately.
+- **Android** — the plugin Kotlin sources are visible, and the underlying
+  `vlasentiy/Lens24` SDK is MIT-licensed. Treat commercial use as an accepted
+  product risk documented in your license agreement (see audit item P04-003).
+- **Application identifiers** — each key is bound to the exact iOS bundle id and
+  Android `applicationId` encoded in the token. Gradle `applicationIdSuffix`,
+  debug-only ids, App Clips, and extensions need their own keys (multi-id tokens
+  are backlog). If `init` fails because the id does not match, the plugin keeps
+  the previous stored key; a failed init does **not** grant a new trial—`scan`
+  still uses evaluation mode when no valid license is stored.
+- **Signing keys** — seller keys must stay off integrator machines. Maintainer
+  tooling reads the Ed25519 seed from `tool/keys/ed25519_private.hex` by default
+  or from `LENS24_LICENSE_SEED_FILE` (see `tool/keys/README.md`). Tokens use
+  format `L24.1` with a single embedded public key; rotation requires a new key
+  pair and re-issuing outstanding licenses (no `kid` / revocation list yet).
 - Do **not** commit license keys or commit `ios/Frameworks/` from local builds;
   iOS frameworks are fetched by CocoaPods or live under gitignored paths during
   development.

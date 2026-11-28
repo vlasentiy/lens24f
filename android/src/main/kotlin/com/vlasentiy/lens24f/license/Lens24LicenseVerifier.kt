@@ -1,6 +1,6 @@
 package com.vlasentiy.lens24f.license
 
-import android.util.Base64
+import com.google.crypto.tink.subtle.Base64
 import com.google.crypto.tink.subtle.Ed25519Verify
 import org.json.JSONObject
 import java.nio.charset.StandardCharsets
@@ -12,6 +12,7 @@ internal enum class LicenseStatus {
     BAD_SIGNATURE,
     EXPIRED,
     APP_ID_MISMATCH,
+    WRONG_PLATFORM,
 }
 
 internal data class LicenseClaims(
@@ -22,12 +23,14 @@ internal data class LicenseClaims(
 
 internal object Lens24LicenseVerifier {
     private const val TOKEN_PREFIX = "L24.1"
-    private val appIdPattern = Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+$")
+    private val androidAppIdPattern =
+        Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+$")
 
     fun verify(
         token: String,
         androidApplicationId: String,
         nowSeconds: Long = System.currentTimeMillis() / 1000L,
+        publicKeyBytes: ByteArray = Lens24LicensePublicKey.bytes,
     ): LicenseStatus {
         val parts = token.split('.')
         if (parts.size != 4 || "${parts[0]}.${parts[1]}" != TOKEN_PREFIX) {
@@ -50,7 +53,7 @@ internal object Lens24LicenseVerifier {
             return LicenseStatus.MALFORMED
         }
 
-        val verifier = Ed25519Verify(Lens24LicensePublicKey.bytes)
+        val verifier = Ed25519Verify(publicKeyBytes)
         try {
             verifier.verify(signature, payload)
         } catch (_: GeneralSecurityException) {
@@ -71,11 +74,11 @@ internal object Lens24LicenseVerifier {
         }
 
         val licensedAndroid = claims.androidApplicationId
-        if (licensedAndroid != null && licensedAndroid != androidApplicationId) {
-            return LicenseStatus.APP_ID_MISMATCH
-        }
         if (licensedAndroid == null) {
-            return LicenseStatus.MALFORMED
+            return LicenseStatus.WRONG_PLATFORM
+        }
+        if (licensedAndroid != androidApplicationId) {
+            return LicenseStatus.APP_ID_MISMATCH
         }
 
         return LicenseStatus.VALID
@@ -89,7 +92,7 @@ internal object Lens24LicenseVerifier {
             } else {
                 null
             }
-        if (android != null && !appIdPattern.matches(android)) {
+        if (android != null && !androidAppIdPattern.matches(android)) {
             throw IllegalArgumentException("invalid android id")
         }
         if (!json.has("iat")) {
@@ -130,6 +133,6 @@ internal object Lens24LicenseVerifier {
     private fun base64UrlDecode(value: String): ByteArray {
         val padding = (4 - value.length % 4) % 4
         val padded = value + "=".repeat(padding)
-        return Base64.decode(padded, Base64.URL_SAFE or Base64.NO_WRAP)
+        return Base64.urlSafeDecode(padded)
     }
 }

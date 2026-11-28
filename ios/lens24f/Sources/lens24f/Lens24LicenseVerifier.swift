@@ -7,17 +7,19 @@ enum Lens24LicenseStatus {
   case badSignature
   case expired
   case appIdMismatch
+  case wrongPlatform
 }
 
 enum Lens24LicenseVerifier {
   private static let tokenPrefix = "L24.1"
-  private static let appIdPattern =
-    #"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$"#
+  private static let iosBundleIdPattern =
+    #"^[A-Za-z][A-Za-z0-9-]*(\.[A-Za-z0-9-]+)+$"#
 
   static func verify(
     token: String,
     bundleIdentifier: String,
-    nowSeconds: Int64 = Int64(Date().timeIntervalSince1970)
+    nowSeconds: Int64 = Int64(Date().timeIntervalSince1970),
+    publicKeyBytes: Data? = nil
   ) -> Lens24LicenseStatus {
     let parts = token.split(separator: ".", omittingEmptySubsequences: false).map(String.init)
     guard parts.count == 4, "\(parts[0]).\(parts[1])" == tokenPrefix else {
@@ -31,8 +33,9 @@ enum Lens24LicenseVerifier {
       return .malformed
     }
 
+    let keyMaterial = publicKeyBytes ?? Lens24LicensePublicKey.bytes
     do {
-      let publicKey = try Curve25519.Signing.PublicKey(rawRepresentation: Lens24LicensePublicKey.bytes)
+      let publicKey = try Curve25519.Signing.PublicKey(rawRepresentation: keyMaterial)
       guard publicKey.isValidSignature(signature, for: payload) else {
         return .badSignature
       }
@@ -50,7 +53,7 @@ enum Lens24LicenseVerifier {
     }
 
     guard let licensedBundleId = claims.iosBundleId else {
-      return .malformed
+      return .wrongPlatform
     }
     if licensedBundleId != bundleIdentifier {
       return .appIdMismatch
@@ -73,7 +76,7 @@ enum Lens24LicenseVerifier {
     }
 
     let ios = json["ios"] as? String
-    if let ios, ios.range(of: appIdPattern, options: .regularExpression) == nil {
+    if let ios, ios.range(of: iosBundleIdPattern, options: .regularExpression) == nil {
       return nil
     }
     guard let issuedAt = int64(from: json["iat"]) else {
@@ -114,7 +117,6 @@ enum Lens24LicenseVerifier {
   }
 
   private static func jsonQuote(_ value: String) -> String {
-    // JSONSerialization only accepts array/object at the top level; JSONEncoder quotes strings.
     guard let data = try? JSONEncoder().encode(value),
           let quoted = String(data: data, encoding: .utf8)
     else {

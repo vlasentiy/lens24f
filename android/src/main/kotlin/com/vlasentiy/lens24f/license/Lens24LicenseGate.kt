@@ -25,6 +25,8 @@ internal class Lens24LicenseGate(
             LicenseStatus.EXPIRED -> "License has expired."
             LicenseStatus.APP_ID_MISMATCH ->
                 "License is not valid for application id $applicationId."
+            LicenseStatus.WRONG_PLATFORM ->
+                "License is not issued for this Android application."
             LicenseStatus.BAD_SIGNATURE -> "License signature is invalid."
             LicenseStatus.MALFORMED -> "License string is malformed."
         }
@@ -35,20 +37,44 @@ internal class Lens24LicenseGate(
         applicationId: String,
         nowMs: Long = System.currentTimeMillis(),
     ): Lens24ScanAccess {
+        val effectiveNowMs = recordAndClampClock(nowMs)
+
         if (storedLicense != null) {
-            return when (Lens24LicenseVerifier.verify(storedLicense, applicationId, nowMs / 1000L)) {
+            return when (
+                Lens24LicenseVerifier.verify(
+                    storedLicense,
+                    applicationId,
+                    effectiveNowMs / 1000L,
+                )
+            ) {
                 LicenseStatus.VALID -> Lens24ScanAccess.Licensed
                 LicenseStatus.EXPIRED ->
-                    Lens24ScanAccess.Denied("License has expired. Contact the seller for a new key.")
+                    Lens24ScanAccess.Denied(
+                        "License has expired. Contact the seller for a new key.",
+                    )
                 LicenseStatus.APP_ID_MISMATCH ->
                     Lens24ScanAccess.Denied("License is not valid for this application.")
+                LicenseStatus.WRONG_PLATFORM ->
+                    Lens24ScanAccess.Denied(
+                        "License is not issued for this Android application.",
+                    )
                 else ->
-                    Lens24ScanAccess.Denied("License is invalid. Check your key or contact support.")
+                    Lens24ScanAccess.Denied(
+                        "License is invalid. Check your key or contact support.",
+                    )
             }
         }
 
-        val trialStartMs = ensureTrialStarted(nowMs)
-        val elapsedMs = nowMs - trialStartMs
+        val trialStartMs = ensureTrialStarted(effectiveNowMs)
+            ?: return Lens24ScanAccess.Denied(
+                "Could not start Lens24 evaluation on this device.",
+            )
+        val elapsedMs = effectiveNowMs - trialStartMs
+        if (elapsedMs < 0) {
+            return Lens24ScanAccess.Denied(
+                "Lens24 evaluation period ended. Purchase a license and call Lens24f.init(license: ...).",
+            )
+        }
         if (elapsedMs > TRIAL_DURATION_MS) {
             return Lens24ScanAccess.Denied(
                 "Lens24 evaluation period ended. Purchase a license and call Lens24f.init(license: ...).",
@@ -57,17 +83,26 @@ internal class Lens24LicenseGate(
         return Lens24ScanAccess.Trial
     }
 
-    private fun ensureTrialStarted(nowMs: Long): Long {
-        if (!prefs.contains(KEY_TRIAL_START_MS)) {
-            prefs.edit().putLong(KEY_TRIAL_START_MS, nowMs).apply()
-            return nowMs
+    private fun recordAndClampClock(nowMs: Long): Long {
+        val lastSeen = prefs.getLong(KEY_LAST_SEEN_MS, nowMs)
+        val effective = maxOf(nowMs, lastSeen)
+        prefs.edit().putLong(KEY_LAST_SEEN_MS, effective).apply()
+        return effective
+    }
+
+    private fun ensureTrialStarted(nowMs: Long): Long? {
+        if (prefs.contains(KEY_TRIAL_START_MS)) {
+            return prefs.getLong(KEY_TRIAL_START_MS, nowMs)
         }
-        return prefs.getLong(KEY_TRIAL_START_MS, nowMs)
+        val committed =
+            prefs.edit().putLong(KEY_TRIAL_START_MS, nowMs).commit()
+        return if (committed) nowMs else null
     }
 
     companion object {
         private const val PREFS_NAME = "com.vlasentiy.lens24f.license"
         private const val KEY_TRIAL_START_MS = "trial_start_ms"
+        private const val KEY_LAST_SEEN_MS = "last_seen_ms"
         private val TRIAL_DURATION_MS = 30L * 24L * 60L * 60L * 1000L
     }
 }
