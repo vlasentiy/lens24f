@@ -31,13 +31,17 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
 
   private var recognizer: Lens24?
   private let cameraContainer = UIView()
-  private let hintLabel = UILabel()
-  private let bottomHintLabel = UILabel()
+  private var hintLabel: UILabel?
+  private var bottomHintLabel: UILabel?
+  private let manualInputButton = UIButton(type: .system)
   private var didFinish = false
   private var didConfigureRecognizer = false
   private var isTorchOn = false
   private var torchBarButtonItem: UIBarButtonItem?
   private var dimOverlayView: ScanDimOverlayView?
+  private var hintBottomConstraint: NSLayoutConstraint?
+  private var bottomHintTopConstraint: NSLayoutConstraint?
+  private weak var scanFrameView: UIView?
 
   init(options: Options, completion: @escaping (Outcome) -> Void) {
     self.options = options
@@ -86,12 +90,20 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
   override func viewDidLayoutSubviews() {
     super.viewDidLayoutSubviews()
     installDimOverlayIfNeeded()
+    updateScanOverlayHints()
   }
 
   override func viewWillDisappear(_ animated: Bool) {
     super.viewWillDisappear(animated)
     dimOverlayView?.removeFromSuperview()
     dimOverlayView = nil
+    hintLabel?.removeFromSuperview()
+    hintLabel = nil
+    hintBottomConstraint = nil
+    bottomHintLabel?.removeFromSuperview()
+    bottomHintLabel = nil
+    bottomHintTopConstraint = nil
+    scanFrameView = nil
     if Thread.isMainThread {
       recognizer?.stopCamera()
     } else {
@@ -164,33 +176,20 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
       action: #selector(cancelTapped)
     )
 
-    var rightItems: [UIBarButtonItem] = []
-
-    // First item is rightmost — keep manual input trailing when present.
-    if let manualText = options.manualInputButtonText, !manualText.isEmpty {
-      rightItems.append(
-        UIBarButtonItem(
-          title: manualText,
-          style: .plain,
-          target: self,
-          action: #selector(manualInputTapped)
-        )
-      )
+    guard deviceHasTorch else {
+      navigationItem.rightBarButtonItems = nil
+      return
     }
 
-    if deviceHasTorch {
-      let torchItem = UIBarButtonItem(
-        image: torchIcon(isOn: false),
-        style: .plain,
-        target: self,
-        action: #selector(torchTapped)
-      )
-      torchItem.accessibilityLabel = "Turn torch on"
-      torchBarButtonItem = torchItem
-      rightItems.append(torchItem)
-    }
-
-    navigationItem.rightBarButtonItems = rightItems.isEmpty ? nil : rightItems
+    let torchItem = UIBarButtonItem(
+      image: torchIcon(isOn: false),
+      style: .plain,
+      target: self,
+      action: #selector(torchTapped)
+    )
+    torchItem.accessibilityLabel = "Turn torch on"
+    torchBarButtonItem = torchItem
+    navigationItem.rightBarButtonItem = torchItem
   }
 
   private var deviceHasTorch: Bool {
@@ -219,44 +218,71 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
     applyTorchUI(isOn: enabled)
   }
 
+  private func configureManualInputButton(title: String, visible: Bool) {
+    manualInputButton.translatesAutoresizingMaskIntoConstraints = false
+
+    var config: UIButton.Configuration
+    if #available(iOS 26.0, *) {
+      // Liquid Glass — clear variant reads better over live camera.
+      config = .clearGlass()
+    } else {
+      // Pre–Liquid Glass: blur material approximates the same floating control.
+      config = .filled()
+      config.baseBackgroundColor = .clear
+      config.background.visualEffect = UIBlurEffect(style: .systemUltraThinMaterialDark)
+      config.background.strokeColor = UIColor.white.withAlphaComponent(0.28)
+      config.background.strokeWidth = 1
+      config.background.cornerRadius = 12
+    }
+
+    config.title = title
+    config.baseForegroundColor = .white
+    config.contentInsets = NSDirectionalEdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16)
+    config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
+      var outgoing = incoming
+      outgoing.font = UIFont.preferredFont(forTextStyle: .headline)
+      return outgoing
+    }
+    manualInputButton.configuration = config
+    manualInputButton.configurationUpdateHandler = nil
+
+    manualInputButton.isHidden = !visible
+    manualInputButton.removeTarget(self, action: #selector(manualInputTapped), for: .touchUpInside)
+    manualInputButton.addTarget(self, action: #selector(manualInputTapped), for: .touchUpInside)
+  }
+
   private func configureLayout() {
     cameraContainer.translatesAutoresizingMaskIntoConstraints = false
     cameraContainer.backgroundColor = .black
     view.addSubview(cameraContainer)
 
-    hintLabel.translatesAutoresizingMaskIntoConstraints = false
-    hintLabel.textColor = .white
-    hintLabel.textAlignment = .center
-    hintLabel.numberOfLines = 0
-    hintLabel.font = .preferredFont(forTextStyle: .callout)
-    hintLabel.text = options.hint
-    hintLabel.isHidden = (options.hint ?? "").isEmpty
-    view.addSubview(hintLabel)
-
-    bottomHintLabel.translatesAutoresizingMaskIntoConstraints = false
-    bottomHintLabel.textColor = .white.withAlphaComponent(0.85)
-    bottomHintLabel.textAlignment = .center
-    bottomHintLabel.numberOfLines = 0
-    bottomHintLabel.font = .preferredFont(forTextStyle: .footnote)
-    bottomHintLabel.text = options.bottomHint
-    bottomHintLabel.isHidden = (options.bottomHint ?? "").isEmpty
-    view.addSubview(bottomHintLabel)
+    let manualText = options.manualInputButtonText?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    let showsManualInput = !manualText.isEmpty
+    configureManualInputButton(title: manualText, visible: showsManualInput)
+    view.addSubview(manualInputButton)
 
     let guide = view.safeAreaLayoutGuide
-    NSLayoutConstraint.activate([
-      hintLabel.topAnchor.constraint(equalTo: guide.topAnchor, constant: 12),
-      hintLabel.leadingAnchor.constraint(equalTo: guide.leadingAnchor, constant: 16),
-      hintLabel.trailingAnchor.constraint(equalTo: guide.trailingAnchor, constant: -16),
-
-      cameraContainer.topAnchor.constraint(equalTo: hintLabel.bottomAnchor, constant: 12),
+    var constraints: [NSLayoutConstraint] = [
+      cameraContainer.topAnchor.constraint(equalTo: guide.topAnchor),
       cameraContainer.leadingAnchor.constraint(equalTo: view.leadingAnchor),
       cameraContainer.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-      cameraContainer.bottomAnchor.constraint(equalTo: bottomHintLabel.topAnchor, constant: -12),
+    ]
 
-      bottomHintLabel.leadingAnchor.constraint(equalTo: guide.leadingAnchor, constant: 16),
-      bottomHintLabel.trailingAnchor.constraint(equalTo: guide.trailingAnchor, constant: -16),
-      bottomHintLabel.bottomAnchor.constraint(equalTo: guide.bottomAnchor, constant: -12),
-    ])
+    if showsManualInput {
+      constraints.append(contentsOf: [
+        manualInputButton.leadingAnchor.constraint(equalTo: guide.leadingAnchor, constant: 16),
+        manualInputButton.trailingAnchor.constraint(equalTo: guide.trailingAnchor, constant: -16),
+        manualInputButton.bottomAnchor.constraint(equalTo: guide.bottomAnchor, constant: -12),
+        manualInputButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
+        cameraContainer.bottomAnchor.constraint(equalTo: manualInputButton.topAnchor, constant: -12),
+      ])
+    } else {
+      constraints.append(
+        cameraContainer.bottomAnchor.constraint(equalTo: guide.bottomAnchor)
+      )
+    }
+
+    NSLayoutConstraint.activate(constraints)
   }
 
   private func installDimOverlayIfNeeded() {
@@ -264,13 +290,16 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
     guard let previewRoot = cameraContainer.subviews.first else { return }
 
     if previewRoot.subviews.contains(where: { NSStringFromClass(type(of: $0)).contains("WOScanDimOverlay") }) {
+      installScanOverlayHintsIfNeeded()
       return
     }
 
     guard let frameView = findScanFrameView(in: previewRoot) else { return }
+    scanFrameView = frameView
 
     if let dimOverlayView, dimOverlayView.superview == previewRoot {
       dimOverlayView.updateForScanAreaLayout()
+      installScanOverlayHintsIfNeeded()
       return
     }
 
@@ -284,6 +313,97 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
     ])
     overlay.bindToScanAreaView(frameView)
     dimOverlayView = overlay
+    installScanOverlayHintsIfNeeded()
+  }
+
+  private func resolvedScanFrameInView() -> (frameView: UIView, frameInView: CGRect)? {
+    guard cameraContainer.subviews.first != nil else { return nil }
+
+    let frameView: UIView?
+    if let scanFrameView {
+      frameView = scanFrameView
+    } else if let previewRoot = cameraContainer.subviews.first {
+      frameView = findScanFrameView(in: previewRoot)
+    } else {
+      frameView = nil
+    }
+    guard let frameView else { return nil }
+    scanFrameView = frameView
+
+    let frameInView = frameView.convert(frameView.bounds, to: view)
+    guard frameInView.width >= 1, frameInView.height >= 1 else { return nil }
+    return (frameView, frameInView)
+  }
+
+  private func makeScanOverlayHintLabel(text: String, font: UIFont) -> UILabel {
+    let label = UILabel()
+    label.translatesAutoresizingMaskIntoConstraints = false
+    label.textColor = .white
+    label.textAlignment = .center
+    label.numberOfLines = 0
+    label.font = font
+    label.text = text
+    label.isUserInteractionEnabled = false
+    label.layer.shadowColor = UIColor.black.cgColor
+    label.layer.shadowOpacity = 0.55
+    label.layer.shadowRadius = 2
+    label.layer.shadowOffset = CGSize(width: 0, height: 1)
+    view.insertSubview(label, aboveSubview: cameraContainer)
+    return label
+  }
+
+  /// Creates overlay hints only after the camera preview / scan frame exists.
+  private func installScanOverlayHintsIfNeeded() {
+    guard let resolved = resolvedScanFrameInView() else { return }
+    let frameInView = resolved.frameInView
+    let guide = view.safeAreaLayoutGuide
+
+    let hintText = options.hint?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    if !hintText.isEmpty, hintLabel == nil {
+      let label = makeScanOverlayHintLabel(
+        text: hintText,
+        font: .preferredFont(forTextStyle: .callout)
+      )
+      let bottom = label.bottomAnchor.constraint(equalTo: view.topAnchor, constant: frameInView.minY - 12)
+      hintBottomConstraint = bottom
+      NSLayoutConstraint.activate([
+        bottom,
+        label.leadingAnchor.constraint(equalTo: guide.leadingAnchor, constant: 24),
+        label.trailingAnchor.constraint(equalTo: guide.trailingAnchor, constant: -24),
+      ])
+      hintLabel = label
+    }
+
+    let bottomHintText = options.bottomHint?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    if !bottomHintText.isEmpty, bottomHintLabel == nil {
+      let label = makeScanOverlayHintLabel(
+        text: bottomHintText,
+        font: .preferredFont(forTextStyle: .callout)
+      )
+      let top = label.topAnchor.constraint(equalTo: view.topAnchor, constant: frameInView.maxY + 12)
+      bottomHintTopConstraint = top
+      NSLayoutConstraint.activate([
+        top,
+        label.leadingAnchor.constraint(equalTo: guide.leadingAnchor, constant: 24),
+        label.trailingAnchor.constraint(equalTo: guide.trailingAnchor, constant: -24),
+      ])
+      bottomHintLabel = label
+    }
+
+    updateScanOverlayHints()
+  }
+
+  private func updateScanOverlayHints() {
+    guard let frameInView = resolvedScanFrameInView()?.frameInView else { return }
+
+    if let hintLabel {
+      hintBottomConstraint?.constant = frameInView.minY - 12
+      view.insertSubview(hintLabel, aboveSubview: cameraContainer)
+    }
+    if let bottomHintLabel {
+      bottomHintTopConstraint?.constant = frameInView.maxY + 12
+      view.insertSubview(bottomHintLabel, aboveSubview: cameraContainer)
+    }
   }
 
   private func findScanFrameView(in root: UIView) -> UIView? {

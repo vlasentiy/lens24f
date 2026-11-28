@@ -88,26 +88,27 @@ class _MyAppState extends State<MyApp> {
       home: Scaffold(
         appBar: AppBar(title: const Text('Plugin example app')),
         body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text('Running on: $_platformVersion'),
-                const SizedBox(height: 16),
-                ElevatedButton(
-                  onPressed: _scanCard,
-                  child: const Text('Scan card'),
-                ),
-                const SizedBox(height: 16),
-                Text(_scanStatus, textAlign: TextAlign.center),
-                const SizedBox(height: 24),
-                if (_cardImageBytes != null) ...[
-                  const Text('Scanned card image'),
-                  const SizedBox(height: 8),
-                  Expanded(
-                    child: Center(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Text('Running on: $_platformVersion'),
+                  const SizedBox(height: 16),
+                  ElevatedButton(
+                    onPressed: _scanCard,
+                    child: const Text('Scan card'),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(_scanStatus, textAlign: TextAlign.center),
+                  const SizedBox(height: 24),
+                  if (_cardImageBytes != null) ...[
+                    const Text('Scanned card image'),
+                    const SizedBox(height: 8),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 320),
                       child: AspectRatio(
                         aspectRatio: 1.586,
                         child: ClipRRect(
@@ -120,9 +121,9 @@ class _MyAppState extends State<MyApp> {
                         ),
                       ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),
