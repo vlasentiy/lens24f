@@ -177,6 +177,11 @@ source; do not use this flag in customer apps.
 - The plugin depends on the Lens24 Android SDK
   **`io.github.vlasentiy:lens24`** (MIT) from Maven Central by default.
 - Ensure your app **`applicationId`** matches the one on the license.
+- **Predictive back (Android 13+):** the Lens24 SDK manifest enables
+  `android:enableOnBackInvokedCallback`. For predictive animations on your own
+  Flutter routes, keep that flag on your app’s `<application>` (if merge does not
+  apply), use `PopScope` instead of deprecated `WillPopScope`, and optionally
+  set `PredictiveBackPageTransitionsBuilder` in `ThemeData.pageTransitionsTheme`.
 
 No extra steps beyond a normal Flutter Android build after `flutter pub get`,
 unless your organization mirrors Maven or uses a private artifact proxy.
