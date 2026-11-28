@@ -93,6 +93,12 @@ for fw in Lens24.xcframework lens24f.xcframework; do
   fi
 done
 
+LENS24_BIN="${SRC}/Lens24.xcframework/ios-arm64/Lens24.framework/Lens24"
+CHECK="${ROOT}/../../../ios/lens24i/scripts/check_exports.sh"
+if [[ -f "$LENS24_BIN" && -x "$CHECK" ]]; then
+  run "$CHECK" "$LENS24_BIN"
+fi
+
 if [[ "$DIST" != /* ]]; then
   DIST="$(cd "${ROOT}/$(dirname "$DIST")" 2>/dev/null && pwd)/$(basename "$DIST")"
 fi

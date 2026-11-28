@@ -27,6 +27,11 @@ alone.
    Proprietary Lens24 card recognition SDK. Portions are derived from the
    PayCards / card-scan lineage (MIT). See item 10.
 
+   Project: lens24-core (shared C++ recognition core, MIT)
+   URL: https://github.com/vlasentiy/lens24-core
+   License: MIT
+   Reference: NOTICE in the lens24-core repository
+
    Embedded native stacks (representative; see lens24i in-tree LICENSE files):
 
    Project: Caffe

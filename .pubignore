@@ -22,5 +22,8 @@ coverage/
 .dart_tool/
 .flutter-plugins-dependencies
 
-# Internal audit docs (maintainer-only).
+# Internal audit and planning docs (maintainer-only).
 doc/AUDIT_*.md
+doc/SHARED_CORE_PLAN.md
+doc/CORPUS_GATE.md
+doc/LATER_OPENCV.md

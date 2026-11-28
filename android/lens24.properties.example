@@ -10,3 +10,8 @@ useLocal=true
 
 # Android compiles the local SDK incrementally via Gradle; no xcframework step.
 # rebuildNative is ignored on Android (reserved for parity with ios/lens24.properties).
+
+# When useLocal=true on Android, optionally build lens24-core from a separate checkout
+# instead of the copy under sdk/src/main/cpp/crossplatform (Stage C2).
+# coreUseLocal=false
+# coreDir=/absolute/path/to/lens24-core

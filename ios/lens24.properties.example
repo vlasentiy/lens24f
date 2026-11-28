@@ -13,3 +13,7 @@ useLocal=true
 # When true: rerun lens24i build_xcframework.sh / re-fetch lens24f-ios on pod install.
 # When false (default): skip if Frameworks/ already match (faster flutter run).
 rebuildNative=false
+
+# When useLocal=true on iOS, pass through lens24-core dev switch (Stage C2).
+# coreUseLocal=false
+# coreDir=/absolute/path/to/lens24-core
