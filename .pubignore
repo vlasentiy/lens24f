@@ -3,3 +3,22 @@ example/**/build/
 
 # Maintainer-only license minting (public verify key remains in tool/keys/).
 tool/issue_license.dart
+
+# When .pubignore exists, root .gitignore is not applied — mirror sensitive/local paths.
+tool/keys/ed25519_private.hex
+tool/LICENSE_WORKFLOW.md
+tool/MODULE_WORKFLOW.local.md
+ios/IOS_DEV_WORKFLOW.local.md
+echo.md
+rules/
+
+# Standard library publish exclusions (normally from .gitignore).
+pubspec.lock
+build/
+coverage/
+.dart_tool/
+.flutter-plugins-dependencies
+
+# Internal audit docs (maintainer-only).
+doc/AUDIT_PLAN.md
+doc/AUDIT_LOG.md

@@ -1,0 +1,102 @@
+# Lens24 pre-release audit log
+
+| ID | Phase | Severity | Repo | Location | Finding | Recommendation | Status |
+|----|-------|----------|------|----------|---------|----------------|--------|
+| P00-001 | 0 | P0 | lens24f | `.pubignore` / publish | When `.pubignore` exists, pub does not apply root `.gitignore`; local files including `tool/keys/ed25519_private.hex` could be uploaded on `dart pub publish`. | Mirror secret/maintainer paths in `.pubignore`; verify with `dart pub publish --dry-run`. | fixed |
+| P00-002 | 0 | P0 | lens24f | `ios/lens24f/Package.swift` | SPM path depends on `../../../../ios/lens24i`; Flutter SPM plugin mode may use this instead of CocoaPods, breaking customer builds and compiling bridge from source. | Align `Package.swift` with customer binary path or document/disable SPM for integrators; audit in Phase 6. | open |
+| P00-003 | 0 | P0 | lens24f | `ios/lens24f.podspec` | Unverified whether CocoaPods runs `prepare_command` for `:path` pods (Flutter symlinks); local `ios/Frameworks/` may mask missing clone on clean machines. | Clean-machine `pod install` without prebuilt Frameworks; confirm in Phase 6. | open |
+| P00-004 | 0 | P0 | lens24f | `pubspec.yaml` URLs / lens24f-ios | `vlasentiy/lens24f` and `vlasentiy/lens24f-ios` were not anonymously reachable at audit time; customer `pod install` and doc links would fail if still private at GA. | Make repos public or update distribution before release; re-check in Phases 1 and 6. | open |
+| P00-005 | 0 | P1 | lens24f | `ios/Frameworks/*.xcframework` | Vendored `Lens24` / `lens24f` XCFrameworks lack `PrivacyInfo.xcprivacy` while INTEGRATION.md §4 claims they ship manifests. | Add manifests to binaries or correct docs; Phase 6. | open |
+| P00-006 | 0 | P1 | lens24i, lens24a | `CrossPlatform/` | iOS and Android CrossPlatform trees differ in all 55 compared files (not whitespace-only), including API renames (`Lens24Mode` vs `Lens24RecognizerMode`). | Parity matrix and drift policy in Phase 8. | open |
+| P00-007 | 0 | P1 | lens24a, product | Threat model | Public MIT `vlasentiy/Lens24` includes C++ recognizer core and model assets; closed iOS binary mainly protects UI/bridge packaging. | Document in license/crypto and commercial phases (4, 18, 21). | open |
+| P00-008 | 0 | P2 | lens24f | `android/build.gradle` | JitPack repository in `allprojects` with no clear dependency need. | Remove if unused; Phase 7 / 14. | open |
+| P00-009 | 0 | P2 | lens24f, lens24i, lens24a | CI | No `.github/` workflows in any of the three repos at audit time. | Add minimal CI in Phase 12 / O1. | open |
+| P00-010 | 0 | P2 | lens24f | `doc/AUDIT_*.md` | Audit plan/log would ship on pub.dev unless excluded. | Add `doc/AUDIT_*.md` to `.pubignore`; Phase 1. | fixed |
+
+---
+
+## Phase 0 — Scope and dependency graph
+
+**Tier:** A  
+**Status:** Complete (scope confirmed)  
+**Exit criteria:** Scope confirmed before Phase 1. **P00-001 / P00-010:** mitigated via `.pubignore` update; `dart pub publish --dry-run` (0 warnings) no longer lists private key or audit docs.
+
+### Audit scope
+
+| Repo | Role |
+|------|------|
+| **lens24f** | Dart API, method channel, Android/iOS plugin shims, example app, tests — **customer integration** |
+| **lens24i** | iOS SDK source + Lens24Example — **maintainer / audit only** |
+| **lens24a** | Android SDK (`sdk/`, `demo/`) — **customers use Maven** `io.github.vlasentiy:lens24` |
+
+**Product:** Paid commercial Flutter plugin; offline Ed25519 license (`L24.1…`); evaluation mode for technical trial only.
+
+### Dependency graph
+
+```mermaid
+flowchart LR
+  subgraph customer [Customer lane]
+    App[HostFlutterApp] --> Dart["lens24f Dart API"]
+    Dart -->|"MethodChannel lens24f"| AndroidShim["Lens24fPlugin.kt + LicenseGate"]
+    Dart -->|"MethodChannel lens24f"| IosPod["lens24f pod vendored lens24f.xcframework"]
+    AndroidShim --> Maven["Maven io.github.vlasentiy:lens24:3.0.0"]
+    IosPod -->|"prepare_command git clone vX.Y.Z"| IosBins["lens24f-ios Lens24.xcframework + lens24f.xcframework"]
+  end
+  subgraph maintainer [Maintainer lane optional]
+    Include["lens24_include.gradle"] -->|"sibling sdk or lens24.properties"| LocalSdk[":lens24-sdk from lens24a/sdk"]
+    SourceFlag["LENS24F_IOS_SOURCE=1"] --> SwiftSrc["Swift sources + lens24i build_xcframework.sh"]
+    PublishScript["publish_lens24f_ios.sh"] --> IosBins
+    SpmPkg["ios/lens24f/Package.swift"] -->|"path ../../../../ios/lens24i"| LocalLens24i[lens24i]
+  end
+```
+
+**Customer paths (production):**
+
+- **Android:** Host apps do not apply `lens24_include.gradle`. Plugin `android/build.gradle` uses Maven when `:lens24-sdk` is absent (`lens24MavenVersion=3.0.0` in `gradle.properties`). Maintainer: `android/lens24_include.gradle` + optional `lens24.properties` / sibling `android/lens24a`.
+- **iOS:** Default `lens24f.podspec` vendors XCFrameworks; `prepare_command` clones [lens24f-ios](https://github.com/vlasentiy/lens24f-ios) at tag `v` + plugin version. Maintainer: `LENS24F_IOS_SOURCE=1`, sibling `ios/lens24i`, documented in `ios/BINARY_DISTRIBUTION.md` and INTEGRATION.md §4.
+
+### Public integration surfaces
+
+| Surface | Details |
+|---------|---------|
+| **Dart** | `Lens24f.init({license})`, `Lens24f().scan({options})`; exports `CardScanOptions`, `CardScanResult`, `ScannedCard`; platform interface + `MethodChannelLens24f`. |
+| **Channel `lens24f`** | Methods: `initLicense`, `scanCard`. Scan args: `scanExpirationDate`, `scanCardHolder`, `vibrationEnabled`, `saveCard`, `hint`, `toolbarTitle`, `manualInputButtonText`, `bottomHint`, `frameColor`. Success map: `cardNumber`, `cardHolderName`, `expirationDate`, `cardImageBase64`. Errors: `invalid_license`, `license_required`, `no_activity`, `already_scanning`, `cancelled`, `manual_input`, `scan_failed` (aligned Kotlin/Swift). |
+| **Android plugin** | Empty plugin manifest; license gate in plugin Kotlin; `tink-android` for crypto. SDK manifest merges: `CAMERA`, `FLASHLIGHT`, `VIBRATE`; GLES 2.0 required; `ScanCardActivity`; `enableOnBackInvokedCallback` on `<application>`. SDK ships `proguard-customer.pro`. Plugin `minSdk` 24; SDK `minSdk` 21 when local. |
+| **iOS plugin** | Host `NSCameraUsageDescription`; iOS 15+, device arm64; `PrivacyInfo.xcprivacy` in `lens24f_privacy` bundle; trial start in Keychain (eval). |
+| **Shared recognition** | `lens24i/Lens24/CrossPlatform` ↔ `lens24a/sdk/.../CrossPlatform` — parity audits only; not compiled by customers via plugin. |
+
+### Phase checklist (canonical order)
+
+Matches [AUDIT_PLAN.md](AUDIT_PLAN.md) execution roadmap: `0 → 1 → 2 → 3 → 11 → 4 → 5 → 18 → 6 → 7 → 8 → 9 → 10 → 17 → 21 → 14 → 12 → 13 → 15 → 16 → 19 → 20` (+ optional **O1** after Group A).
+
+| Phase | Title | Effort | Repo / gap notes |
+|-------|--------|--------|------------------|
+| 0 | Scope and dependency graph | S | Done |
+| 1 | Release and packaging | S | `.pubignore` vs `.gitignore`; dry-run publish |
+| 2 | Public Dart API | M | lens24f |
+| 3 | Method channel contract | M | lens24f |
+| 11 | Example app & integrator UX | M | lens24f |
+| 4 | License cryptography | L | Include P00-007 |
+| 5 | Card data, PCI, privacy | M | lens24f + native results |
+| 18 | Threat modeling (misuse) | M | lens24f |
+| 6 | iOS shim & binary distribution | L | SPM, `:path` pod, repo visibility |
+| 7 | Android shim & Maven | M | JitPack, manifest merge |
+| 8 | Cross-platform parity | L | 55-file CrossPlatform drift |
+| 9 | Native clean architecture (iOS) | L | lens24i |
+| 10 | Native clean architecture (Android) | L | lens24a |
+| 17 | Documentation coherence | M | lens24f + maintainer READMEs |
+| 21 | License product & commercial sales | M | After 4 + 17 |
+| 14 | Dependencies & supply chain | M | P00-001; lens24a `my-public-key.asc` hygiene |
+| 12 | Testing strategy | M | No CI yet |
+| 13 | Static analysis & style | S | lens24f surfaces |
+| 15 | Performance budgets | M | |
+| 16 | Accessibility & localization | S | |
+| 19 | Manual QA script | S | |
+| 20 | Consolidation & roadmap | M | Requires populated log |
+| O1 | Plugin develop & support (optional) | S | After 0–1 |
+
+### Phase 0 summary
+
+- Customer integration is **lens24f → Maven (Android)** and **lens24f → lens24f-ios XCFrameworks (iOS)**; maintainer local paths are optional and documented.
+- **10 findings** logged (4 P0-class items including confirm-on-release P00-003/P00-004).
+- **Next:** Phase 1 (packaging); resolve or track **P00-001** before treating packaging exit as met.
