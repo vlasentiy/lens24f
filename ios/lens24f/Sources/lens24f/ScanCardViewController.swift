@@ -14,6 +14,7 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
     var bottomHint: String?
     /// ARGB scanning-frame tint. Nil → SDK default `#8DC641`.
     var frameColor: UIColor?
+    var showEvaluationWatermark = false
   }
 
   enum Outcome {
@@ -46,6 +47,7 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
   private weak var scanFrameView: UIView?
   /// Retries hint install until Lens24's async `positionUIEdges` gives the frame a real size.
   private var hintInstallRetryWorkItem: DispatchWorkItem?
+  private var evaluationWatermarkLabel: UILabel?
 
   init(options: Options, completion: @escaping (Outcome) -> Void) {
     self.options = options
@@ -64,6 +66,7 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
     view.backgroundColor = .black
     configureNavigation()
     configureLayout()
+    installEvaluationWatermarkIfNeeded()
   }
 
   override func viewDidAppear(_ animated: Bool) {
@@ -176,6 +179,25 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
   }
 
   // MARK: - Private
+
+  private func installEvaluationWatermarkIfNeeded() {
+    guard options.showEvaluationWatermark, evaluationWatermarkLabel == nil else { return }
+
+    let label = UILabel()
+    label.text = "Lens24 · Evaluation"
+    label.textColor = .white
+    label.alpha = 0.35
+    label.font = .systemFont(ofSize: 28, weight: .semibold)
+    label.transform = CGAffineTransform(rotationAngle: -.pi / 7.5)
+    label.translatesAutoresizingMaskIntoConstraints = false
+    label.isAccessibilityElement = false
+    view.addSubview(label)
+    NSLayoutConstraint.activate([
+      label.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+      label.centerYAnchor.constraint(equalTo: view.centerYAnchor),
+    ])
+    evaluationWatermarkLabel = label
+  }
 
   private func configureNavigation() {
     title = options.toolbarTitle ?? "Scan card"
