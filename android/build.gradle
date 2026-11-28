@@ -62,7 +62,7 @@ kotlin {
 }
 
 dependencies {
-    def lens24MavenCoordinate = "io.github.vlasentiy:lens24:${findProperty("lens24MavenVersion") ?: "3.0.0"}"
+    def lens24MavenCoordinate = "io.github.vlasentiy:lens24:${findProperty("lens24MavenVersion") ?: "3.1.0"}"
     if (findProject(":lens24-sdk") != null) {
         logger.lifecycle("Lens24: lens24f → project :lens24-sdk (local)")
         implementation project(":lens24-sdk")

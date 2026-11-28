@@ -38,7 +38,7 @@ jobs:
       - run: ./gradlew :lens24f:testDebugUnitTest --no-daemon
         working-directory: example/android
 
-  # Optional after P07-001 (Maven customer path compiles with useLocal=false):
+  # Enable after lens24 3.1.0 is on Maven Central (P07-001 / P12-007; plugin pin 3.1.0):
   # android-maven-compile:
   #   runs-on: ubuntu-latest
   #   steps:

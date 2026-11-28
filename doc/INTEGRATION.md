@@ -279,7 +279,7 @@ Swift from source; do not use these flags in customer apps.
       [lens24a](https://github.com/vlasentiy/Lens24) or add `lens24_include.gradle`
       to your host `settings.gradle`.
 - [ ] The plugin pulls **`io.github.vlasentiy:lens24`** from **Maven Central**
-      (version pinned in the plugin release, e.g. **3.0.0**). A corporate Maven
+      (version pinned in the plugin release, e.g. **3.1.0**). A corporate Maven
       mirror is fine if coordinates resolve unchanged.
 - [ ] **`applicationId`** matches the id on your license (no debug suffix / wrong
       flavor at release — see §2 checklist).
@@ -320,9 +320,9 @@ The **license gate** runs in the Flutter plugin, not inside the MIT SDK itself.
 
 ## 6. Version alignment
 
-| lens24f version | lens24f-ios Git tag |
-|-----------------|---------------------|
-| `0.0.1`         | `v0.0.1`            |
+| lens24f version | lens24f-ios Git tag | Maven `io.github.vlasentiy:lens24` |
+|-----------------|---------------------|--------------------------------------|
+| `0.0.1`         | `v0.0.1`            | **3.1.0**                            |
 
 Pin `ref:` in `pubspec.yaml` to a **tag** when you need reproducible builds.
 After upgrading the plugin, run `pod install` again on iOS.
