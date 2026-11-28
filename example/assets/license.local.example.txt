@@ -1,0 +1,4 @@
+# Copy to license.local.txt (gitignored) or use license.local.json with:
+# flutter run --dart-define-from-file=license.local.json
+# Mint: dart run tool/issue_license.dart --ios com.vlasentiy.lens24fExample --android com.vlasentiy.lens24f_example --days 36525
+L24.1.example.token.goes.here

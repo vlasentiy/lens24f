@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:lens24f/lens24f.dart';
 import 'package:lens24f_example/theme/demo_theme.dart';
@@ -55,6 +56,39 @@ switch (result) {
 String? exampleLens24License() {
   const fromEnv = String.fromEnvironment('LENS24_LICENSE');
   return fromEnv.isEmpty ? null : fromEnv;
+}
+
+String? _cachedDevLicenseAsset;
+
+/// Prefer compile-time [exampleLens24License]; else first line of `assets/license.local.txt`.
+Future<String?> resolveExampleLens24License() async {
+  final fromDefine = exampleLens24License();
+  if (fromDefine != null) {
+    return fromDefine;
+  }
+  if (_cachedDevLicenseAsset != null) {
+    return _cachedDevLicenseAsset;
+  }
+  try {
+    final raw = await rootBundle.loadString('assets/license.local.txt');
+    final line = raw
+        .split('\n')
+        .map((s) => s.trim())
+        .firstWhere(
+          (s) => s.isNotEmpty && !s.startsWith('#'),
+          orElse: () => '',
+        );
+    if (line.isEmpty) {
+      return null;
+    }
+    _cachedDevLicenseAsset = line;
+    if (kDebugMode) {
+      debugPrint('lens24f_example: loaded license from assets/license.local.txt');
+    }
+    return line;
+  } on FlutterError {
+    return null;
+  }
 }
 
 /// Scanner options for this example — tune flags and strings for your product.

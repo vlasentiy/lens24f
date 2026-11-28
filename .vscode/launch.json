@@ -6,6 +6,7 @@
       "request": "launch",
       "type": "dart",
       "cwd": "example",
+      "toolArgs": ["--dart-define-from-file=license.local.json"],
       "preLaunchTask": "Lens24: pod install (example/ios)"
     },
     {
@@ -14,6 +15,7 @@
       "type": "dart",
       "cwd": "example",
       "flutterMode": "release",
+      "toolArgs": ["--dart-define-from-file=license.local.json"],
       "preLaunchTask": "Lens24: pod install (example/ios)"
     },
     {
@@ -22,27 +24,31 @@
       "type": "dart",
       "cwd": "example",
       "flutterMode": "profile",
+      "toolArgs": ["--dart-define-from-file=license.local.json"],
       "preLaunchTask": "Lens24: pod install (example/ios)"
     },
     {
       "name": "example: debug (pick device)",
       "request": "launch",
       "type": "dart",
-      "cwd": "example"
+      "cwd": "example",
+      "toolArgs": ["--dart-define-from-file=license.local.json"]
     },
     {
       "name": "example: profile (pick device)",
       "request": "launch",
       "type": "dart",
       "cwd": "example",
-      "flutterMode": "profile"
+      "flutterMode": "profile",
+      "toolArgs": ["--dart-define-from-file=license.local.json"]
     },
     {
       "name": "example: release (pick device)",
       "request": "launch",
       "type": "dart",
       "cwd": "example",
-      "flutterMode": "release"
+      "flutterMode": "release",
+      "toolArgs": ["--dart-define-from-file=license.local.json"]
     }
   ]
 }

@@ -33,7 +33,7 @@ class _DemoHomePageState extends State<DemoHomePage> {
   }
 
   Future<void> _initLens24() async {
-    final license = exampleLens24License();
+    final license = await resolveExampleLens24License();
     _usingLicenseKey = license != null;
 
     try {

@@ -59,6 +59,7 @@ flutter:
 
   assets:
     - assets/lens24_animation.zip
+    - assets/license.local.txt
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
