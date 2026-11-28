@@ -1,3 +1,4 @@
+/// Recognized card details from a successful scan.
 class ScannedCard {
   const ScannedCard({
     required this.cardNumber,
@@ -6,11 +7,17 @@ class ScannedCard {
     this.cardImageBase64,
   });
 
+  /// Recognized primary account number (PAN).
   final String cardNumber;
+
+  /// Recognized cardholder name, when [CardScanOptions.scanCardHolder] is enabled.
   final String? cardHolderName;
+
+  /// Recognized expiration date, when [CardScanOptions.scanExpirationDate] is enabled.
   final String? expirationDate;
 
-  /// Base64-encoded JPEG of the aligned card image when [saveCard] is enabled.
+  /// Base64-encoded JPEG of the aligned card image when
+  /// [CardScanOptions.saveCardImage] is enabled.
   final String? cardImageBase64;
 
   factory ScannedCard.fromMap(Map<Object?, Object?> map) {

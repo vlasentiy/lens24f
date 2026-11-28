@@ -1,0 +1,33 @@
+import 'scanned_card.dart';
+
+/// Result of presenting the card scanner.
+sealed class CardScanResult {
+  const CardScanResult();
+}
+
+/// A card was scanned successfully.
+final class CardScanSuccess extends CardScanResult {
+  const CardScanSuccess(this.card);
+
+  final ScannedCard card;
+}
+
+/// The user dismissed the scanner without scanning.
+final class CardScanCancelled extends CardScanResult {
+  const CardScanCancelled();
+}
+
+/// The user chose manual card entry instead of scanning.
+final class CardScanManualInput extends CardScanResult {
+  const CardScanManualInput();
+}
+
+/// Scanning failed before a card could be recognized.
+///
+/// Returned when native SDKs report `scan_failed` (for example camera
+/// permission denied, SDK error, or missing card data).
+final class CardScanFailure extends CardScanResult {
+  const CardScanFailure(this.message);
+
+  final String message;
+}

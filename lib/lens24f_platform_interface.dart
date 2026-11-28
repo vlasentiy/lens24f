@@ -1,8 +1,8 @@
-import 'package:flutter/painting.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
+import 'card_scan_options.dart';
+import 'card_scan_result.dart';
 import 'lens24f_method_channel.dart';
-import 'scanned_card.dart';
 
 abstract class Lens24fPlatform extends PlatformInterface {
   /// Constructs a Lens24fPlatform.
@@ -29,17 +29,7 @@ abstract class Lens24fPlatform extends PlatformInterface {
     throw UnimplementedError('platformVersion() has not been implemented.');
   }
 
-  Future<ScannedCard> scanCard({
-    bool scanExpirationDate = true,
-    bool scanCardHolder = true,
-    bool vibrationEnabled = true,
-    bool saveCard = false,
-    String? hint,
-    String? toolbarTitle,
-    String? manualInputButtonText,
-    String? bottomHint,
-    Color? frameColor,
-  }) {
-    throw UnimplementedError('scanCard() has not been implemented.');
+  Future<CardScanResult> scan(CardScanOptions options) {
+    throw UnimplementedError('scan() has not been implemented.');
   }
 }

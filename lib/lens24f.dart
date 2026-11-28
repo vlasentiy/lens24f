@@ -1,40 +1,31 @@
-import 'package:flutter/painting.dart';
-
-import 'lens24f_platform_interface.dart';
+import 'card_scan_options.dart';
+import 'card_scan_result.dart';
 import 'scanned_card.dart';
+import 'lens24f_platform_interface.dart';
 
+export 'card_scan_options.dart';
+export 'card_scan_result.dart';
 export 'scanned_card.dart';
 
+/// Flutter bindings for the Lens24 card scanner SDK.
 class Lens24f {
-  Future<String?> getPlatformVersion() {
-    return Lens24fPlatform.instance.getPlatformVersion();
+  const Lens24f();
+
+  /// Presents the card scanner and returns the result of the scan.
+  ///
+  /// Pass [options] to customize recognition behavior, UI strings, and styling.
+  /// Use a `switch` on the returned [CardScanResult] to handle success,
+  /// cancellation, manual input, and scan failures.
+  ///
+  /// Throws a [PlatformException] only for plugin setup errors
+  /// (for example `no_activity` or `already_scanning`).
+  Future<CardScanResult> scan({
+    CardScanOptions options = const CardScanOptions(),
+  }) {
+    return Lens24fPlatform.instance.scan(options);
   }
 
-  /// Opens the card scanner.
-  ///
-  /// [frameColor] tints the scanning frame (and related chrome on Android).
-  /// When null, each platform uses its SDK default (typically `#8DC641`).
-  Future<ScannedCard> scanCard({
-    bool scanExpirationDate = true,
-    bool scanCardHolder = true,
-    bool vibrationEnabled = true,
-    bool saveCard = false,
-    String? hint,
-    String? toolbarTitle,
-    String? manualInputButtonText,
-    String? bottomHint,
-    Color? frameColor,
-  }) {
-    return Lens24fPlatform.instance.scanCard(
-      scanExpirationDate: scanExpirationDate,
-      scanCardHolder: scanCardHolder,
-      vibrationEnabled: vibrationEnabled,
-      saveCard: saveCard,
-      hint: hint,
-      toolbarTitle: toolbarTitle,
-      manualInputButtonText: manualInputButtonText,
-      bottomHint: bottomHint,
-      frameColor: frameColor,
-    );
+  Future<String?> getPlatformVersion() {
+    return Lens24fPlatform.instance.getPlatformVersion();
   }
 }
