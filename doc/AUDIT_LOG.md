@@ -214,6 +214,16 @@
 | P16-008 | 16 | P2 | lens24f | Example app | `example/lib` English-only strings — acceptable for demo, not production SDK. | Optional `flutter gen-l10n` for example only. | open |
 | P16-009 | 16 | P2 | lens24f, lens24a | Eval watermark | English `"Lens24 · Evaluation"` (`lens24_evaluation_watermark` / Swift `installEvaluationWatermarkIfNeeded`). | Localize trial chrome or document English-only eval UI. | open |
 | P16-010 | 16 | P2 | lens24f | Positive control | `CardScanLocalization` wired via channel (`hint`, `toolbarTitle`, `manualInputButtonText`, `bottomHint`); Android flash TalkBack text + menu strings; example `Semantics` on Lottie demo. | INTEGRATION doc pass (**P16-004**). | open |
+| P19-001 | 19 | P1 | lens24f, product | QA artifact | No versioned manual QA script in repo before Phase 19 — **P12-009**, **P15-001**. | Phase 19 section + release paste block. | open |
+| P19-002 | 19 | P1 | lens24f | GA gate | RC/GA must exercise **customer path**: `example` + Maven `lens24` + lens24f-ios pod — not lens24a/demo alone. | Required block A in Phase 19 script. | open |
+| P19-003 | 19 | P2 | lens24a, lens24i | Maintainer apps | `lens24a/demo` (`IntroActivity`) and lens24i **Lens24Example** scheme — pre-publish native smoke only. | Blocks B/C in Phase 19 script. | open |
+| P19-004 | 19 | P2 | lens24f | License negatives | Wrong bundle / expired tokens via `tool/issue_license.dart` or maintainer-held fixtures. | Document in prerequisites. | open |
+| P19-005 | 19 | P2 | lens24f | Camera deny | Denied permission → `scan_failed` (**P03-002**); no dedicated error code — verify UX manually. | Flow in Phase 19 catalog. | open |
+| P19-006 | 19 | P2 | lens24f | Lifecycle | Rotate / background mid-scan — regression **P03-001** (stuck `pendingResult` / `already_scanning`). | Lifecycle steps in script. | open |
+| P19-007 | 19 | P2 | lens24f | Release Android | R8 release APK install + scan — **P18-007**. | `flutter build apk --release` smoke row. | open |
+| P19-008 | 19 | P2 | lens24f | A11y smoke | TalkBack + VoiceOver subset on **release** build — Phase 16 checklist. | One device per OS minimum. | open |
+| P19-009 | 19 | P2 | lens24f | Perf spot-check | Optional: first deploy timing, 60s scan session — Phase 15 budget table (non-blocking). | Mark optional in matrix. | open |
+| P19-010 | 19 | P2 | lens24f | Positive control | Paste-ready checklist covers **iOS + Android + Flutter** entry points and AUDIT_PLAN device/flow matrix. | Copy from Phase 19 section. | open |
 | P02-008 | 2 | P2 | lens24f | example vs package | `decodeCardImageBase64` only in example. | Optional package helper in 0.0.2 or keep example-only. | open |
 
 ---
@@ -294,7 +304,7 @@ Matches [AUDIT_PLAN.md](AUDIT_PLAN.md) execution roadmap: `0 → 1 → 2 → 3 �
 | 13 | Static analysis & style | S | Done — see Phase 13 section |
 | 15 | Performance budgets | M | Done — see Phase 15 section |
 | 16 | Accessibility & localization | S | Done — see Phase 16 section |
-| 19 | Manual QA script | S | |
+| 19 | Manual QA script | S | Done — see Phase 19 section |
 | 20 | Consolidation & roadmap | M | Requires populated log |
 | O1 | Plugin develop & support (optional) | S | After 0–1 |
 
@@ -1883,4 +1893,188 @@ await Lens24f().scan(
 
 Audit-only: no INTEGRATION, `strings.xml`, or Swift a11y changes.
 
-**Next:** Phase 19 — Pre-release manual QA script.
+**Next:** Phase 19 — see Phase 19 section below.
+
+---
+
+## Phase 19 — Pre-release manual QA script
+
+**Tier:** B  
+**Status:** Complete (audit 2026-10-08)  
+**Exit criteria:** Full matrix covers **iOS + Android + Flutter** plugin entry points — **met** (device matrix, flow catalog, and Given/When/Then blocks for all three apps below).
+
+### Verdict
+
+Automated CI does not replace **physical-device** card scan validation (**P12-009**). This phase records a **manual script** maintainers run before tagging **lens24f**, publishing Maven **lens24**, or releasing **lens24f-ios** XCFrameworks. **Customer GA** requires block **A** (Flutter `example` on release builds). Blocks **B** / **C** are **maintainer-only** native SDK checks. iOS requires a **physical device** (**P06-004**); Android should include a low-end and a recent API device per matrix.
+
+### Prerequisites
+
+| Item | Notes |
+|------|--------|
+| Devices | See device matrix; no iOS Simulator for current XCFrameworks |
+| Physical payment cards | Test PAN in controlled environment; do not log full PAN in tickets |
+| Licenses | Valid `L24.1…` for example `applicationId` / iOS bundle; eval = omit `LENS24_LICENSE` |
+| Negative tokens | Mint with `tool/issue_license.dart` — wrong bundle, expired (**P19-004**) |
+| Flutter example | `cd example && flutter pub get`; iOS: `cd ios && pod install` |
+| Android demo | `lens24a` — run `demo` module from Android Studio or `./gradlew :demo:installDebug` |
+| iOS example app | Open `lens24i/Lens24.xcodeproj`, scheme **Lens24Example**, device destination |
+| Release smoke | `flutter build apk --release` (Android **P19-007**); iOS Archive + device install |
+
+### Entry points
+
+| ID | App | Path / launch | Audience |
+|----|-----|---------------|----------|
+| **A** | **lens24f example** | `flutter run` / release IPA/APK from `example/` | **Customer integrator path — required** |
+| **B** | **lens24a demo** | `demo.IntroActivity` launcher | Maintainer pre-Maven |
+| **C** | **Lens24Example** | Xcode scheme on lens24i | Maintainer pre-XCFramework |
+
+### Device matrix (minimum)
+
+| Profile | OS | Run blocks |
+|---------|-----|------------|
+| iPhone SE (or smallest supported) | iOS 15+ physical | A, C |
+| Notched iPhone | iOS 15+ physical | A |
+| Low-end Android (≤3 GB RAM class) | API 21–28 if available | A, B |
+| Recent Android | API 33+ | A, B (required for GA) |
+
+### Flow catalog
+
+| # | Flow | Expected (high level) | Refs |
+|---|------|----------------------|------|
+| F1 | Evaluation (no license) | Init OK or eval path; watermark on scan; trial limits | INTEGRATION §3 |
+| F2 | Valid license | `init` OK; scan success; no watermark | Phase 11 |
+| F3 | `invalid_license` on `init` | `PlatformException` `invalid_license` | Integration test |
+| F4 | `license_required` on `scan` | `CardScanFailure.code == license_required` | P02-003 |
+| F5 | Wrong bundle / applicationId | `invalid_license` or scan license failure | **P19-004** |
+| F6 | Expired token | Rejected at init or scan | `tool/issue_license.dart` |
+| F7 | Camera permission deny | Scan fails; `scan_failed` message (**P03-002**) | F7 |
+| F8 | Rotate device mid-scan | UI recovers or cancel; no permanent lock (**P03-001**) | F8 |
+| F9 | Background app mid-scan | Return or cancel cleanly; no `already_scanning` trap | **P03-001** |
+| F10 | Cancel / back | `CardScanCancelled` or platform cancel | Phase 3 |
+| F11 | Manual input (if enabled) | `CardScanManualInput` | Phase 11 |
+| F12 | Low-light / torch | Torch toggles after edge attempts (**P15-006**) | Optional |
+| F13 | TalkBack / VoiceOver | Chrome focusable — Phase 16 checklist | **P19-008** |
+| F14 | Release R8 Android APK | Install release; licensed scan succeeds | **P19-007** |
+
+```mermaid
+flowchart TB
+  subgraph devices [Device matrix]
+    iPhoneSE[iPhone SE class]
+    iPhoneNotch[Notched iPhone]
+    AndroidLow[Low-end Android]
+    AndroidRecent[Recent Android API]
+  end
+  subgraph flows [Flows]
+    Eval[Eval no license]
+    Licensed[Valid L24.1 license]
+    BadLic[Expired wrong bundle]
+    CamDeny[Camera deny]
+    Lifecycle[Rotate background mid-scan]
+  end
+  subgraph apps [Entry points]
+    FlutterEx[example lens24f]
+    AndroidDemo[lens24a demo]
+    iOSEx[Lens24Example]
+  end
+  devices --> flows
+  flows --> apps
+```
+
+### A. Flutter example (required for RC / GA)
+
+**Given** a matrix device with camera, **When** running the example:
+
+| Flow | When | Then |
+|------|------|------|
+| F1 Eval | `flutter run` without `LENS24_LICENSE` | App opens; scan shows evaluation watermark; result or trial limit behaves per INTEGRATION |
+| F2 Licensed | `flutter run --dart-define=LENS24_LICENSE=L24.1…` (key matches bundle/`applicationId`) | `init` succeeds; scan returns `CardScanSuccess` with plausible fields |
+| F3 Invalid init | Pass malformed license string | UI shows init error; `invalid_license` |
+| F4 License at scan | Force trial exhausted or omit valid license at scan | `CardScanFailure` with `license_required` |
+| F5 Wrong app id | License for different bundle than Runner | `invalid_license` or scan license failure |
+| F7 Camera deny | Deny camera on first prompt | Scan fails with user-visible error (note: generic `scan_failed`) |
+| F8–F9 Lifecycle | During active scan: rotate; home and return | No stuck scan; second scan works without app restart |
+| F10 Cancel | Tap back / cancel | `CardScanCancelled` (or documented manual message) |
+| F13 A11y | Enable TalkBack or VoiceOver | Back, torch, manual button focusable (Phase 16) |
+| F14 Release | Install `flutter build apk --release` artifact | Cold start + one successful licensed scan |
+
+### B. Android lens24a demo (maintainer, pre-Maven)
+
+**Given** `demo` installed on Android matrix device, **When** launching from **IntroActivity**:
+
+| Flow | When | Then |
+|------|------|------|
+| F1–F2 | Start scan from intro | Deploy screen if needed; preview; recognition or manual path works |
+| F7 | Deny camera | Graceful failure |
+| F8–F9 | Rotate / background during scan | No crash; can retry |
+| F12 | Low light | Torch menu toggles; flash `contentDescription` spoken (TalkBack) |
+
+### C. iOS Lens24Example (maintainer, pre-XCFramework)
+
+**Given** **Lens24Example** on **physical** iPhone, **When** exercising native scan UI:
+
+| Flow | When | Then |
+|------|------|------|
+| F1–F2 | Eval vs licensed per example app settings | Watermark vs clean scan per mode |
+| F7 | Deny camera | Failure path without hang |
+| F8–F9 | Rotate / Control Center / app switch | No stuck presenter (**P03-001**) |
+| F13 | VoiceOver | Back and torch labels announced (English — **P16-002**) |
+
+### Optional perf spot-check (**P19-009**, non-blocking)
+
+- **First open:** note time from tap Scan until live preview after deploy (`InitLibrary` / iOS deploy).
+- **Sustained scan:** 60s preview + inference; device warm but no kill; optional `dumpsys meminfo` / Instruments snapshot (Phase 15).
+
+### Paste into GitHub Release (manual QA summary)
+
+```text
+## Manual QA (lens24f RC)
+
+Devices: iPhone (physical) ___, Android ___ (API ___).
+
+- [ ] Flutter example — evaluation scan (no license)
+- [ ] Flutter example — licensed scan (`LENS24_LICENSE` matches app id)
+- [ ] Flutter example — invalid / wrong-bundle license rejected
+- [ ] Flutter example — release APK/IPA smoke scan
+- [ ] Camera deny + cancel/back paths OK
+- [ ] Rotate / background mid-scan — no stuck scanner
+- [ ] (Maintainer) lens24a demo + Lens24Example spot-check if native SDK changed
+- [ ] TalkBack or VoiceOver smoke on one device (optional)
+
+Known open: P04-001 iOS gate in public Swift; P03-001 presenter edge cases.
+```
+
+### Ranked themes
+
+| Rank | ID | Theme | Sev | Related |
+|------|-----|-------|-----|---------|
+| 1 | P19-002 | Customer path required for GA | P1 | Phase 11 |
+| 2 | P19-001 | QA script was missing | P1 | P12-009 |
+| 3 | P19-007 | Release R8 smoke | P2 | P18-007 |
+| 4 | P19-006 | Lifecycle / stuck scan | P2 | P03-001 |
+| 5 | P19-005 | Camera deny UX | P2 | P03-002 |
+| 6 | P19-004 | License negative fixtures | P2 | Phase 4 |
+| 7 | P19-003 | Maintainer native apps | P2 | — |
+| 8 | P19-008 | A11y smoke | P2 | Phase 16 |
+| 9 | P19-009 | Optional perf | P2 | Phase 15 |
+| 10 | P19-010 | Full matrix delivered (positive) | P2 | — |
+
+### Positive controls
+
+| Control | Evidence |
+|---------|----------|
+| Golden path documented | Phase 11 |
+| Integration test for `invalid_license` | `plugin_integration_test.dart` |
+| Example teaches license + result codes | `example_lens24.dart` |
+| Native maintainer launchers exist | `demo.IntroActivity`, Lens24Example scheme |
+
+### Phase 19 summary
+
+| Severity | Open |
+|----------|------|
+| P0 | — |
+| P1 | P19-001, P19-002 |
+| P2 | P19-003 … P19-010 |
+
+Audit-only: no `doc/MANUAL_QA.md`, Maestro flows, or code fixes.
+
+**Next:** Phase 20 — Consolidation and remediation roadmap.
