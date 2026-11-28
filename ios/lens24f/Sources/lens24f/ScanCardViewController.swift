@@ -77,6 +77,16 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
     tearDownAppSwitcherPrivacyObservers()
   }
 
+  override var preferredStatusBarStyle: UIStatusBarStyle {
+    .lightContent
+  }
+
+  override func viewWillAppear(_ animated: Bool) {
+    super.viewWillAppear(animated)
+    applyScannerNavigationBarAppearance()
+    setNeedsStatusBarAppearanceUpdate()
+  }
+
   override func viewDidAppear(_ animated: Bool) {
     super.viewDidAppear(animated)
     view.layoutIfNeeded()
@@ -238,6 +248,24 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
   private func hideAppSwitcherCover() {
     appSwitcherCoverView?.removeFromSuperview()
     appSwitcherCoverView = nil
+  }
+
+  private func applyScannerNavigationBarAppearance() {
+    let appearance = UINavigationBarAppearance()
+    appearance.configureWithOpaqueBackground()
+    appearance.backgroundColor = .black
+    appearance.shadowColor = .clear
+    appearance.titleTextAttributes = [
+      .foregroundColor: UIColor.white,
+      .font: UIFont.preferredFont(forTextStyle: .headline),
+    ]
+
+    navigationItem.standardAppearance = appearance
+    navigationItem.scrollEdgeAppearance = appearance
+    navigationItem.compactAppearance = appearance
+
+    navigationController?.navigationBar.tintColor = .white
+    navigationController?.navigationBar.barStyle = .black
   }
 
   private func configureNavigation() {

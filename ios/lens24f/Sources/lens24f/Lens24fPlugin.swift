@@ -98,7 +98,7 @@ public class Lens24fPlugin: NSObject, FlutterPlugin {
     let scanner = ScanCardViewController(options: options) { [weak self] outcome in
       self?.complete(outcome)
     }
-    let navigation = UINavigationController(rootViewController: scanner)
+    let navigation = ScanNavigationController(rootViewController: scanner)
     navigation.modalPresentationStyle = .fullScreen
     presenter.present(navigation, animated: true)
   }
@@ -181,5 +181,11 @@ public class Lens24fPlugin: NSObject, FlutterPlugin {
     let g = CGFloat((argb >> 8) & 0xFF) / 255
     let b = CGFloat(argb & 0xFF) / 255
     return UIColor(red: r, green: g, blue: b, alpha: a)
+  }
+}
+
+private final class ScanNavigationController: UINavigationController {
+  override var childForStatusBarStyle: UIViewController? {
+    topViewController
   }
 }
