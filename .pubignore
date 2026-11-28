@@ -23,5 +23,4 @@ coverage/
 .flutter-plugins-dependencies
 
 # Internal audit docs (maintainer-only).
-doc/AUDIT_PLAN.md
-doc/AUDIT_LOG.md
+doc/AUDIT_*.md

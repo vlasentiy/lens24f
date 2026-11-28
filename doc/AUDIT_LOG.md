@@ -120,7 +120,7 @@
 | P10-001 | 10 | P1 | lens24a | `RecognitionCore.deploy` | `sDeployed` gate: first scan’s mode only loads models via `nativeSetDataPath`; later scans with date/name bits can hit undeployed recognizers (e.g. empty date cascade). | Track deployed mode bits; deploy delta per scan. | open |
 | P10-002 | 10 | P1 | lens24a | `RecognitionCore.deploy`, `CRecognitionCore::Deploy` | `nativeDeploy` is void; Java sets `sDeployed=true` even when native `Deploy()` fails early. | Surface deploy failure to UI (mirror iOS `ModelLoadFailed`). | open |
 | P10-003 | 10 | P1 | lens24a | `NeuroDataHelper`, `UnzipFile` | Model cache writes in-place; skip if `length()>0` — truncated files after kill. | Temp file + atomic rename; size/hash check. | open |
-| P10-004 | 10 | P1 | lens24a | `CardRecognizer-jni.cpp`, `ProcessFrameThread` | No `GetArrayLength` vs YV12 size; hard-coded 1280×720 vs `ImageProxy` crop; `ReleaseByteArrayElements(...,0)` copies back each frame. | Validate dims/buffer; pass actual size; `JNI_ABORT`. | open |
+| P10-004 | 10 | P1 | lens24a | `CardRecognizer-jni.cpp`, `ProcessFrameThread` | No `GetArrayLength` vs YV12 size; hard-coded 1280×720 vs `ImageProxy` crop; `ReleaseByteArrayElements(...,0)` copies back each frame. | Validate dims/buffer; pass actual size; `JNI_ABORT`. | mitigated |
 | P10-005 | 10 | P1 | lens24a | `InitLibraryFragment`, `ScanCardFragment` | `onStop` cancels deploy with no restart; request not in fragment args; permission deny → hard error; `ScanCardFragment` listener not cleared on detach. | Args + restart deploy; settings/rationale UX; detach cleanup. | open |
 | P10-006 | 10 | P1 | lens24a | JNI + Java singletons | `g_core`, static frame buffers; `RecognitionCore` / `RecognitionCoreNdk` singleton; static callbacks race `sInstance` without lock. | Document one-scanner-per-process; or scoped lifecycle. | open |
 | P10-007 | 10 | P1 | lens24a | `CrossPlatform/`, OpenCV headers | Working tree removes author copyright lines (58 files); `my-public-key.asc` untracked, not gitignored. | Do not commit without Phase 15 review; gitignore key file. | open |
@@ -225,6 +225,26 @@
 | P19-009 | 19 | P2 | lens24f | Perf spot-check | Optional: first deploy timing, 60s scan session — Phase 15 budget table (non-blocking). | Mark optional in matrix. | open |
 | P19-010 | 19 | P2 | lens24f | Positive control | Paste-ready checklist covers **iOS + Android + Flutter** entry points and AUDIT_PLAN device/flow matrix. | Copy from Phase 19 section. | open |
 | P02-008 | 2 | P2 | lens24f | example vs package | `decodeCardImageBase64` only in example. | Optional package helper in 0.0.2 or keep example-only. | open |
+| P24-001 | 24 | P2 | lens24f, product | MobSF / release binaries | Minimum Phase 24 pass: no release APK/IPA built; MobSF not run. | Full Phase 24: `flutter build apk/ipa --release` on customer path + MobSF summary. | open |
+| P24-002 | 24 | P1 | lens24a, product | Git commit metadata | **168/182** lens24a commits use author `vlas.artanov@privatbank.ua`; lens24f/lens24i use personal email. Commercial IP provenance unclear. | Confirm IP ownership in writing before GA; counsel review (**P21-003**). Optional `.mailmap` for display only — do not rewrite history without decision. | open |
+| P24-003 | 24 | P2 | lens24f | `example/android/.../AndroidManifest.xml` | Host example does not set `android:allowBackup="false"` (platform default backup enabled). | INTEGRATION §7: integrator backup scope for trial state and cached card images. | open |
+| P24-004 | 24 | P2 | lens24f, lens24i, lens24a | gitleaks (git history) | 2026-10-29: `gitleaks detect --log-opts="--all"` — **0 leaks** (80 + 40 + 182 commits scanned). | Add history scan to maintainer CI (**P14-012**, **P12-001**). | open |
+| P24-005 | 24 | P2 | lens24a | `private.properties` (local) | `gitleaks --no-git` hits gitignored maintainer publish file on disk only; **never committed** (history clean). | Keep gitignored; publish via env vars in CI; no values in repo. | mitigated |
+| P24-006 | 24 | P2 | lens24f, lens24i | `ios/build/`, `.build/` | `gitleaks --no-git` false positives (`gitlab-pat` rule) in Xcode DerivedData/xcbuilddata attachments — not product secrets. | Exclude `**/build/**`, `**/.build/**` from nogit scans; verify paths gitignored. | open |
+| P24-007 | 24 | P2 | lens24a | `my-public-key.asc` | Untracked PGP file at repo root (**P14-006** gitignored); not in git history. | Remove from working tree or store outside repo; never commit. | mitigated |
+| P24-008 | 24 | P2 | lens24f, lens24a, lens24i | Semgrep (scoped SAST) | 2026-10-29: `p/secrets` + language packs on plugin/SDK paths — **0 findings** (lens24f android/lib/tool + ios Sources; lens24a sdk java + jniImpl; lens24i CardRecognizer + CrossPlatform subsets). | Wire same paths into CI Semgrep job on PR. | open |
+| P24-009 | 24 | P2 | lens24f, lens24a, lens24i | Dependencies | Qualitative: pub deps minimal (`plugin_platform_interface` only); native stack still OpenCV 3.0 / protobuf 2.x / Caffe in binaries (**P14-003**). | SBOM + CVE tracking epic unchanged; MobSF adds binary deps when run. | open |
+| P24-010 | 24 | P2 | lens24a | `ScanCardCallback.java` | Semgrep/grep: no **new** PAN logging vs Phase 5; release `Log.i` + `card.toString()` still present (**P10-015**, **P05-003**). | Fix in Agent backlog G6; not a Phase 24 regression. | open |
+| P26-001 | 26 | P1 | lens24a | `CardRecognizer-jni.cpp`, `RecognitionCoreNdk` | `shutdown()` locks class; `processFrameYV12` locks instance; JNI uses `g_core->` without local `shared_ptr` — destroy can race camera thread → UAF. | Copy `shared_ptr` in every JNI entry; quiesce `ProcessFrameThread` before `nativeDestroy` (**P10-006**, **P08-003**). | mitigated |
+| P26-002 | 26 | P1 | lens24a | `CardRecognizer-jni.cpp` | No `GetArrayLength`; signed `jint` multiply for `src_wh`; `I420Rotate` writes static 720×1280 scratch without dest bounds — write-side + overflow beyond **P10-004** read gap. | Validate YV12 size + rotation dest; `JNI_ABORT`; extract `FrameIngest` seam (**P08-009**). | mitigated |
+| P26-003 | 26 | P1 | lens24i | `RecognitionCore::Shutdown` | Worker holds last `shared_from_this()`; destructor on worker calls `_workerThread.join()` on self → `std::terminate` if host releases mid-recognition. | Detach when `get_id() == this_thread::get_id()`; confirm with R3/R4. | mitigated |
+| P26-004 | 26 | P2 | lens24a | `FrameStorage::SetRawY` | Fixed `memcpy` 921600 + 460800 bytes; ignores caller `bufferSizeY`/`bufferSizeUV`. | `ConfigureFrameGeometry` + bounded copy (**P08-009**). | open |
+| P26-005 | 26 | P2 | lens24a | `RecognitionCore::Recognize` | If `_recognitionResult` or `_frameStorage` `lock()` fails, `_isBusy` never cleared → `Shutdown()` waits forever. | Early `ClearBusy()` / guard paths (**P08-003**). | open |
+| P26-006 | 26 | P2 | lens24i | `RecognitionCore::ProcessFrame` | `cv::Mat(frameHeight, bytesPerRow, …)` treats stride as width; UV size from Y stride — padding in Canny/Hough (**P09-006**). | ROI excludes padding or crop to `CVPixelBufferGetWidth`. | open |
+| P26-007 | 26 | P2 | lens24a | `UnzipFile`, deploy assets | Unbounded gzip decompress; whole-file `names.txt`; text proto parse without size cap — tampered cache risk (**P10-003**). | Max bytes + atomic cache (**P09-002**). | open |
+| P26-008 | 26 | P2 | lens24a, lens24i | Build / CI | No ASan/HWASan/UBSan lane; Android default `c++_static` blocks HWASan; iOS pbxproj has no sanitizer schemes; mixed `-fexceptions` across libs. | Maintainer CMake + demo HWASan; Xcode ASan scheme; Homebrew LLVM for libFuzzer. | mitigated |
+| P26-009 | 26 | P2 | lens24f, lens24i | License parsers | No libFuzzer/Jazzer on `WOLicense.mm` / `Lens24LicenseVerifier`; Dart/Kotlin/ObjC corpus not cross-replayed (**P04-005** vectors exist). | F3 harness + tri-verifier replay in CI. | open |
+| P26-010 | 26 | P2 | lens24i | CrossPlatform hardening | Positive control: input guards, worker try/catch, frame/edge snapshots, guarded Caffe `memcpy`, `ValidateROI` — reference for Android **P08-002** / **P08-003** port. | Port checklist to lens24a CrossPlatform. | open |
 
 ---
 
@@ -2474,3 +2494,232 @@ flowchart TD
 | Next | Optional: extract §1–§15 to `doc/MAINTAINER.md`; add GitHub issue templates |
 
 Audit-only: no new repo files in Step 10.
+
+---
+
+## Phase 24 — OWASP MASVS and automated scanners (minimum, no builds)
+
+**Tier:** A  
+**Status:** Complete (2026-10-29)  
+**Scope:** Wave 2 minimum pass per [AUDIT_PLAN_2.md](AUDIT_PLAN_2.md) Phase 24 — **no** release APK/IPA, **no** MobSF. Tools: **gitleaks 8.30.1**, **semgrep 1.182.0** (Homebrew). Reports stored locally under `/tmp/lens24-p24/` (not committed).
+
+### Verdict
+
+| Item | Result |
+|------|--------|
+| **Exit: no P0 secret in git history** | **Met** — gitleaks history clean on lens24f, lens24i, lens24a |
+| **Exit: no new P0 PAN/logging vs Phase 5** | **Met** — no new Semgrep hits; known **P10-015** / **P05-003** only (**P24-010**) |
+| **MobSF / MASTG dynamic tests** | **Not run** — **P24-001** |
+
+### Scanner summary (counts only)
+
+| Scan | lens24f | lens24i | lens24a |
+|------|---------|---------|---------|
+| gitleaks `--log-opts="--all"` | 0 | 0 | 0 |
+| gitleaks `--no-git` (working tree) | 5 (build FP + doc FP) | 5 (build FP) | 2 (gitignored `private.properties`) |
+| Semgrep scoped surfaces | 0 | 0 | 0 |
+
+**Notes:** nogit lens24f included false positive on `doc/AUDIT_PLAN_2.md` line 187 (prose “API key” in Phase 24 task list). nogit build-artifact hits documented as **P24-006**.
+
+### MASVS mapping (engineering view — not certification)
+
+MASVS v2 categories mapped to **customer-relevant** controls for lens24f + bundled SDK behavior. Full MASTG device tests deferred without release binaries.
+
+| MASVS area | Representative control | Evidence | Gap / link |
+|------------|------------------------|----------|------------|
+| **STORAGE** | Sensitive data not in logs; secure UI | `FLAG_SECURE` on SDK scan activity (**P05-006**); iOS app-switcher cover (**P05-005**); trial in SharedPreferences / Keychain (**P21-011**) | Example `allowBackup` default — **P24-003**; card JPEG cache **P05-002** |
+| **STORAGE** | Local files | lens24a `CardImageCache` / intent JPEG (**P05-002**) | Integrator cleanup documented |
+| **CRYPTO** | Strong crypto for licenses | Ed25519 verify in Kotlin/Swift + closed iOS binary (**P04-001** mitigated); public key in `tool/keys/` only | Issuer seed off-repo (**P04-007**); L24.2 backlog **P04-011** |
+| **CRYPTO** | No private keys in VCS | gitleaks history **P24-004**; `private.properties` gitignored **P24-005** | Maintain CI gitleaks |
+| **NETWORK** | Offline SDK | No outbound telemetry in plugin/lib grep; integrator apps may add network separately | Document “SDK does not phone home” in INTEGRATION (positive) |
+| **PLATFORM** | Component exposure | SDK `ScanCardActivity` `exported="false"` in lens24a manifest; example `MainActivity` exported (normal launcher) | MobSF would validate merged manifest — **P24-001** |
+| **PLATFORM** | Inter-process / backup | Android backup defaults on example host | **P24-003** |
+| **RESILIENCE** | Tamper / unpaid use | iOS closed binary gate; Android MIT bypass accepted (**P04-003**) | Red-team epic Phase 25 |
+| **PRIVACY** | Transparency | `PrivacyInfo.xcprivacy` on bridge (**P06-005**); lens24f-ios notices (**P14-001**) | Store privacy labels for integrators — Phase 29 |
+| **CODE** | Third-party risk | Vendored OpenCV/Caffe/protobuf (**P14-003**, **P09-012**) | SBOM **P14-004**; Semgrep does not scan bulk vendors |
+| **CODE** | Secret patterns in source | Semgrep **P24-008** clean on scoped surfaces | Expand rules in CI |
+
+### Positive controls
+
+- Full **git history** secret scan clean (**P24-004**).
+- **Semgrep** zero findings on plugin + public SDK Java/Kotlin/Swift/Dart surfaces (**P24-008**).
+- Maven publish credentials in lens24a history use **env vars / empty placeholders** only (manual pickaxe + gitleaks history).
+- **pub** runtime dependency surface: `plugin_platform_interface` only (**P24-009**).
+
+### Recommended CI jobs (backlog)
+
+1. `gitleaks detect --log-opts="--all"` on push (all three repos or monorepo checkout).
+2. Semgrep on fixed path list (same as minimum pass scopes).
+3. Optional: `gitleaks detect --no-git` with `--exclude-paths` for `build/`, `.build/`, `doc/AUDIT_*.md` maintainer docs if scanned from repo root.
+4. MobSF on lens24f example release artifacts when **P24-001** closed.
+
+### Phase 24 summary
+
+| Item | Outcome |
+|------|---------|
+| New findings | **P24-001** … **P24-010** in master table |
+| Blockers | **None** (P0) from this pass |
+| Pre-GA attention | **P24-002** (IP / commit metadata) with **P21-003** |
+| Next | Full Phase 24 with release build + MobSF, or Phase 25 red-team |
+
+Audit-doc only; scanner JSON under `/tmp/lens24-p24/`; no product code changes.
+
+---
+
+## Phase 26 — Native memory safety and fuzzing (plan, no builds)
+
+**Tier:** A  
+**Status:** Complete (2026-10-29); remediation **P26-001**–**003**, **P10-004**, **P26-008** (host lane) shipped in lens24a/lens24i (2026-10-29)  
+**Scope:** Wave 2 Phase 26 per [AUDIT_PLAN_2.md](AUDIT_PLAN_2.md). Initial pass: source review only. Follow-up Agent: **FrameIngest**, host harness, JNI/Java/iOS fixes.
+
+### Verdict
+
+| Item | Result |
+|------|--------|
+| **Exit: at least one fuzz target spec** | **Met** — **F1** `fuzz_frame_ingest` (below) |
+| **Exit: at least one ASan repro recipe** | **Met** — **R1** host ASan/UBSan; **R2** Android HWASan equivalent |
+| **Exit: ranked crash themes vs P08-002, P10-004** | **Met** — table below; **P08-002** reinforced by Android `CCaffeNeuralNetwork::Predict` unchecked `memcpy` (`CaffeNeuralNetwork.cpp` 63–72) |
+| **New P0** | **None** |
+| **W2-M3 fuzz backlog** | **P26-004** … **P26-010** open; **P26-001**–**003** mitigated; host **F1** + CI smoke (**P26-008** partial) |
+
+### Remediation evidence (2026-10-29)
+
+| ID | Evidence |
+|----|----------|
+| **P26-001** | lens24a `g_core_mutex` + `GetCoreSnapshot()` in `CardRecognizer-jni.cpp`; `RecognitionCoreNdk.NATIVE_LOCK` shared by `shutdown()` and `processFrameYV12()` |
+| **P26-002** / **P10-004** | `jniImpl/FrameIngest.{h,cpp}` — `Yv12BufferSizeBytes`, `RotateYv12ToPortrait`; JNI `GetArrayLength`, validation before libyuv, `JNI_ABORT` |
+| **P26-003** | lens24i `RecognitionCore::Shutdown()` — `detach()` when worker thread equals caller |
+| **P26-008** (partial) | `lens24a/sdk/src/test/native/` (CMake, `frame_ingest_smoke`, `fuzz_frame_ingest`); `.github/workflows/native-safety.yml` (macOS ASan smoke). **Open:** Android HWASan demo (**R2**), iOS Xcode ASan scheme (**R4**) |
+| **Verify** | `cd lens24a/sdk/src/test/native && cmake -B build -DLENS24_SANITIZE=address,undefined && cmake --build build && ./build/frame_ingest_smoke` |
+
+### Wave 1 cross-links (status unchanged)
+
+| ID | Phase 26 evidence |
+|----|-------------------|
+| **P10-004** | **Mitigated** (2026-10-29): **FrameIngest** + `GetArrayLength` + `JNI_ABORT`; `ProcessFrameThread` still hard-codes 1280×720 (**P08-009**) |
+| **P10-006** | **P26-001** mitigated — mutex + snapshot; full lifecycle doc still **open** |
+| **P08-003** | **P26-001** teardown race; **P26-005** stuck `_isBusy`; TSan repro **R3(a)**; iOS mitigations in **P26-010** |
+| **P08-002** | Android worker `[this]` without try/catch; unguarded Caffe `Predict` `memcpy`; port **P26-010** guards |
+
+### Ranked crash themes
+
+| Rank | Theme | Primary IDs |
+|------|--------|-------------|
+| 1 | Frame ingest OOB read/write (libyuv + scratch) | **P10-004**, **P26-002** — **mitigated** (FrameIngest) |
+| 2 | `g_core` UAF on teardown | **P26-001**, **P10-006** — **P26-001 mitigated** |
+| 3 | iOS worker self-join → `std::terminate` | **P26-003** — **mitigated** (detach); device **R4** optional |
+| 4 | Android worker / OpenCV / Caffe → terminate | **P08-002** (+ `Predict` `memcpy`) |
+| 5 | `_edges` / torch / static date counter races | **P08-003** |
+| 6 | Fixed-geometry `SetRawY` | **P26-004**, **P08-009** |
+| 7 | Model/asset parse (gzip, names, proto) | **P26-007**, **P10-003**, **P09-002** |
+| 8 | License token parsing surface | **P26-009** |
+
+### Source evidence (pre-remediation archive)
+
+Historical citations before **FrameIngest** / **NATIVE_LOCK** (kept for audit trail).
+
+**JNI frame path (before fix)** — no length check; direct `g_core->`; copy-back release:
+
+```285:336:/Users/dn240293avo/Projects/home/android/lens24a/sdk/src/main/cpp/CardRecognizer-jni.cpp
+    // Remediated: see FrameIngest + GetCoreSnapshot in current tree.
+```
+
+**Java lock mismatch (before fix)**:
+
+```48:52:/Users/dn240293avo/Projects/home/android/lens24a/sdk/src/main/java/lens24/ndk/RecognitionCoreNdk.java
+    // Remediated: NATIVE_LOCK on shutdown() and processFrameYV12().
+```
+
+**iOS input guards + worker lifetime** (reference for Android port — **P26-010**):
+
+```338:395:/Users/dn240293avo/Projects/home/ios/lens24i/Lens24/CrossPlatform/Recognizer/RecognitionCore.cpp
+    if (bufferY == nullptr || bufferUV == nullptr) return;
+    if (bytesPerRow <= 0 || bufferSizeY < (size_t)bytesPerRow || bufferSizeUV == 0) return;
+    ...
+                        shared_ptr<CRecognitionCore> strongSelf = shared_from_this();
+                        ...
+                        _workerThread = std::thread([strongSelf, frameSnapshot, edgesSnapshot] {
+                            try { strongSelf->ProcessFrameThreaded(...); }
+                            catch (...) { strongSelf->ClearBusy(); }
+                        });
+```
+
+**Fixed-size storage copy** — **P26-004**:
+
+```75:82:/Users/dn240293avo/Projects/home/android/lens24a/sdk/src/main/cpp/crossplatform/CrossPlatform/Recognizer/FrameStorage.cpp
+void CFrameStorage::SetRawY(...) {
+    ...
+    memcpy(_bufferY, rawY, _bufferSizeY);
+    memcpy(_bufferUV, rawUV, _bufferSizeUV);
+```
+
+### Host harness design (Task 1)
+
+```mermaid
+flowchart LR
+  subgraph host [lens24a sdk src test native CMake]
+    ingest["FrameIngest seam"]
+    cp["CrossPlatform CROSSPLATFORM_ROOT"]
+    deps["OpenCV 3.4.3 host caffe protobuf libyuv Eigen"]
+  end
+  fuzzers["libFuzzer F1-F4"] --> ingest
+  fuzzers --> cp
+  tests["GoogleTest TSan"] --> cp
+  cp --> deps
+  models["Tier1 gunzipped assets data model"] --> cp
+```
+
+| Item | Spec |
+|------|------|
+| **Location** | `lens24a/sdk/src/test/native/CMakeLists.txt` (not wired into AAR Gradle CMake path) |
+| **Tree switch** | `-DCROSSPLATFORM_ROOT` → lens24a or lens24i; adapter for `ProcessFrame` / `bytesPerRow` |
+| **Tier 0** | `FrameIngest`, `FrameStorage`, `EdgesDetector`, `Utils::ValidateROI`, `warp` |
+| **Tier 1** | Full `IRecognitionCore` + deployed models from `sdk/src/main/assets/data/model` |
+| **Agent seam** | `crossplatform/jniImpl/FrameIngest.{h,cpp}` — **implemented**; JNI calls `RotateYv12ToPortrait` |
+
+### Fuzz target specs (Task 3)
+
+| ID | Target | Input / invariant |
+|----|--------|-------------------|
+| **F1** | `fuzz_frame_ingest` | `u16 w \| u16 h \| u8 rot \| payload`; reject unless `w,h>0`, overflow-safe `w*h*3/2 ≤ len`, dest fits 720×1280; seeds: valid 1280×720, empty, `len=w*h*3/2-1`; `-max_len=1400000 -rss_limit_mb=2048`. Current JNI logic should ASan-fail immediately (**P26-002**). |
+| **F2** | `fuzz_edges_storage` | 720×1280 Y + fuzzed content → `DetectEdges` → `SetRawFrame`; uncaught `cv::Exception` = fail (**P08-002**). |
+| **F3** | `fuzz_license_token` | `WOLicense.mm` + `-DWOLICENSE_TESTING`; Mode A raw tokens; Mode B sign fuzz payload; Jazzer on Kotlin `verify(testKey)`; replay corpus through Dart `tool/license/license_token.dart` (**P26-009**). |
+| **F4** | `fuzz_caffe_predict` | Tier 1: fuzz datum count vs blob batch + Mat sizes (**P08-002**). |
+
+### Sanitizer repro recipes (Task 2)
+
+| ID | Platform | Steps | Expected |
+|----|----------|-------|----------|
+| **R1** | macOS host | `cmake -DLENS24_SANITIZE=address,undefined` + Homebrew LLVM; run **F1** with `w=1280 h=720 len=1000` | ASan READ in libyuv `I420Rotate` / transpose |
+| **R2a** | Android HWASan | Demo: `-DANDROID_STL=c++_shared`, `-fsanitize=hwaddress`; instrumented `processFrameYV12(1280,720,new byte[1000])` | HWASan read report |
+| **R2b** | Android HWASan | Thread A valid frames; thread B `Lens24.release()` | UAF in `ProcessFrame` (**P26-001**) |
+| **R3a** | host TSan | Emulate `g_core` reset vs `ProcessFrame` | Data race / UAF (**P26-001**, **P08-003**) |
+| **R3b** | host TSan | iOS tree: four-edge frame then release core on worker | `"Resource deadlock avoided"` (**P26-003**) |
+| **R4** | iOS device | Lens24Example + Address + UBSan; dismiss scanner mid-recognition | Confirm **P26-003** |
+
+### Static analysis scope (Task 4)
+
+**Changed-files-only:** `CardRecognizer-jni.cpp`, `jniImpl/*.cpp`, both `RecognitionCore.cpp`, `FrameStorage.cpp`, `CaffeNeuralNetwork.cpp`, `Lens24.mm` frame path, `WOLicense.mm`.
+
+- **clang-tidy:** `-checks=-*,bugprone-*,clang-analyzer-*,concurrency-*,cert-err58-cpp` on host `compile_commands.json`
+- **cppcheck:** `--enable=warning,portability --inconclusive` on `git diff --name-only`
+
+### Recommended CI jobs (backlog)
+
+1. **Done (partial):** lens24a `native-safety.yml` — ASan `frame_ingest_smoke` on macOS push/path filter.
+2. Nightly **F1** corpus on maintainer runner (extend workflow when LLVM fuzzer available).
+3. Optional **F3** + `license_vectors.json` tri-verifier replay (**P12-008**).
+4. Demo-app HWASan job (**R2**) on Firebase Test Lab arm64 API 34+.
+
+### Phase 26 summary
+
+| Item | Outcome |
+|------|---------|
+| New findings | **P26-001** … **P26-010** in master table |
+| Remediation | **P26-001**, **P26-002**, **P26-003**, **P10-004**, **P26-008** (host) → **mitigated** |
+| Blockers | **None** (P0) |
+| Pre-GA attention | **P26-004**–**007**, **P26-009**; optional **R4** confirm **P26-003** on device |
+| Agent backlog | **F2**–**F4**, Android HWASan **R2**, iOS ASan scheme; port **P26-010** to lens24a (**P08-002** / **P08-003**) |
+| Next | Phase 27 benchmark harness (**P08-007**); Phase 25 red-team (parallel) |
+
+Audit log updated after lens24a/lens24i native safety fixes; host harness under `lens24a/sdk/src/test/native/`.

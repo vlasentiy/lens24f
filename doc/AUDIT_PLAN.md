@@ -847,6 +847,8 @@ Do not commit unless I ask.
 
 ## Related links
 
+- [Wave 2 audit plan (phases 22–35)](AUDIT_PLAN_2.md)
+- [Wave 2 implementation roadmap](AUDIT_ROADMAP.md)
 - [Integrating lens24f](INTEGRATION.md)
 - [iOS binary distribution](../ios/BINARY_DISTRIBUTION.md)
 - [Package README](../README.md)

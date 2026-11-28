@@ -370,3 +370,5 @@ After local RC1 sign-off, typical order **you** run manually:
 Update finding **Status** in `AUDIT_LOG.md` only when you intentionally close an item (or keep a separate issue board). Phase 20 deliberately left the master table unchanged during consolidation.
 
 *Generated from completed audit phases 0–20. Last aligned with Phase 20 consolidation in AUDIT_LOG.*
+
+**Wave 2:** For additional audit phases (22–35) and horizon-based implementation backlog, see [AUDIT_PLAN_2.md](AUDIT_PLAN_2.md) and [AUDIT_ROADMAP.md](AUDIT_ROADMAP.md).
