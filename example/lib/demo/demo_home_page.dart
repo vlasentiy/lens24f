@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lens24f/lens24f.dart';
 import 'package:lens24f_example/integration/example_lens24.dart';
-import 'package:lens24f_example/widgets/integration_checklist_section.dart';
-import 'package:lens24f_example/widgets/integration_snippet_card.dart';
 import 'package:lens24f_example/widgets/license_section.dart';
+import 'package:lens24f_example/widgets/plugin_guide_section.dart';
 import 'package:lens24f_example/widgets/scan_result_panel.dart';
 import 'package:lens24f_example/widgets/section_header.dart';
 
@@ -21,7 +20,7 @@ class _DemoHomePageState extends State<DemoHomePage> {
   String? _initError;
 
   bool _licenseSectionExpanded = false;
-  bool _checklistExpanded = false;
+  bool _guideSectionExpanded = false;
 
   String? _resultHeadline;
   String? _resultDetail;
@@ -119,8 +118,6 @@ class _DemoHomePageState extends State<DemoHomePage> {
                       color: colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  const IntegrationSnippetCard(),
                   const SizedBox(height: 20),
                   Card(
                     child: Padding(
@@ -170,7 +167,7 @@ class _DemoHomePageState extends State<DemoHomePage> {
                     ),
                   ),
                   const SizedBox(height: 28),
-                  const SectionHeader(label: 'Setup'),
+                  const SectionHeader(label: 'Documentation'),
                   const SizedBox(height: 8),
                   Card(
                     clipBehavior: Clip.antiAlias,
@@ -186,10 +183,10 @@ class _DemoHomePageState extends State<DemoHomePage> {
                           initError: _initError,
                         ),
                         const Divider(height: 1),
-                        IntegrationChecklistSection(
-                          expanded: _checklistExpanded,
+                        PluginGuideSection(
+                          expanded: _guideSectionExpanded,
                           onExpandedChanged: (value) {
-                            setState(() => _checklistExpanded = value);
+                            setState(() => _guideSectionExpanded = value);
                           },
                         ),
                       ],

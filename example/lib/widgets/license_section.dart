@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:lens24f_example/widgets/bullet_line.dart';
+import 'package:lens24f_example/widgets/demo_code_block.dart';
+import 'package:lens24f_example/widgets/demo_subheading.dart';
 import 'package:lens24f_example/widgets/expandable_tile.dart';
 
 class LicenseSection extends StatelessWidget {
@@ -17,9 +20,18 @@ class LicenseSection extends StatelessWidget {
   final bool bootstrapping;
   final String? initError;
 
+  static const _licensedRunSnippet =
+      'flutter run --dart-define=LENS24_LICENSE=L24.1.your.payload.and.signature';
+
+  static const _evaluationInitSnippet = 'await Lens24f.init();';
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final bodyMuted = theme.textTheme.bodyMedium?.copyWith(
+      color: colorScheme.onSurfaceVariant,
+    );
 
     if (initError != null) {
       return ExpandableTile(
@@ -32,9 +44,25 @@ class LicenseSection extends StatelessWidget {
           Text(
             initError!,
             style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.error,
+              color: colorScheme.error,
             ),
           ),
+          const DemoSubheading('What to check'),
+          const BulletLine(
+            text:
+                'Key format starts with L24.1 and must be issued for this app’s '
+                'iOS bundle ID and Android applicationId.',
+          ),
+          const BulletLine(
+            text: 'Do not commit keys; pass them via --dart-define or CI secrets.',
+          ),
+          const BulletLine(
+            text:
+                'To try the scanner without a key, omit LENS24_LICENSE and use '
+                'evaluation mode (trial and watermark).',
+          ),
+          const DemoSubheading('Evaluation init'),
+          const DemoCodeBlock(code: _evaluationInitSnippet),
         ],
       );
     }
@@ -42,13 +70,8 @@ class LicenseSection extends StatelessWidget {
     final modeLabel = bootstrapping
         ? 'Checking…'
         : usingLicenseKey
-        ? 'Licensed (LENS24_LICENSE)'
-        : 'Evaluation (no license key)';
-
-    final modeDetail = usingLicenseKey
-        ? 'Production key from --dart-define=LENS24_LICENSE=….'
-        : 'Trial with watermark. Purchase a key for production — see the '
-              'plugin README.';
+        ? 'Licensed'
+        : 'Evaluation';
 
     return ExpandableTile(
       leadingIcon: Icons.verified_user_outlined,
@@ -58,10 +81,44 @@ class LicenseSection extends StatelessWidget {
       onExpandedChanged: onExpandedChanged,
       children: [
         Text(
-          modeDetail,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
+          usingLicenseKey
+              ? 'This build was started with a production license key '
+                  '(LENS24_LICENSE).'
+              : 'No license key was provided. The SDK runs in evaluation mode '
+                  'with a time-limited trial and on-screen watermark.',
+          style: bodyMuted,
+        ),
+        const DemoSubheading('Production'),
+        Text(
+          'Purchase a commercial license for App Store and Play release. Keys '
+          'are verified offline and are bound to your bundle ID / applicationId.',
+          style: bodyMuted,
+        ),
+        const SizedBox(height: 8),
+        const DemoCodeBlock(
+          code:
+              "await Lens24f.init(\n"
+              "  license: String.fromEnvironment('LENS24_LICENSE'),\n"
+              ");",
+        ),
+        const DemoCodeBlock(code: _licensedRunSnippet),
+        const DemoSubheading('Evaluation'),
+        Text(
+          'Omit the license argument for technical assessment only—not for '
+          'production deployment.',
+          style: bodyMuted,
+        ),
+        const DemoCodeBlock(code: _evaluationInitSnippet),
+        const DemoSubheading('Licensing contact'),
+        Text(
+          'Quotes and evaluation keys: vlas.artanov@gmail.com',
+          style: bodyMuted,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Full terms and setup: doc/INTEGRATION.md and LICENSE in the plugin '
+          'repository.',
+          style: bodyMuted,
         ),
       ],
     );
