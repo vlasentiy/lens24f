@@ -35,3 +35,9 @@ migrate_working_dir/
 # Local Cursor helpers (not part of the published plugin)
 /echo.md
 /rules/
+
+# License issuer private key. The public key is committed under tool/keys/.
+/tool/keys/ed25519_private.hex
+
+# Seller-only runbook (not published with the plugin).
+/tool/LICENSE_WORKFLOW.md
