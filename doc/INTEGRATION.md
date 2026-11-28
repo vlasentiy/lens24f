@@ -137,8 +137,9 @@ Before shipping a **release** build to testers or stores:
       do not start a second scan until the first `scan` future completes
       (`already_scanning` otherwise).
 - [ ] **Android R8/ProGuard:** you should not need extra keep rules for
-      `Lens24LicenseGate` — the plugin and SDK consumer rules retain the scan
-      path; verify with `flutter build apk --release` in your app.
+      `Lens24LicenseGate` in the plugin — consumer rules retain the scan path;
+      verify with `flutter build apk --release` in your app. **iOS** enforcement
+      lives in the closed `Lens24` recognizer binary (not in pub-shipped Swift).
 - [ ] Do **not** redistribute `lens24f-ios` XCFrameworks or lens24f sources as
       a standalone SDK outside your licensed app ([LICENSE](../LICENSE) §2).
 
@@ -382,11 +383,11 @@ your certified PSP) and avoid persisting PAN in your backend.
 ## 8. Security and expectations
 
 - The license is verified **offline**; there is no license server.
-- **Honest-use compliance** — license checks and evaluation watermarks run in
-  plugin code that ships with your app. A determined integrator can patch or
-  remove them on **both** iOS and Android. Closed iOS binaries raise the effort
-  bar but do not replace contractual terms; full enforcement inside the recognizer
-  is planned separately.
+- **Honest-use compliance** — on **iOS**, license verification, trial limits, and
+  the evaluation watermark are enforced inside the closed `Lens24` recognizer
+  binary (the Flutter bridge only forwards `init` / `scan`). On **Android**, checks
+  remain in visible plugin Kotlin and the MIT `vlasentiy/Lens24` SDK; a determined
+  integrator can still patch either platform. Contractual terms remain essential.
 - **Android** — the plugin Kotlin sources are visible, and the underlying
   `vlasentiy/Lens24` SDK is MIT-licensed. Treat commercial use as an accepted
   product risk documented in your license agreement (see audit item P04-003).

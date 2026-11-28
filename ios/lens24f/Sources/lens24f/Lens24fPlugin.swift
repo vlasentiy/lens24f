@@ -1,10 +1,9 @@
 import Flutter
+import Lens24
 import UIKit
 
 public class Lens24fPlugin: NSObject, FlutterPlugin {
   private var pendingResult: FlutterResult?
-  private var storedLicense: String?
-  private let licenseGate = Lens24LicenseGate()
 
   public static func register(with registrar: FlutterPluginRegistrar) {
     let channel = FlutterMethodChannel(name: "lens24f", binaryMessenger: registrar.messenger())
@@ -24,37 +23,33 @@ public class Lens24fPlugin: NSObject, FlutterPlugin {
   }
 
   private func initLicense(call: FlutterMethodCall, result: @escaping FlutterResult) {
-    let bundleId = Bundle.main.bundleIdentifier ?? ""
     let args = call.arguments as? [String: Any] ?? [:]
     if args["license"] == nil || args["license"] is NSNull {
-      storedLicense = nil
-    } else if let license = args["license"] as? String {
-      let trimmed = license.trimmingCharacters(in: .whitespacesAndNewlines)
-      if trimmed.isEmpty {
-        storedLicense = nil
-      } else if let error = licenseGate.validateInitLicense(trimmed, bundleIdentifier: bundleId) {
-        result(
-          FlutterError(
-            code: "invalid_license",
-            message: error,
-            details: nil
-          )
-        )
-        return
-      } else {
-        storedLicense = trimmed
+      do {
+        try Lens24.setLicenseKey(nil)
+        result(nil)
+      } catch {
+        result(licenseFlutterError(from: error, fallbackCode: "invalid_license"))
       }
-    } else {
-      result(
-        FlutterError(
-          code: "invalid_license",
-          message: "License must be a string.",
-          details: nil
-        )
-      )
       return
     }
-    result(nil)
+    if let license = args["license"] as? String {
+      let trimmed = license.trimmingCharacters(in: .whitespacesAndNewlines)
+      do {
+        try Lens24.setLicenseKey(trimmed.isEmpty ? nil : trimmed)
+        result(nil)
+      } catch {
+        result(licenseFlutterError(from: error, fallbackCode: "invalid_license"))
+      }
+      return
+    }
+    result(
+      FlutterError(
+        code: "invalid_license",
+        message: "License must be a string.",
+        details: nil
+      )
+    )
   }
 
   private func scanCard(call: FlutterMethodCall, result: @escaping FlutterResult) {
@@ -80,31 +75,15 @@ public class Lens24fPlugin: NSObject, FlutterPlugin {
       return
     }
 
-    let bundleId = Bundle.main.bundleIdentifier ?? ""
-    let access = licenseGate.resolveScanAccess(
-      storedLicense: storedLicense,
-      bundleIdentifier: bundleId
-    )
-    let showWatermark: Bool
-    switch access {
-    case .denied(let message):
-      result(
-        FlutterError(
-          code: "license_required",
-          message: message,
-          details: nil
-        )
-      )
+    do {
+      try Lens24.verifyScanAccess()
+    } catch {
+      result(licenseFlutterError(from: error, fallbackCode: "license_required"))
       return
-    case .licensed:
-      showWatermark = false
-    case .trial:
-      showWatermark = true
     }
 
     let args = call.arguments as? [String: Any] ?? [:]
     var options = ScanCardViewController.Options()
-    options.showEvaluationWatermark = showWatermark
     if let value = args["scanExpirationDate"] as? Bool { options.scanExpirationDate = value }
     if let value = args["scanCardHolder"] as? Bool { options.scanCardHolder = value }
     if let value = args["vibrationEnabled"] as? Bool { options.vibrationEnabled = value }
@@ -124,6 +103,28 @@ public class Lens24fPlugin: NSObject, FlutterPlugin {
     presenter.present(navigation, animated: true)
   }
 
+  private func licenseFlutterError(from error: Error, fallbackCode: String) -> FlutterError {
+    let nsError = error as NSError
+    let code: String
+    if nsError.domain == Lens24ErrorDomain {
+      switch nsError.code {
+      case Lens24ErrorCode.licenseInvalid.rawValue:
+        code = "invalid_license"
+      case Lens24ErrorCode.licenseRequired.rawValue:
+        code = "license_required"
+      default:
+        code = fallbackCode
+      }
+    } else {
+      code = fallbackCode
+    }
+    return FlutterError(
+      code: code,
+      message: nsError.localizedDescription,
+      details: nil
+    )
+  }
+
   private func complete(_ outcome: ScanCardViewController.Outcome) {
     guard let result = pendingResult else { return }
     pendingResult = nil
@@ -136,7 +137,6 @@ public class Lens24fPlugin: NSObject, FlutterPlugin {
         "expirationDate": expirationDate as Any,
       ]
       if let cardImageBase64 {
-        // Plain base64 JPEG string — decode in Flutter with base64Decode + Image.memory.
         payload["cardImageBase64"] = cardImageBase64
       }
       result(payload)

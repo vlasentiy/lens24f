@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build a device-only Lens24fPlugin.xcframework (Flutter iOS bridge + license gate).
+# Build a device-only lens24f.xcframework (Flutter iOS bridge; license gate is in Lens24).
 #
 # Output (gitignored): ios/Frameworks/lens24f.xcframework (must match inner lens24f.framework for CocoaPods)
 # Also ensures ios/Frameworks/Lens24.xcframework (device-only recognizer).

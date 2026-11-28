@@ -24,8 +24,9 @@ Back up the seed encrypted offline. Anyone with the seed can mint valid licenses
 ## Rotation (manual until `L24.2`)
 
 1. Generate a new key pair (`--generate-keys` into a fresh path).
-2. Update `license_public_key.dart` and rebuild/release the plugin so native
-   verifiers embed the new public key.
+2. Update `license_public_key.dart`, `Lens24/CardRecognizer/License/WOLicensePublicKey.h`
+   in **lens24i**, and rebuild `Lens24.xcframework` + lens24f-ios before releasing
+   the plugin so native verifiers embed the new public key.
 3. Re-issue licenses to customers. Old tokens stop verifying after they upgrade
    to a build with the new key (no per-token revocation).
 

@@ -1,5 +1,12 @@
 ## Unreleased
 
+### 0.0.2 (unreleased)
+
+* **iOS:** Move license verification, trial enforcement, and evaluation watermark into
+  the closed `Lens24` recognizer (lens24i). Remove `Lens24License*.swift` from the
+  pub package; the bridge calls `Lens24.setLicenseKey` / `Lens24.verifyScanAccess`.
+* Requires a rebuilt `Lens24.xcframework` from lens24i (see Step 6 / `lens24f-ios`).
+
 ## Versioning
 
 This project follows [Semantic Versioning](https://semver.org/) with

@@ -2,6 +2,10 @@ import AVFoundation
 import Lens24
 import UIKit
 
+/// Lens24 `WOCardImage` value (`Lens24.mm`). Use the string key so the bridge does not
+/// require `_WOCardImage` at dyld time (Release Lens24 may not export that symbol).
+private let lens24AlignedCardImageKey = "AlignedCardImage" as NSString
+
 final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
   struct Options {
     var scanExpirationDate = true
@@ -14,7 +18,6 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
     var bottomHint: String?
     /// ARGB scanning-frame tint. Nil → SDK default `#8DC641`.
     var frameColor: UIColor?
-    var showEvaluationWatermark = false
   }
 
   enum Outcome {
@@ -47,7 +50,6 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
   private weak var scanFrameView: UIView?
   /// Retries hint install until Lens24's async `positionUIEdges` gives the frame a real size.
   private var hintInstallRetryWorkItem: DispatchWorkItem?
-  private var evaluationWatermarkLabel: UILabel?
   private var appSwitcherCoverView: UIView?
   private var appSwitcherObservers: [NSObjectProtocol] = []
 
@@ -68,7 +70,6 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
     view.backgroundColor = .black
     configureNavigation()
     configureLayout()
-    installEvaluationWatermarkIfNeeded()
     installAppSwitcherPrivacyObservers()
   }
 
@@ -139,6 +140,17 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
     applyTorchUI(isOn: isOn)
   }
 
+  func lens24(_ lens24: Lens24, didFailWithError error: NSError) {
+    let message = error.localizedDescription
+    if error.domain == Lens24ErrorDomain,
+       error.code == Lens24ErrorCode.licenseRequired.rawValue
+    {
+      finish(.failed(message))
+      return
+    }
+    finish(.failed(message))
+  }
+
   func lens24(_ lens24: Lens24, didRecognize result: Lens24Result) {
     let handleResult = { [weak self] in
       guard let self, !self.didFinish else { return }
@@ -164,7 +176,7 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
 
       var cardImageBase64: String?
       if self.options.saveCard {
-        let cardImage = result.image ?? (result.dictionary[WOCardImage] as? UIImage)
+        let cardImage = result.image ?? (result.dictionary[lens24AlignedCardImageKey] as? UIImage)
         cardImageBase64 = CardImageEncoder.base64JPEG(from: cardImage)
       }
 
@@ -226,25 +238,6 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
   private func hideAppSwitcherCover() {
     appSwitcherCoverView?.removeFromSuperview()
     appSwitcherCoverView = nil
-  }
-
-  private func installEvaluationWatermarkIfNeeded() {
-    guard options.showEvaluationWatermark, evaluationWatermarkLabel == nil else { return }
-
-    let label = UILabel()
-    label.text = "Lens24 · Evaluation"
-    label.textColor = .white
-    label.alpha = 0.35
-    label.font = .systemFont(ofSize: 28, weight: .semibold)
-    label.transform = CGAffineTransform(rotationAngle: -.pi / 7.5)
-    label.translatesAutoresizingMaskIntoConstraints = false
-    label.isAccessibilityElement = false
-    view.addSubview(label)
-    NSLayoutConstraint.activate([
-      label.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-      label.centerYAnchor.constraint(equalTo: view.centerYAnchor),
-    ])
-    evaluationWatermarkLabel = label
   }
 
   private func configureNavigation() {
