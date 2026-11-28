@@ -151,6 +151,24 @@ switch (result) {
 `Lens24f.init` is static; `scan` is invoked on a `Lens24f()` instance (stateless
 facade — either style is fine).
 
+### Errors and edge cases
+
+| Situation | Behavior |
+|-----------|----------|
+| **Scan without `init`** | Evaluation mode (trial clock + watermark). Same as `init()` with no license. |
+| **`init` fails** | Previous license state is unchanged (a later successful `init` replaces it). |
+| **`invalid_license` on `init`** | Thrown as [PlatformException](https://api.flutter.dev/flutter/services/PlatformException-class.html); scan is not blocked until you call `scan` (native gate applies at scan time). |
+| **`license_required` on `scan`** | Returned as `CardScanFailure` with `code == 'license_required'` (trial ended or no valid license). |
+| **`no_activity`** | Android: plugin not attached to an Activity. iOS: no view controller available to present the scanner (same error code). |
+| **`already_scanning`** | A scan is already in progress; wait for the first future to complete. |
+| **`cancelled` / `manual_input`** | Mapped to `CardScanCancelled` / `CardScanManualInput` (not thrown). |
+| **`scan_failed`** | `CardScanFailure` with `code == 'scan_failed'` (SDK/camera errors; message may differ by platform). |
+| **Per Flutter engine** | License state is stored in the native plugin instance for that engine. Call `init` in each engine (e.g. multiple Flutter views). |
+| **Add-to-app (Android)** | Host Activity must forward activity results to Flutter so `scanCard` can complete (standard Flutter embedding). |
+
+New native error codes must be handled in the Dart plugin before native releases
+send them; otherwise Dart rethrows an unrecognized [PlatformException].
+
 Minimal wiring lives in
 [example/lib/demo/demo_home_page.dart](../example/lib/demo/demo_home_page.dart).
 Optional helpers (scan options, result text) are in

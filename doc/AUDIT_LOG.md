@@ -26,7 +26,20 @@
 | P02-004 | 2 | P2 | lens24f | `lib/lens24f.dart` | `init` is static; `scan` uses `Lens24f()` instance. | Document pattern in INTEGRATION; unify only if breaking change accepted. | fixed |
 | P02-005 | 2 | P2 | lens24f | `lib/scanned_card.dart` | `ScannedCard.fromMap` uses unchecked casts. | Harden in Phase 3 / channel layer. | open |
 | P02-006 | 2 | P2 | lens24f | `doc/INTEGRATION.md` | No note that `init`/`scan` require the main isolate (method channel). | Document in INTEGRATION. | fixed |
-| P02-007 | 2 | P2 | lens24f | `test/` | Missing tests for `invalid_license`, setup rethrows, null scan map. | Add in Phase 12. | open |
+| P02-007 | 2 | P2 | lens24f | `test/` | Missing tests for `invalid_license`, setup rethrows, null scan map. | Add in Phase 12. | fixed |
+| P03-001 | 3 | P1 | lens24f | `ios/.../Lens24fPlugin.swift` | If scanner presentation fails or VC dismissed without `finish`, `pendingResult` never completes; later scans return `already_scanning`. | Fix in Swift bridge + republish lens24f-ios XCFramework (deferred). | open |
+| P03-002 | 3 | P1 | lens24f | Native scan path | Camera permission denial: iOS `scan_failed` with message; Android generic `scan_failed`. No dedicated code for Settings UX. | New error code + Dart mapping before native (deferred). | open |
+| P03-003 | 3 | P1 | lens24f | `test/lens24f_method_channel_test.dart` | No test pinned `scanCard` wire argument keys. | Add Dart tests (Phase 3 handoff). | fixed |
+| P03-004 | 3 | P1 | lens24f | `initLicense` / `invalid_license` | Native invalid-license path lacked Dart/iOS/integration coverage. | Add tests (Phase 3 handoff); signed valid token → Phase 4. | fixed |
+| P03-005 | 3 | P2 | lens24f | `doc/INTEGRATION.md` | Scan without prior `init` runs evaluation mode; failed `init` leaves previous license state. | Document in INTEGRATION §3. | fixed |
+| P03-006 | 3 | P2 | lens24f | Native UI options | Null `toolbarTitle`: empty (Android) vs "Scan card" (iOS); whitespace hints hidden on iOS, shown on Android. | Align or document in Phase 17. | open |
+| P03-007 | 3 | P2 | lens24f | Error messages | `manual_input` uses message "Card scan was cancelled." on both platforms. | Optional message tweak in native (breaking for string matchers). | open |
+| P03-008 | 3 | P2 | lens24f | `no_activity` | iOS uses same code when no presenter VC (not strictly missing Activity). | Document platform meaning in INTEGRATION. | fixed |
+| P03-009 | 3 | P2 | lens24f | License state | One plugin instance per Flutter engine; add-to-app must forward Activity results on Android. | Document in INTEGRATION. | fixed |
+| P03-010 | 3 | P2 | lens24f | `Lens24fPlugin.kt` | `onDetachedFromEngine` does not complete pending scan with error. | Complete pending result on detach (backlog). | open |
+| P03-011 | 3 | P2 | lens24f | Native tests | Activity-result / scan outcome mapping not unit-tested on Kotlin/Swift. | Robolectric or Phase 19 QA. | open |
+| P03-012 | 3 | P2 | lens24f | `RunnerTests.swift` | `@testable import lens24f` requires `LENS24F_IOS_SOURCE=1` (vendored binary path). | Document in test file header. | fixed |
+| P03-013 | 3 | P2 | lens24f | `lens24f_method_channel.dart` | Unrecognized native error codes rethrow to Dart; new codes need Dart mapping first. | Process for wire changes in INTEGRATION. | fixed |
 | P02-008 | 2 | P2 | lens24f | example vs package | `decodeCardImageBase64` only in example. | Optional package helper in 0.0.2 or keep example-only. | open |
 
 ---
@@ -90,7 +103,7 @@ Matches [AUDIT_PLAN.md](AUDIT_PLAN.md) execution roadmap: `0 → 1 → 2 → 3 �
 | 0 | Scope and dependency graph | S | Done |
 | 1 | Release and packaging | S | Done — see Phase 1 section |
 | 2 | Public Dart API | M | Done — see Phase 2 section |
-| 3 | Method channel contract | M | lens24f |
+| 3 | Method channel contract | M | Done — see Phase 3 section |
 | 11 | Example app & integrator UX | M | lens24f |
 | 4 | License cryptography | L | Include P00-007 |
 | 5 | Card data, PCI, privacy | M | lens24f + native results |
@@ -190,6 +203,50 @@ Packaging metadata meets **P0** exit; pre-publish **P1** doc/changelog items add
 |----------|------|
 | P0 | — |
 | P1 | — (P02-001–003 fixed) |
-| P2 | P02-004, P02-005, P02-007, P02-008 |
+| P2 | P02-004, P02-005, P02-008 |
 
 **Next:** Phase 3 (method channel contract matrix).
+
+---
+
+## Phase 3 — Method channel and platform bridge contract
+
+**Tier:** A  
+**Status:** Complete (audit + docs/tests handoff 2026-09-28; native bridge P03-001/002 deferred)  
+**Exit criteria:** Every protocol row has test or documented gap with severity — **met**.
+
+### Contract summary
+
+| Item | Dart | Android | iOS |
+|------|------|---------|-----|
+| Channel | `lens24f` | same | same |
+| Methods | `initLicense`, `scanCard` | same | same |
+| Scan args (9 keys) | `CardScanOptions.toMap()` | reads same keys | reads same keys |
+| Success map (4 keys) | `ScannedCard.fromMap` | `buildMap` | payload dict |
+| Error codes (7) | mapped in `MethodChannelLens24f` | `Lens24fPlugin` | `Lens24fPlugin` |
+
+### Protocol matrix (test coverage)
+
+| Row | Dart unit | Android unit | iOS RunnerTests | Integration | Gap |
+|-----|-----------|--------------|-----------------|-------------|-----|
+| `initLicense` valid token | args only | — | — | — | P1 Phase 4 (signed vectors) |
+| `initLicense` null / whitespace | yes | yes (null) | null only | yes + whitespace | — |
+| `initLicense` invalid string | rethrow | verifier only | yes | yes | — |
+| `initLicense` non-string | — | yes | yes | — | — |
+| `scanCard` wire keys | yes | — | — | — | — |
+| `scanCard` success all fields | yes | — | — | — | — |
+| `scanCard` null map → failure | yes | — | — | — | — |
+| `cancelled` / `manual_input` / `license_required` / `scan_failed` | yes | — | — | — | P03-011 native |
+| `already_scanning` / `no_activity` rethrow | yes | `no_activity` only | — | — | native gaps |
+| Unknown method | — | yes | yes | — | — |
+| Scan before `init` (eval) | — | — | — | — | documented P03-005 |
+
+### Phase 3 summary
+
+| Severity | Open |
+|----------|------|
+| P0 | — |
+| P1 | P03-001, P03-002 (deferred XCFramework / wire change) |
+| P2 | P02-005, P02-008, P03-006, P03-007, P03-010, P03-011 |
+
+**Next:** Phase 11 (example app & integrator UX).

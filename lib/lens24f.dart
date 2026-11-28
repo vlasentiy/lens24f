@@ -25,6 +25,9 @@ class Lens24f {
 
   /// Presents the card scanner and returns the result of the scan.
   ///
+  /// If [Lens24f.init] was never called, evaluation mode applies (trial and
+  /// watermark). Call [init] with a production license before shipping.
+  ///
   /// Pass [options] to customize recognition behavior, UI strings, and styling.
   /// Use a `switch` on the returned [CardScanResult] to handle success,
   /// cancellation, manual input, and scan failures.
