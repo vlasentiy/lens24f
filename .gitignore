@@ -41,3 +41,6 @@ migrate_working_dir/
 
 # Seller-only runbook (not published with the plugin).
 /tool/LICENSE_WORKFLOW.md
+
+# Personal iOS dev notes (not published with the plugin).
+/ios/IOS_DEV_WORKFLOW.local.md
