@@ -68,6 +68,15 @@
 | P05-006 | 5 | P2 | lens24a | `ScanCardActivity` | `FLAG_SECURE` only when `!BuildConfig.DEBUG` (debug SDK / local path). | Document; release Maven AAR has secure flag. | mitigated |
 | P05-007 | 5 | P2 | lens24f | `ScannedCard` / channel | PAN and optional JPEG live in Dart heap until GC; no zeroization API. | Document; default `saveCardImage: false`. | mitigated |
 | P05-008 | 5 | P2 | lens24f | example app | Demo shows full PAN and card image (educational). | Document as non-production pattern in INTEGRATION §7. | fixed |
+| P18-001 | 18 | P1 | lens24f | `doc/INTEGRATION.md` §2 | Production sample used bare `fromEnvironment`; missing define → silent evaluation in store builds. | `kReleaseMode` guard + pre-release checklist; `licenseStatus()` API backlog. | mitigated |
+| P18-002 | 18 | P2 | lens24f | Integrator hygiene | Hard-coded or committed license key in repo. | Docs + id binding limits blast radius; checklist item. | mitigated |
+| P18-003 | 18 | P2 | lens24f | License binding | One key shared across multiple bundle ids / applicationIds. | `invalid_license` at init (Ed25519 claims). | mitigated |
+| P18-004 | 18 | P2 | lens24f, lens24a, lens24i | Fork / bypass | Fork plugin Kotlin or MIT Android SDK; strip gate; iOS open bridge. | Honest-use + contract; P04-001, P04-003. | open |
+| P18-005 | 18 | P2 | lens24f | Dart isolate | `scan` / `init` from background isolate. | Main isolate documented §2; channel fails off main. | mitigated |
+| P18-006 | 18 | P2 | lens24f | Concurrency | Overlapping `scan` calls. | `already_scanning`; see P03-001 iOS hang edge case. | mitigated |
+| P18-007 | 18 | P2 | lens24f | Android R8 | ProGuard strips `Lens24LicenseGate`. | Integrator runs `flutter build apk --release`; no extra plugin keep rules expected. | open |
+| P18-008 | 18 | P2 | lens24f, product | lens24f-ios | Redistribute XCFrameworks outside licensed apps. | LICENSE §2; enforcement Phase 21. | open |
+| P18-009 | 18 | P2 | lens24f | Flavors / suffix | Release build uses key for wrong applicationId / bundle id. | Pre-release checklist; P04-013. | mitigated |
 | P02-008 | 2 | P2 | lens24f | example vs package | `decodeCardImageBase64` only in example. | Optional package helper in 0.0.2 or keep example-only. | open |
 
 ---
@@ -135,7 +144,7 @@ Matches [AUDIT_PLAN.md](AUDIT_PLAN.md) execution roadmap: `0 → 1 → 2 → 3 �
 | 11 | Example app & integrator UX | M | Done — see Phase 11 section |
 | 4 | License cryptography | L | Remediated in lens24f — exit not met (P04-001 P0) |
 | 5 | Card data, PCI, privacy | M | Done — see Phase 5 section |
-| 18 | Threat modeling (misuse) | M | lens24f |
+| 18 | Threat modeling (misuse) | M | Done — see Phase 18 section |
 | 6 | iOS shim & binary distribution | L | SPM, `:path` pod, repo visibility |
 | 7 | Android shim & Maven | M | JitPack, manifest merge |
 | 8 | Cross-platform parity | L | 55-file CrossPlatform drift |
@@ -408,7 +417,7 @@ flowchart TD
 | P1 | — (P04-002–P04-007 fixed or mitigated) |
 | P2 | **P04-012** (watermark; tied to P04-001); P00-007 (documented via P04-003) |
 
-**Next:** Phase 18 (integrator misuse). Track **P04-001** as a separate remediation epic (lens24i + lens24f-ios) before marketing GA.
+**Next:** Phase 6 (iOS shim). Track **P04-001** as a separate remediation epic (lens24i + lens24f-ios) before marketing GA.
 
 ---
 
@@ -480,4 +489,48 @@ flowchart LR
 
 **iOS verification:** App-switcher cover not compile-tested in this pass (vendored binary path default); source change is in public bridge Swift.
 
-**Next:** Phase 18 — threat modeling (integrator misuse).
+**Next:** Phase 6 (iOS shim and binary distribution).
+
+---
+
+## Phase 18 — Threat modeling: integrator misuse
+
+**Tier:** A  
+**Status:** Complete (audit + docs remediate 2026-09-29)  
+**Exit criteria:** Top misuse scenarios covered in INTEGRATION outline or P1 tasks — **met** (§2 guard + checklist).
+
+### Misuse catalog
+
+| Scenario | Likelihood | Product response | Control | IDs |
+|----------|------------|------------------|---------|-----|
+| Store build ships without `LENS24_LICENSE` | High | Silent evaluation + watermark | INTEGRATION §2 `kReleaseMode` guard; checklist | P18-001 |
+| Key committed to git / shared in chat | Medium | Key works only for bound ids | Checklist; id binding | P18-002, P18-003 |
+| One purchased key used for many apps | Medium | `invalid_license` for wrong id | Ed25519 verifier | P18-003 |
+| Fork plugin / MIT SDK, remove gate | Medium (Android), lower (iOS binary) | Not technically prevented | P04-001, P04-003; LICENSE | P18-004 |
+| `scan` from worker isolate | Low | Channel / engine errors | INTEGRATION §2 main isolate | P18-005 |
+| Concurrent `scan` | Low | `already_scanning` | Native plugin | P18-006, P03-001 |
+| R8 removes license checks | Low | Gate reachable from plugin registrant | INTEGRATION checklist; release APK not built in audit pass | P18-007 |
+| Resell lens24f-ios binaries | Low | Contractual | LICENSE §2; Phase 21 | P18-008 |
+| Flavor id mismatch at release | Medium | Wrong id → invalid or prior key | Checklist; P04-013 | P18-009 |
+
+### Hardening recommendations
+
+| Layer | Action | Status |
+|-------|--------|--------|
+| Docs | Production init guard + pre-release checklist (INTEGRATION §2) | Done |
+| Docs | Cross-link misuse to §7 card data and §8 license honest-use | Existing |
+| Code backlog | `Lens24f.licenseStatus()` (licensed / trial / expired) for CI assertions | Open |
+| Code backlog | P04-001 binary gate inside Lens24 XCFramework | Open |
+| Commercial | Phase 21 terms for redistribution and key sharing | Open |
+
+### Phase 18 summary
+
+| Severity | Open |
+|----------|------|
+| P0 | — |
+| P1 | — (P18-001 mitigated) |
+| P2 | P18-004 (P04 epic); P18-007 (R8 release build); P18-008 (contract) |
+
+**R8 verification:** `flutter build apk --release` was **not** run in this pass (skipped); P18-007 remains open until a maintainer or integrator confirms a minified build.
+
+**Next:** Phase 6 — iOS shim and binary distribution.

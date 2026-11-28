@@ -88,13 +88,27 @@ Call `init` and `scan` from the **main isolate** only (method-channel requiremen
 
 ### Production (licensed)
 
+An empty or missing license string is treated as **evaluation mode** — `init`
+does **not** throw in that case. Guard release builds so a forgotten
+`--dart-define` cannot ship to the store silently in trial mode.
+
 ```dart
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:lens24f/lens24f.dart';
+
+const _lens24License = String.fromEnvironment('LENS24_LICENSE');
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
-  await Lens24f.init(license: String.fromEnvironment('LENS24_LICENSE'));
+  if (kReleaseMode && _lens24License.isEmpty) {
+    throw StateError(
+      'LENS24_LICENSE is not set; this release build would run in evaluation mode.',
+    );
+  }
+  await Lens24f.init(
+    license: _lens24License.isEmpty ? null : _lens24License,
+  );
   runApp(const MyApp());
 }
 ```
@@ -106,6 +120,27 @@ flutter run --dart-define=LENS24_LICENSE=L24.1.your.payload.and.signature
 ```
 
 Or pass the string from your own secure configuration layer.
+
+### Pre-release checklist
+
+Before shipping a **release** build to testers or stores:
+
+- [ ] CI / release pipeline passes `--dart-define=LENS24_LICENSE=…` (or your
+      secure inject); the guard above should fail fast if it is missing.
+- [ ] The key is issued for the **release** iOS bundle id and Android
+      `applicationId` (not a debug suffix, flavor-only id, or another app).
+- [ ] Smoke-test a **release** build: scan succeeds **without** the evaluation
+      watermark.
+- [ ] The license string is **not** committed to git; use CI secrets or
+      `--dart-define` only on build agents.
+- [ ] Call `Lens24f.init` and `Lens24f().scan` from the **main isolate** only;
+      do not start a second scan until the first `scan` future completes
+      (`already_scanning` otherwise).
+- [ ] **Android R8/ProGuard:** you should not need extra keep rules for
+      `Lens24LicenseGate` — the plugin and SDK consumer rules retain the scan
+      path; verify with `flutter build apk --release` in your app.
+- [ ] Do **not** redistribute `lens24f-ios` XCFrameworks or lens24f sources as
+      a standalone SDK outside your licensed app ([LICENSE](../LICENSE) §2).
 
 ### Evaluation (trial)
 
