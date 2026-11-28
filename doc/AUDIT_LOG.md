@@ -1550,26 +1550,29 @@ Audit-only: no workflow files or new test code added.
 ## Phase 13 — Static analysis, style, and dead code
 
 **Tier:** C  
-**Status:** Complete (audit 2026-10-08)  
+**Status:** Complete (audit 2026-10-08; **re-verified 2026-10-08** — unchanged vs commit `c58877b`)  
 **Exit criteria:** No **P0** analyzer failures on plugin **Dart / Kotlin / Swift shims** — **met** (`dart analyze lib` clean; Kotlin **compiles**; no Swift analyzer run). **Android lint** on the plugin module **fails** one error (**P13-001**); treat as P1 CI gate, not compiler P0.
 
 ### Verdict
 
 **lens24f** `lib/` is analyzer-clean with default **flutter_lints**. Tests report **info**-level lints only. **Formatting** is not enforced in repo (11 files would change under `--set-exit-if-changed`). Plugin **lintDebug** fails on SDK-restricted `IntentUtils` usage in scan result handling. **lens24a** `sdk:lint` fails two **NewApi** issues on public UI resources (maintainer path). Vendored OpenCV/Caffe trees were **not** reviewed.
 
-### Evidence (2026-10-08)
+### Evidence (last verified 2026-10-08)
+
+Re-audit pass: command outputs match the initial Phase 13 log; **P13-001..010** master rows unchanged. `analysis_options.yaml` excludes remain **local unstaged** (**P13-005**).
 
 | Command | Result |
 |---------|--------|
 | `dart analyze lib` | No issues |
-| `dart analyze lib test` | 2 **info** (see **P13-003**) |
+| `dart analyze lib test` | 2 **info** — `unnecessary_import`, `use_full_hex_values_for_flutter_colors` in `lens24f_method_channel_test.dart` (**P13-003**) |
 | `dart analyze example/lib example/test` | No issues |
-| `dart format --output=none --set-exit-if-changed lib test tool` | Exit 1 — 4 files would change |
-| `dart format --output=none --set-exit-if-changed example/lib example/test` | Exit 1 — 7 files would change |
+| `dart format --output=none --set-exit-if-changed lib test tool` | Exit 1 — **4** files would change |
+| `dart format --output=none --set-exit-if-changed example/lib example/test` | Exit 1 — **7** files would change |
 | `cd example/android && ./gradlew :lens24f:compileDebugKotlin` | BUILD SUCCESSFUL |
-| `cd example/android && ./gradlew :lens24f:lintDebug` | BUILD FAILED — **1 error**, 5 warnings |
-| `cd lens24a && ./gradlew :sdk:lint` | BUILD FAILED — **2 errors**, 20 warnings |
-| iOS `xcodebuild` / SwiftLint | Not run (vendored default; shim sources under `ios/lens24f/Sources`) |
+| `cd example/android && ./gradlew :lens24f:lintDebug` | BUILD FAILED — **1 error**, **5 warnings** (`RestrictedApi` **P13-001**) |
+| `cd lens24a && ./gradlew :sdk:lint` | BUILD FAILED — **2 errors**, **20 warnings** (`NewApi` **P13-002**) |
+| iOS `xcodebuild` / SwiftLint | Not run (vendored default; shim sources under `ios/lens24f/Sources`) — **P13-007** |
+| `git status analysis_options.yaml example/analysis_options.yaml` | Modified, not committed |
 
 ### Violations — auto-fix vs manual
 
