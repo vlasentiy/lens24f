@@ -305,7 +305,7 @@ Matches [AUDIT_PLAN.md](AUDIT_PLAN.md) execution roadmap: `0 → 1 → 2 → 3 �
 | 15 | Performance budgets | M | Done — see Phase 15 section |
 | 16 | Accessibility & localization | S | Done — see Phase 16 section |
 | 19 | Manual QA script | S | Done — see Phase 19 section |
-| 20 | Consolidation & roadmap | M | Requires populated log |
+| 20 | Consolidation & roadmap | M | Done — see Phase 20 section |
 | O1 | Plugin develop & support (optional) | S | After 0–1 |
 
 ### Phase 0 summary
@@ -2077,4 +2077,151 @@ Known open: P04-001 iOS gate in public Swift; P03-001 presenter edge cases.
 
 Audit-only: no `doc/MANUAL_QA.md`, Maestro flows, or code fixes.
 
-**Next:** Phase 20 — Consolidation and remediation roadmap.
+**Next:** Phase 20 — see Phase 20 section below.
+
+---
+
+## Phase 20 — Consolidation and remediation roadmap
+
+**Tier:** A  
+**Status:** Complete (audit 2026-10-09)  
+**Exit criteria:** Explicit ship / no-ship with conditions — **met** (verdict below). Master table rows **unchanged**; dedupe mapping lives in this section only.
+
+### Release decision (go / no-ship)
+
+| Verdict | **NO-SHIP** for RC1 and GA as of consolidation date |
+|---------|--------------------------------------------------------|
+| **Primary blockers** | **P04-001** (open P0 — iOS license gate in public Swift); **P07-001** (customer Maven path does not compile plugin); **P06-001** (stale lens24f-ios bridge binaries) |
+| **RC1 flip conditions** | P0 = 0; Maven republish + pin (**P07-001**); lens24f-ios republish (**P06-001**, bundling **P09-001** minos, **P21-002** bundle ID); Phase 19 block **A** passes on physical devices |
+| **GA flip conditions** | RC1 met **and** every **customer-path** canonical P1 below fixed or entered in accepted-risk register with owner + review date |
+
+**Gate policy (recorded):** RC1 requires **P0 = 0**. GA requires **P0 = 0** and all customer-path P1 canonicals **fixed or formally accepted** (strict).
+
+### Master table inventory (unchanged rows)
+
+| Severity | open | mitigated | fixed / waived | Notes |
+|----------|------|-----------|----------------|-------|
+| **P0** | 1 | — | 4 fixed; **P16-001** waived | Open: **P04-001** |
+| **P1** | 57 | 5 | — | Facets deduped below (~35 canonical themes) |
+| **P2** | 100 | — | — | Backlog; tie to epics |
+
+**Phase 20 note:** **P19-001** (manual QA artifact missing) is **addressed** by the Phase 19 section and release paste block; master row left **open** for traceability.
+
+### Canonical dedupe map (facets → one theme)
+
+| Canonical | Facet IDs | Theme |
+|-----------|-----------|--------|
+| **P07-001** | P17-002, P10-009, P17-005; ship **P08-001**, **P08-006** with Maven | Android Maven `lens24` API vs plugin; CHANGELOG/docs coherence |
+| **P06-001** | P09-001, P17-001, P21-002, P09-008, P16-002 (bridge rides republish) | lens24f-ios XCFramework + bridge version; iOS 15.0 vs 15.6; bundle ID |
+| **P04-001** | P18-004 (iOS fork), P04-012 (watermark) | iOS enforcement inside closed binary |
+| **P21-001** | P14-001, P14-002, P08-011, P10-007 (copyright) | THIRD_PARTY_NOTICES + LICENSE hygiene on shipped artifacts |
+| **P08-007** | P00-006, P08-002, P08-003, P08-004, P08-005, P14-004 | Dual CrossPlatform trees; parity + SBOM maintenance |
+| **P12-001** | P00-009, P14-012, P10-008, P12-002, P12-003, P12-004, P13-001, P13-002 | Minimal CI + lint/test gates |
+| **P19-002** | P12-009, P15-001, P15-002, P15-003 | Customer-path device QA + optional perf evidence |
+| **P21-003** | P21-004, P21-005, P21-008, P21-009; ops **P04-007**, **P04-011** | Commercial LICENSE, issuance, Paddle/Payoneer, renewal |
+| **P03-001** | P03-010, P19-006 | Stuck scan / lifecycle |
+| **P03-002** | P19-005 | Camera deny UX |
+| **P16-002** | (see P06-001 if bundled) | iOS a11y chrome English |
+| **P16-003** | — | Android SDK default strings |
+
+### Re-score: customer-path canonical P1 (GA accountability)
+
+| Canonical | Customer path? | RC1 | GA |
+|-----------|----------------|-----|-----|
+| P04-001 | Yes | **Must fix** | Must fix |
+| P07-001 | Yes | **Must fix** | Must fix |
+| P06-001 | Yes | **Must fix** | Must fix |
+| P03-001, P03-002 | Yes | Fix or defer with risk | Fix before GA |
+| P08-001, P08-006 | Yes (recognition) | Ship with Maven | Must fix |
+| P21-001, P21-002, P21-003, P21-008 | Yes (legal/compliance) | Notices can trail RC1 | **Must fix** or legal sign-off |
+| P19-002 | Yes (process) | Execute script | Execute + record |
+| P12-001 | Yes (quality) | Optional for RC1 | **Must fix** (minimal CI) |
+| P17-001, P17-002 | Yes (docs) | Fixed when binaries ship | Must match shipped bits |
+| P04-003, P00-007 | Yes (threat) | — | **Accepted-risk candidates** |
+| P06-004 | Yes (platform) | — | **Accepted-risk candidate** (device-only iOS) |
+| P09-002, P09-003, P09-004, P10-001..006, P10-010, P08-007, P14-003 | Maintainer / long-term | Post-GA | Post-GA unless escalates |
+
+### Epics → gates
+
+| Epic | Canonical IDs (representative) | RC1 | GA | Size |
+|------|------------------------------|-----|-----|------|
+| **Security** | P04-001, P04-003, P18-004 | P04-001 | Gate + accepted risks | L |
+| **API / channel** | P03-001, P03-002, P02-005 | Partial | P1 fixes | M |
+| **iOS binary** | P06-001, P09-001, P21-002, P04-001 | Republish | Republish + notices | L |
+| **Android Maven** | P07-001, P08-001, P08-006, P10-009 | Republish | Republish + API check | L |
+| **Docs** | P17-001..005, P16-004, Phase 15/16 snippets | With pins | INTEGRATION pass | M |
+| **Tests / CI** | P12-001, P12-004, P13-001 | Optional | CI on PR | M |
+| **Tech debt** | P08-007, P09-004, P10-010, P15-003 | — | Post-GA | XL |
+| **Commercial / GTM** | P21-003..009, P21-001 | — | Legal + ops | L |
+
+### Dependency graph (RC1 → GA)
+
+```mermaid
+flowchart LR
+  P04[P04-001 iOS gate in binary]
+  iOSRepub[P06-001 lens24f-ios republish]
+  MavenRepub[P07-001 Maven lens24 republish]
+  CustomerPath[Customer path compiles]
+  QA[P19-002 Phase 19 block A]
+  RC1[RC1]
+  Notices[P21-001 notices]
+  Commercial[P21-003 to P21-009]
+  CI[P12-001 minimal CI]
+  GA[GA]
+  P04 --> iOSRepub
+  MavenRepub --> CustomerPath
+  iOSRepub --> CustomerPath
+  CustomerPath --> QA
+  QA --> RC1
+  Notices --> GA
+  Commercial --> GA
+  CI --> GA
+  RC1 --> GA
+```
+
+### PR slicing (~400 LOC per PR, suggested order)
+
+1. **lens24f** — P13-001 `RestrictedApi` + P13-003/004 format/analyze hygiene (unblocks lint in CI).
+2. **lens24f** — `.github/workflows/ci.yml` per Phase 12 outline (**P12-001**).
+3. **lens24a** — **P08-001** + **P08-006** BIN/checksum parity (customer-visible recognition).
+4. **lens24a** — Deploy failure surfacing **P10-002**, JNI frame guards **P10-004** (can split).
+5. **lens24a** — Maven release **3.x** + API visibility **P10-009** (**P07-001**); README/CHANGELOG **P17-004/005**.
+6. **lens24i** — Move license verify + watermark into `Lens24` binary (**P04-001**, **P04-012**); may be 2 PRs.
+7. **lens24i** — **P21-002** bundle ID + **P09-001** deployment target alignment; rebuild XCFrameworks.
+8. **lens24f-ios** — Tag republish with **THIRD_PARTY_NOTICES** (**P21-001**, **P14-001**).
+9. **lens24f** — Bump `lens24MavenVersion`, pod prepare pin; INTEGRATION **P17-001/002** + Phase 15/16 proposed snippets.
+10. **lens24f** — P03-001 Swift bridge + P03-002 error code (wire + Dart mapping).
+
+### Agent remediation sessions (ordered)
+
+| # | Focus | Repo | Verify |
+|---|--------|------|--------|
+| 1 | Lint/format CI prep | lens24f | `dart analyze lib test`; `:lens24f:lintDebug` |
+| 2 | CI workflow | lens24f | `flutter test`; Gradle unit tests |
+| 3 | Recognition parity | lens24a | Local demo scan; unit tests if added |
+| 4 | Maven publish + plugin pin | lens24a, lens24f | `useLocal=false` → `:lens24f:compileDebugKotlin` |
+| 5 | iOS gate in binary | lens24i | Device Lens24Example licensed/eval |
+| 6 | Binary republish | lens24f-ios, lens24f | Clean `pod install`; `vtool -show` minos |
+| 7 | Bridge fixes | lens24f | Phase 19 block **A** full matrix |
+| 8 | Commercial docs | lens24f | Legal review checklist Phase 21 |
+
+### Accepted-risk register (stub — fill before GA)
+
+| ID | Rationale | Owner | Review date | Status |
+|----|-----------|-------|-------------|--------|
+| P04-003 | MIT Android SDK fork can strip plugin gate; product relies on contract + honest-use | | | Proposed accept |
+| P00-007 | Public MIT recognizer core vs closed iOS packaging | | | Proposed accept |
+| P06-004 | No iOS Simulator with current XCFrameworks; documented in INTEGRATION | | | Proposed accept |
+| | | | | |
+
+### Phase 20 summary
+
+| Item | Outcome |
+|------|---------|
+| Deduped themes | ~12 canonical clusters |
+| Ship verdict | **NO-SHIP** until RC1 conditions met |
+| Next work | Agent session **1** (lens24f lint/CI) or optional **Phase O1** |
+
+Audit-only: no master-table status edits, no code changes.
+
+**Next:** Optional **Phase O1** — Flutter plugin development and long-term support; otherwise begin **Agent session 1** from PR slicing above.
