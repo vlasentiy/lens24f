@@ -1,6 +1,5 @@
+import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 import '../lib/lens24f.dart';
@@ -24,6 +23,7 @@ class MockLens24fPlatform
     String? toolbarTitle,
     String? manualInputButtonText,
     String? bottomHint,
+    Color? frameColor,
   }) {
     return Future.value(const ScannedCard(cardNumber: '4111111111111111'));
   }

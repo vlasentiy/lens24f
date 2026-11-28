@@ -54,6 +54,7 @@ public class Lens24fPlugin: NSObject, FlutterPlugin {
     options.toolbarTitle = args["toolbarTitle"] as? String
     options.manualInputButtonText = args["manualInputButtonText"] as? String
     options.bottomHint = args["bottomHint"] as? String
+    options.frameColor = Self.color(fromARGB: args["frameColor"])
 
     pendingResult = result
     let scanner = ScanCardViewController(options: options) { [weak self] outcome in
@@ -103,5 +104,23 @@ public class Lens24fPlugin: NSObject, FlutterPlugin {
       top = presented
     }
     return top
+  }
+
+  /// Accepts Flutter `Color.toARGB32()` as `Int` / `NSNumber`.
+  private static func color(fromARGB value: Any?) -> UIColor? {
+    let argb: UInt32?
+    if let number = value as? NSNumber {
+      argb = number.uint32Value
+    } else if let int = value as? Int {
+      argb = UInt32(bitPattern: Int32(truncatingIfNeeded: int))
+    } else {
+      argb = nil
+    }
+    guard let argb else { return nil }
+    let a = CGFloat((argb >> 24) & 0xFF) / 255
+    let r = CGFloat((argb >> 16) & 0xFF) / 255
+    let g = CGFloat((argb >> 8) & 0xFF) / 255
+    let b = CGFloat(argb & 0xFF) / 255
+    return UIColor(red: r, green: g, blue: b, alpha: a)
   }
 }

@@ -2,6 +2,8 @@ package com.vlasentiy.lens24f
 
 import android.app.Activity
 import android.content.Intent
+import android.os.Build
+import android.util.Base64
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
@@ -10,9 +12,9 @@ import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.MethodChannel.MethodCallHandler
 import io.flutter.plugin.common.MethodChannel.Result
 import io.flutter.plugin.common.PluginRegistry
-import android.util.Base64
 import lens24.intent.Card
 import lens24.intent.ScanCardIntent
+import lens24.ui.ScanCardRequest
 
 /** Lens24fPlugin */
 class Lens24fPlugin :
@@ -66,8 +68,54 @@ class Lens24fPlugin :
         call.argument<String>("manualInputButtonText")?.let { builder.setManualInputButtonText(it) }
         call.argument<String>("bottomHint")?.let { builder.setBottomHint(it) }
 
+        val intent = builder.build()
+        // Builder.setMainColor takes @ColorRes; Flutter sends ARGB via Color.toARGB32().
+        frameColorArgb(call)?.let { applyFrameColor(intent, it) }
+
         pendingResult = result
-        activity.startActivityForResult(builder.build(), SCAN_REQUEST_CODE)
+        activity.startActivityForResult(intent, SCAN_REQUEST_CODE)
+    }
+
+    private fun frameColorArgb(call: MethodCall): Int? {
+        val raw = call.argument<Any>("frameColor") ?: return null
+        return when (raw) {
+            is Int -> raw
+            is Long -> raw.toInt()
+            is Number -> raw.toInt()
+            else -> null
+        }
+    }
+
+    /**
+     * Replaces [ScanCardRequest] main color with a resolved ARGB int.
+     * [ScanCardIntent.Builder.setMainColor] only accepts color resource IDs.
+     */
+    @Suppress("RestrictedApi")
+    private fun applyFrameColor(intent: Intent, argb: Int) {
+        val existing =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                intent.getParcelableExtra(
+                    ScanCardIntent.KEY_SCAN_CARD_REQUEST,
+                    ScanCardRequest::class.java
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                intent.getParcelableExtra(ScanCardIntent.KEY_SCAN_CARD_REQUEST)
+            } ?: return
+
+        val updated =
+            ScanCardRequest(
+                existing.isVibrationEnabled,
+                existing.isScanExpirationDateEnabled,
+                existing.isScanCardHolderEnabled,
+                existing.isGrabCardImageEnabled,
+                existing.hint,
+                existing.title,
+                existing.manualInputButtonLabel,
+                argb,
+                existing.bottomHint
+            )
+        intent.putExtra(ScanCardIntent.KEY_SCAN_CARD_REQUEST, updated)
     }
 
     override fun onActivityResult(

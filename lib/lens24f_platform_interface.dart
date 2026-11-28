@@ -1,3 +1,4 @@
+import 'package:flutter/painting.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 import 'lens24f_method_channel.dart';
@@ -37,6 +38,7 @@ abstract class Lens24fPlatform extends PlatformInterface {
     String? toolbarTitle,
     String? manualInputButtonText,
     String? bottomHint,
+    Color? frameColor,
   }) {
     throw UnimplementedError('scanCard() has not been implemented.');
   }

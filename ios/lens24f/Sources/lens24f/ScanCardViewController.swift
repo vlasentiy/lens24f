@@ -12,6 +12,8 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
     var toolbarTitle: String?
     var manualInputButtonText: String?
     var bottomHint: String?
+    /// ARGB scanning-frame tint. Nil → SDK default `#8DC641`.
+    var frameColor: UIColor?
   }
 
   enum Outcome {
@@ -42,6 +44,8 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
   private var hintBottomConstraint: NSLayoutConstraint?
   private var bottomHintTopConstraint: NSLayoutConstraint?
   private weak var scanFrameView: UIView?
+  /// Retries hint install until Lens24's async `positionUIEdges` gives the frame a real size.
+  private var hintInstallRetryWorkItem: DispatchWorkItem?
 
   init(options: Options, completion: @escaping (Outcome) -> Void) {
     self.options = options
@@ -76,7 +80,10 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
           }
           self.view.layoutIfNeeded()
           self.recognizer?.startCamera()
-          self.installDimOverlayIfNeeded()
+          // Lens24 sizes the scan frame in `positionUIEdges` via `dispatch_async`.
+          // That layouts only the preview subtree, so VC `viewDidLayoutSubviews` may
+          // never run again — schedule retries until the frame has a real size.
+          self.scheduleScanOverlayHintsInstall()
           if self.isTorchOn {
             self.recognizer?.turnTorch(on: true, withValue: 1.0)
           }
@@ -95,6 +102,8 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
 
   override func viewWillDisappear(_ animated: Bool) {
     super.viewWillDisappear(animated)
+    hintInstallRetryWorkItem?.cancel()
+    hintInstallRetryWorkItem = nil
     dimOverlayView?.removeFromSuperview()
     dimOverlayView = nil
     hintLabel?.removeFromSuperview()
@@ -352,6 +361,48 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
     return label
   }
 
+  private var wantsHintLabel: Bool {
+    !(options.hint?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "").isEmpty
+  }
+
+  private var wantsBottomHintLabel: Bool {
+    !(options.bottomHint?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "").isEmpty
+  }
+
+  private var areRequestedHintsInstalled: Bool {
+    (!wantsHintLabel || hintLabel != nil) && (!wantsBottomHintLabel || bottomHintLabel != nil)
+  }
+
+  /// Lens24 sizes the scan frame in async `positionUIEdges`; that does not always
+  /// trigger VC `viewDidLayoutSubviews`, so retry until the frame has a real size.
+  private func scheduleScanOverlayHintsInstall(attempt: Int = 0) {
+    hintInstallRetryWorkItem?.cancel()
+    hintInstallRetryWorkItem = nil
+
+    guard !didFinish else { return }
+
+    view.layoutIfNeeded()
+    installDimOverlayIfNeeded()
+
+    if !wantsHintLabel && !wantsBottomHintLabel {
+      return
+    }
+    if areRequestedHintsInstalled {
+      return
+    }
+
+    // ~2s worst case: immediate + next-runloop, then 50ms steps.
+    guard attempt < 40 else { return }
+
+    let work = DispatchWorkItem { [weak self] in
+      self?.scheduleScanOverlayHintsInstall(attempt: attempt + 1)
+    }
+    hintInstallRetryWorkItem = work
+    // attempt 0 → next run loop (after Lens24 `positionUIEdges`); then 50ms.
+    let delay: TimeInterval = attempt == 0 ? 0 : 0.05
+    DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
+  }
+
   /// Creates overlay hints only after the camera preview / scan frame exists.
   private func installScanOverlayHintsIfNeeded() {
     guard let resolved = resolvedScanFrameInView() else { return }
@@ -437,12 +488,16 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
     // Sync mode waits for grabCardImage before the final callback; async is faster without it.
     let resultMode: Lens24ResultMode = options.saveCard ? .sync : .async
 
+    let frameColor =
+      options.frameColor
+      ?? UIColor(red: 0x8D / 255.0, green: 0xC6 / 255.0, blue: 0x41 / 255.0, alpha: 1)
+
     recognizer = Lens24(
       delegate: self,
       recognizerMode: mode,
       resultMode: resultMode,
       container: cameraContainer,
-      frameColor: .systemGreen
+      frameColor: frameColor
     )
     recognizer?.vibrationEnabled = options.vibrationEnabled
   }
@@ -473,6 +528,8 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
   private func finish(_ outcome: Outcome) {
     guard !didFinish else { return }
     didFinish = true
+    hintInstallRetryWorkItem?.cancel()
+    hintInstallRetryWorkItem = nil
     if isTorchOn {
       setTorchEnabled(false)
     }

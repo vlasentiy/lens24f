@@ -26,6 +26,7 @@ class MethodChannelLens24f extends Lens24fPlatform {
     String? toolbarTitle,
     String? manualInputButtonText,
     String? bottomHint,
+    Color? frameColor,
   }) async {
     final map = await methodChannel.invokeMethod<Map<Object?, Object?>>(
       'scanCard',
@@ -38,6 +39,7 @@ class MethodChannelLens24f extends Lens24fPlatform {
         'toolbarTitle': toolbarTitle,
         'manualInputButtonText': manualInputButtonText,
         'bottomHint': bottomHint,
+        'frameColor': frameColor?.toARGB32(),
       },
     );
     if (map == null) {

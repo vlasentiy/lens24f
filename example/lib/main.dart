@@ -47,14 +47,15 @@ class _MyAppState extends State<MyApp> {
   Future<void> _scanCard() async {
     try {
       final card = await _lens24fPlugin.scanCard(
-        scanExpirationDate: false,
-        scanCardHolder: false,
+        scanExpirationDate: true,
+        scanCardHolder: true,
         vibrationEnabled: true,
         toolbarTitle: 'Scan card',
         hint: 'Align the card inside the frame',
         saveCard: true,
         manualInputButtonText: 'Manual input',
         bottomHint: 'Scan the card or enter the card details manually',
+        frameColor: Colors.lightBlueAccent,
       );
       if (!mounted) return;
       setState(() {
