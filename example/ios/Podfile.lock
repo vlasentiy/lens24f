@@ -1,0 +1,28 @@
+PODS:
+  - Flutter (1.0.0)
+  - integration_test (0.0.1):
+    - Flutter
+  - lens24f (0.0.1):
+    - Flutter
+
+DEPENDENCIES:
+  - Flutter (from `Flutter`)
+  - integration_test (from `.symlinks/plugins/integration_test/ios`)
+  - lens24f (from `.symlinks/plugins/lens24f/ios`)
+
+EXTERNAL SOURCES:
+  Flutter:
+    :path: Flutter
+  integration_test:
+    :path: ".symlinks/plugins/integration_test/ios"
+  lens24f:
+    :path: ".symlinks/plugins/lens24f/ios"
+
+SPEC CHECKSUMS:
+  Flutter: cabc95a1d2626b1b06e7179b784ebcf0c0cde467
+  integration_test: 4a889634ef21a45d28d50d622cf412dc6d9f586e
+  lens24f: ede2e7bbe172e59e010e18b077e52532c323ec59
+
+PODFILE CHECKSUM: d2812454b760bbad14412be34fd2c7a64c6487d2
+
+COCOAPODS: 1.17.0

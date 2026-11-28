@@ -1,0 +1,166 @@
+package com.vlasentiy.lens24f
+
+import android.app.Activity
+import android.content.Intent
+import io.flutter.embedding.engine.plugins.FlutterPlugin
+import io.flutter.embedding.engine.plugins.activity.ActivityAware
+import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
+import io.flutter.plugin.common.MethodCall
+import io.flutter.plugin.common.MethodChannel
+import io.flutter.plugin.common.MethodChannel.MethodCallHandler
+import io.flutter.plugin.common.MethodChannel.Result
+import io.flutter.plugin.common.PluginRegistry
+import android.util.Base64
+import lens24.intent.Card
+import lens24.intent.ScanCardIntent
+
+/** Lens24fPlugin */
+class Lens24fPlugin :
+    FlutterPlugin,
+    MethodCallHandler,
+    ActivityAware,
+    PluginRegistry.ActivityResultListener {
+    private lateinit var channel: MethodChannel
+    private var activity: Activity? = null
+    private var activityBinding: ActivityPluginBinding? = null
+    private var pendingResult: Result? = null
+
+    override fun onAttachedToEngine(flutterPluginBinding: FlutterPlugin.FlutterPluginBinding) {
+        channel = MethodChannel(flutterPluginBinding.binaryMessenger, "lens24f")
+        channel.setMethodCallHandler(this)
+    }
+
+    override fun onMethodCall(
+        call: MethodCall,
+        result: Result
+    ) {
+        when (call.method) {
+            "getPlatformVersion" ->
+                result.success("Android ${android.os.Build.VERSION.RELEASE}")
+            "scanCard" -> scanCard(call, result)
+            else -> result.notImplemented()
+        }
+    }
+
+    private fun scanCard(
+        call: MethodCall,
+        result: Result
+    ) {
+        val activity = activity
+        if (activity == null) {
+            result.error("no_activity", "Plugin is not attached to an Activity.", null)
+            return
+        }
+        if (pendingResult != null) {
+            result.error("already_scanning", "A card scan is already in progress.", null)
+            return
+        }
+
+        val builder = ScanCardIntent.Builder(activity)
+        call.argument<Boolean>("scanExpirationDate")?.let { builder.setScanExpirationDate(it) }
+        call.argument<Boolean>("scanCardHolder")?.let { builder.setScanCardHolder(it) }
+        call.argument<Boolean>("vibrationEnabled")?.let { builder.setVibrationEnabled(it) }
+        call.argument<Boolean>("saveCard")?.let { builder.setSaveCard(it) }
+        call.argument<String>("hint")?.let { builder.setHint(it) }
+        call.argument<String>("toolbarTitle")?.let { builder.setToolbarTitle(it) }
+        call.argument<String>("manualInputButtonText")?.let { builder.setManualInputButtonText(it) }
+        call.argument<String>("bottomHint")?.let { builder.setBottomHint(it) }
+
+        pendingResult = result
+        activity.startActivityForResult(builder.build(), SCAN_REQUEST_CODE)
+    }
+
+    override fun onActivityResult(
+        requestCode: Int,
+        resultCode: Int,
+        data: Intent?
+    ): Boolean {
+        if (requestCode != SCAN_REQUEST_CODE) {
+            return false
+        }
+        val result = pendingResult ?: return true
+        pendingResult = null
+
+        when (resultCode) {
+            Activity.RESULT_OK -> {
+                @Suppress("DEPRECATION")
+                val card: Card? = data?.getParcelableExtra(ScanCardIntent.RESULT_CARD_DATA)
+                if (card == null) {
+                    result.error("scan_failed", "Scan succeeded but card data was missing.", null)
+                } else {
+                    val cardImageBase64 =
+                        data
+                            ?.getByteArrayExtra(ScanCardIntent.RESULT_CARD_IMAGE)
+                            ?.let { Base64.encodeToString(it, Base64.NO_WRAP) }
+                    result.success(
+                        buildMap {
+                            put("cardNumber", card.cardNumber)
+                            put("cardHolderName", card.cardHolderName)
+                            put("expirationDate", card.expirationDate)
+                            if (cardImageBase64 != null) {
+                                put("cardImageBase64", cardImageBase64)
+                            }
+                        }
+                    )
+                }
+            }
+            Activity.RESULT_CANCELED -> {
+                val reason =
+                    data?.getIntExtra(
+                        ScanCardIntent.RESULT_CANCEL_REASON,
+                        ScanCardIntent.BACK_PRESSED
+                    ) ?: ScanCardIntent.BACK_PRESSED
+                val code =
+                    if (reason == ScanCardIntent.ADD_MANUALLY_PRESSED) {
+                        "manual_input"
+                    } else {
+                        "cancelled"
+                    }
+                result.error(code, "Card scan was cancelled.", null)
+            }
+            ScanCardIntent.RESULT_CODE_ERROR ->
+                result.error("scan_failed", "Card scan failed.", null)
+            else ->
+                result.error("scan_failed", "Unexpected scan result code: $resultCode", null)
+        }
+        return true
+    }
+
+    override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        channel.setMethodCallHandler(null)
+    }
+
+    override fun onAttachedToActivity(binding: ActivityPluginBinding) {
+        attachToActivity(binding)
+    }
+
+    override fun onDetachedFromActivityForConfigChanges() {
+        detachFromActivity()
+    }
+
+    override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) {
+        attachToActivity(binding)
+    }
+
+    override fun onDetachedFromActivity() {
+        detachFromActivity()
+        pendingResult?.error("no_activity", "Plugin detached from Activity.", null)
+        pendingResult = null
+    }
+
+    private fun attachToActivity(binding: ActivityPluginBinding) {
+        activityBinding = binding
+        activity = binding.activity
+        binding.addActivityResultListener(this)
+    }
+
+    private fun detachFromActivity() {
+        activityBinding?.removeActivityResultListener(this)
+        activityBinding = null
+        activity = null
+    }
+
+    companion object {
+        private const val SCAN_REQUEST_CODE = 24124
+    }
+}
