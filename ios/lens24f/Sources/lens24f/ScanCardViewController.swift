@@ -35,6 +35,8 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
   private let bottomHintLabel = UILabel()
   private var didFinish = false
   private var didConfigureRecognizer = false
+  private var isTorchOn = false
+  private var torchBarButtonItem: UIBarButtonItem?
 
   init(options: Options, completion: @escaping (Outcome) -> Void) {
     self.options = options
@@ -69,6 +71,9 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
           }
           self.view.layoutIfNeeded()
           self.recognizer?.startCamera()
+          if self.isTorchOn {
+            self.recognizer?.turnTorch(on: true, withValue: 1.0)
+          }
         } else {
           self.finish(.failed("Camera permission denied."))
         }
@@ -88,6 +93,11 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
   }
 
   // MARK: - Lens24PlatformDelegate
+
+  /// Must be @objc so ObjC `respondsToSelector:` sees this optional protocol method.
+  @objc func lens24(_ lens24: Lens24, torchStatusDidChange isOn: Bool) {
+    applyTorchUI(isOn: isOn)
+  }
 
   func lens24(_ lens24: Lens24, didRecognize result: Lens24Result) {
     let handleResult = { [weak self] in
@@ -145,14 +155,59 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
       action: #selector(cancelTapped)
     )
 
+    var rightItems: [UIBarButtonItem] = []
+
+    // First item is rightmost — keep manual input trailing when present.
     if let manualText = options.manualInputButtonText, !manualText.isEmpty {
-      navigationItem.rightBarButtonItem = UIBarButtonItem(
-        title: manualText,
-        style: .plain,
-        target: self,
-        action: #selector(manualInputTapped)
+      rightItems.append(
+        UIBarButtonItem(
+          title: manualText,
+          style: .plain,
+          target: self,
+          action: #selector(manualInputTapped)
+        )
       )
     }
+
+    if deviceHasTorch {
+      let torchItem = UIBarButtonItem(
+        image: torchIcon(isOn: false),
+        style: .plain,
+        target: self,
+        action: #selector(torchTapped)
+      )
+      torchItem.accessibilityLabel = "Turn torch on"
+      torchBarButtonItem = torchItem
+      rightItems.append(torchItem)
+    }
+
+    navigationItem.rightBarButtonItems = rightItems.isEmpty ? nil : rightItems
+  }
+
+  private var deviceHasTorch: Bool {
+    AVCaptureDevice.default(for: .video)?.hasTorch == true
+  }
+
+  private func torchIcon(isOn: Bool) -> UIImage? {
+    let name = isOn ? "flashlight.on.fill" : "flashlight.off.fill"
+    let config = UIImage.SymbolConfiguration(scale: .large)
+    return UIImage(systemName: name, withConfiguration: config)
+  }
+
+  private func applyTorchUI(isOn: Bool) {
+    isTorchOn = isOn
+    let image = torchIcon(isOn: isOn)
+    torchBarButtonItem?.image = image
+    torchBarButtonItem?.accessibilityLabel = isOn ? "Turn torch off" : "Turn torch on"
+    // UIBarButtonItem.image updates are unreliable in place; refresh right items.
+    if let items = navigationItem.rightBarButtonItems {
+      navigationItem.rightBarButtonItems = items
+    }
+  }
+
+  private func setTorchEnabled(_ enabled: Bool) {
+    recognizer?.turnTorch(on: enabled, withValue: enabled ? 1.0 : 0.0)
+    applyTorchUI(isOn: enabled)
   }
 
   private func configureLayout() {
@@ -239,9 +294,16 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
     finish(.manualInput)
   }
 
+  @objc private func torchTapped() {
+    setTorchEnabled(!isTorchOn)
+  }
+
   private func finish(_ outcome: Outcome) {
     guard !didFinish else { return }
     didFinish = true
+    if isTorchOn {
+      setTorchEnabled(false)
+    }
     recognizer?.stopCamera()
     recognizer = nil
 
