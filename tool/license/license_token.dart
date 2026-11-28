@@ -53,13 +53,7 @@ class LicenseClaims {
 }
 
 /// Why [verifyLicense] rejected a string.
-enum LicenseStatus {
-  valid,
-  malformed,
-  badSignature,
-  expired,
-  appIdMismatch,
-}
+enum LicenseStatus { valid, malformed, badSignature, expired, appIdMismatch }
 
 /// Result of checking one license string.
 class LicenseCheck {
@@ -78,7 +72,11 @@ Future<String> signLicense(
 }) async {
   _requireClaims(claims);
   if (privateSeed.length != 32) {
-    throw ArgumentError.value(privateSeed.length, 'privateSeed', 'need 32 bytes');
+    throw ArgumentError.value(
+      privateSeed.length,
+      'privateSeed',
+      'need 32 bytes',
+    );
   }
   final payload = utf8.encode(claims.canonicalJson);
   final keyPair = await _ed25519.newKeyPairFromSeed(privateSeed);

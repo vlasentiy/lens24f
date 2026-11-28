@@ -16,7 +16,8 @@ class Lens24f {
   /// pass `null` for evaluation mode (trial and watermark are enforced
   /// natively in a later release).
   ///
-  /// Throws [PlatformException] with code `invalid_license` when the key is
+  /// Throws [PlatformException](https://api.flutter.dev/flutter/services/PlatformException-class.html)
+  /// with code `invalid_license` when the key is
   /// malformed, expired, or not valid for this app's bundle id / applicationId.
   static Future<void> init({String? license}) {
     return Lens24fPlatform.instance.init(license: license);
@@ -28,7 +29,8 @@ class Lens24f {
   /// Use a `switch` on the returned [CardScanResult] to handle success,
   /// cancellation, manual input, and scan failures.
   ///
-  /// Throws a [PlatformException] only for plugin setup errors
+  /// Throws a [PlatformException](https://api.flutter.dev/flutter/services/PlatformException-class.html)
+  /// only for plugin setup errors
   /// (for example `no_activity` or `already_scanning`).
   Future<CardScanResult> scan({
     CardScanOptions options = const CardScanOptions(),

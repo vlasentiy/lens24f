@@ -59,7 +59,8 @@ Future<void> main(List<String> args) async {
     return;
   }
 
-  final issuedAt = options.issuedAtSeconds ??
+  final issuedAt =
+      options.issuedAtSeconds ??
       DateTime.now().toUtc().millisecondsSinceEpoch ~/ 1000;
   final claims = LicenseClaims(
     iosBundleId: options.iosBundleId,
@@ -119,9 +120,9 @@ Directory _packageRoot() {
   var dir = File.fromUri(Platform.script).absolute.parent;
   while (true) {
     if (File('${dir.path}/pubspec.yaml').existsSync() &&
-        File('${dir.path}/pubspec.yaml')
-            .readAsStringSync()
-            .contains('name: lens24f')) {
+        File(
+          '${dir.path}/pubspec.yaml',
+        ).readAsStringSync().contains('name: lens24f')) {
       return dir;
     }
     final parent = dir.parent;

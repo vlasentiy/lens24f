@@ -14,7 +14,7 @@ Flutter plugin bridging the Lens24 iOS/Android card recognizer SDKs.
                        DESC
   s.homepage         = 'https://github.com/vlasentiy/lens24f'
   s.license          = { :file => '../LICENSE' }
-  s.author           = { 'Vlasentiy' => 'email@example.com' }
+  s.author           = { 'Vlas Artanov' => 'vlas.artanov@gmail.com' }
   s.source           = { :path => '.' }
   s.dependency 'Flutter'
   s.platform = :ios, '15.0'

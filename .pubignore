@@ -1,0 +1,5 @@
+# Example app build outputs (must not ship on pub.dev).
+example/**/build/
+
+# Maintainer-only license minting (public verify key remains in tool/keys/).
+tool/issue_license.dart

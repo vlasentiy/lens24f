@@ -1,8 +1,9 @@
 # Integrating lens24f
 
 This document describes integration requirements for **authorized licensees** of
-the Lens24 Flutter plugin (`lens24f`). Distribution is currently via Git; pub.dev
-publication may follow in a later release.
+the Lens24 Flutter plugin (`lens24f`). The package is published on
+[pub.dev](https://pub.dev/packages/lens24f); a Git dependency remains available
+for pinning to tags or forks.
 
 ## What you need before you start
 
@@ -59,10 +60,7 @@ In your app’s `pubspec.yaml`:
 dependencies:
   flutter:
     sdk: flutter
-  lens24f:
-    git:
-      url: https://github.com/vlasentiy/lens24f.git
-      ref: main # or a release tag, e.g. v0.0.1
+  lens24f: ^0.0.1
 ```
 
 Then:
@@ -71,10 +69,13 @@ Then:
 flutter pub get
 ```
 
-When the plugin is published to pub.dev later, you will be able to use:
+**Git dependency** (optional — pin a tag or fork):
 
 ```yaml
-# lens24f: ^0.0.1   # future
+  lens24f:
+    git:
+      url: https://github.com/vlasentiy/lens24f.git
+      ref: v0.0.1
 ```
 
 ---
