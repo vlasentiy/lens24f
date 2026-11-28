@@ -1,0 +1,19 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Lens24: pod install (example/ios)",
+      "type": "shell",
+      "command": "pod install",
+      "options": {
+        "cwd": "${workspaceFolder}/example/ios"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "silent",
+        "panel": "shared",
+        "showReuseMessage": false
+      }
+    }
+  ]
+}

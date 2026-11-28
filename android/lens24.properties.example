@@ -1,0 +1,12 @@
+# Copy to lens24.properties in this directory (gitignored).
+# Used when building the plugin standalone or the lens24f example with Gradle.
+
+# Path to lens24a repo root (optional; default is ../../../android/lens24a).
+# dir=/absolute/path/to/lens24a
+
+# When true (default if sdk/build.gradle exists at dir): compile :lens24-sdk from source.
+# When false: force Maven io.github.vlasentiy:lens24 even if a sibling checkout exists.
+useLocal=true
+
+# Android compiles the local SDK incrementally via Gradle; no xcframework step.
+# rebuildNative is ignored on Android (reserved for parity with ios/lens24.properties).

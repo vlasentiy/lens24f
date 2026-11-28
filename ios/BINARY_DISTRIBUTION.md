@@ -14,19 +14,34 @@ Prebuilt iOS artifacts live in **[lens24f-ios](https://github.com/vlasentiy/lens
 
 ## Maintainer: edit plugin Swift
 
-Compile the bridge from source and use local **lens24i** for Lens24:
+Compile the bridge from source and use local **lens24i** for Lens24 (same idea as
+`android/lens24.properties` / `useLocal` for lens24a):
+
+1. Copy [`lens24.properties.example`](lens24.properties.example) to
+   **`lens24.properties`** (gitignored) in this `ios/` directory.
+2. Set `useLocal=true` (default when `Lens24.xcodeproj` exists at `dir`) or
+   `useLocal=false` to mimic customers (`lens24f-ios` git fetch).
+3. Set `rebuildNative=true` when lens24i changed and you need a fresh
+   `Lens24.xcframework`; leave `false` for faster `flutter run` / `pod install`.
+   After lens24i API changes, run **`cd example/ios && pod install`** (Flutter does
+   not re-run the pod `prepare_command` on every build). Stale `ios/Frameworks/` is
+   replaced on install when `rebuildNative=true` or when the copied framework lacks
+   current APIs (e.g. `setLicenseKey`).
 
 ```bash
-export LENS24F_IOS_SOURCE=1
-export LENS24_MAINTAINER=1
 cd example/ios && pod install
+# or
+cd example && flutter run
 ```
 
-`LENS24_MAINTAINER=1` is required; customer builds must not set `LENS24F_IOS_SOURCE`.
-Set `LENS24F_FORCE_FRAMEWORK_REBUILD=1` to rerun the lens24i copy step when
-`Frameworks/` already exists.
+The example [`Podfile`](../example/ios/Podfile) applies `lens24.properties` before
+pods resolve. Other host apps using a path/git `lens24f` dependency can copy that
+`apply_lens24_plugin_properties` block.
 
-Requires sibling `ios/lens24i` or an existing `Frameworks/Lens24.xcframework`.
+**Legacy env vars** (still supported): `LENS24F_IOS_SOURCE=1`,
+`LENS24_MAINTAINER=1`, `LENS24F_FORCE_FRAMEWORK_REBUILD=1`.
+
+Requires sibling `ios/lens24i` (or `dir=`) or an existing `Frameworks/Lens24.xcframework`.
 
 ## Publish to lens24f-ios
 

@@ -267,8 +267,9 @@ version** (e.g. `v0.0.1`) and vendors `Lens24.xcframework` and
 
 Ensure your **bundle ID** matches the one on the license.
 
-**Maintainers only:** `LENS24F_IOS_SOURCE=1` and `LENS24_MAINTAINER=1` compile
-Swift from source; do not use these flags in customer apps.
+**Maintainers only:** copy `ios/lens24.properties.example` → `ios/lens24.properties`
+(`useLocal=true`, optional `rebuildNative=true` after lens24i changes). Legacy:
+`LENS24F_IOS_SOURCE=1` and `LENS24_MAINTAINER=1`. Do not use local mode in customer apps.
 
 ---
 

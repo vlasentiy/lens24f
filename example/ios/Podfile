@@ -1,6 +1,20 @@
 # Lens24 requires iOS 15+ (device-only XCFramework; simulator not supported).
 platform :ios, '15.0'
 
+# Maintainer: ios/lens24.properties (useLocal / rebuildNative) before CocoaPods reads lens24f.podspec.
+def apply_lens24_plugin_properties
+  candidates = [
+    File.expand_path('../../ios', __dir__), # lens24f example (path dependency)
+    File.expand_path('.symlinks/plugins/lens24f/ios', __dir__)
+  ]
+  plugin_ios = candidates.find { |dir| File.directory?(dir) }
+  return unless plugin_ios
+
+  require File.join(plugin_ios, 'lens24_properties.rb')
+  Lens24Properties.apply_env!(Lens24Properties.resolve_plugin_ios_dir(plugin_ios))
+end
+apply_lens24_plugin_properties
+
 # CocoaPods analytics sends network stats synchronously affecting flutter build latency.
 ENV['COCOAPODS_DISABLE_STATS'] = 'true'
 

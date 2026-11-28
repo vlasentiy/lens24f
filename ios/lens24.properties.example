@@ -1,0 +1,15 @@
+# Copy to lens24.properties in this directory (gitignored).
+# Used when building the plugin example or running pod install for local lens24i iteration.
+
+# Path to lens24i repo root (optional; default is ../../../ios/lens24i).
+# dir=/absolute/path/to/lens24i
+
+# When true (default if Lens24.xcodeproj exists at dir): compile plugin Swift from source
+# and build Lens24.xcframework from lens24i.
+# When false: use prebuilt XCFrameworks from lens24f-ios (same as customers), even if
+# a sibling lens24i checkout exists.
+useLocal=true
+
+# When true: rerun lens24i build_xcframework.sh / re-fetch lens24f-ios on pod install.
+# When false (default): skip if Frameworks/ already match (faster flutter run).
+rebuildNative=false

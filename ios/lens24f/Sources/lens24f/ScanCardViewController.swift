@@ -2,9 +2,8 @@ import AVFoundation
 import Lens24
 import UIKit
 
-/// Lens24 `WOCardImage` value (`Lens24.mm`). Use the string key so the bridge does not
-/// require `_WOCardImage` at dyld time (Release Lens24 may not export that symbol).
-private let lens24AlignedCardImageKey = "AlignedCardImage" as NSString
+/// Lens24 `WOCardImage` value (`Lens24.mm`). String key avoids requiring `_WOCardImage` at dyld time.
+private let lens24AlignedCardImageKey = "AlignedCardImage"
 
 final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
   struct Options {
@@ -152,9 +151,7 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
 
   func lens24(_ lens24: Lens24, didFailWithError error: NSError) {
     let message = error.localizedDescription
-    if error.domain == Lens24ErrorDomain,
-       error.code == Lens24ErrorCode.licenseRequired.rawValue
-    {
+    if Lens24BridgeError.isLicenseRequired(error) {
       finish(.failed(message))
       return
     }

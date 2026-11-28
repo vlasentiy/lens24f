@@ -105,19 +105,7 @@ public class Lens24fPlugin: NSObject, FlutterPlugin {
 
   private func licenseFlutterError(from error: Error, fallbackCode: String) -> FlutterError {
     let nsError = error as NSError
-    let code: String
-    if nsError.domain == Lens24ErrorDomain {
-      switch nsError.code {
-      case Lens24ErrorCode.licenseInvalid.rawValue:
-        code = "invalid_license"
-      case Lens24ErrorCode.licenseRequired.rawValue:
-        code = "license_required"
-      default:
-        code = fallbackCode
-      }
-    } else {
-      code = fallbackCode
-    }
+    let code = Lens24BridgeError.flutterCode(for: error, fallback: fallbackCode)
     return FlutterError(
       code: code,
       message: nsError.localizedDescription,
