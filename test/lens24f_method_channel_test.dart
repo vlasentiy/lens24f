@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -91,43 +90,45 @@ void main() {
     expect(args['frameColor'], isNull);
   });
 
-  test('scanCard sends populated options including saveCard and frameColor',
-      () async {
-    MethodCall? captured;
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
-          captured = methodCall;
-          return <String, Object?>{'cardNumber': '1'};
-        });
+  test(
+    'scanCard sends populated options including saveCard and frameColor',
+    () async {
+      MethodCall? captured;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
+            captured = methodCall;
+            return <String, Object?>{'cardNumber': '1'};
+          });
 
-    const frame = Color(0xFF11223344);
-    await platform.scan(
-      CardScanOptions(
-        scanExpirationDate: false,
-        scanCardHolder: false,
-        vibrationEnabled: false,
-        saveCardImage: true,
-        localization: const CardScanLocalization(
-          scanHint: 'hint',
-          toolbarTitle: 'title',
-          manualInputButtonText: 'manual',
-          bottomHint: 'bottom',
+      const frame = Color(0x11223344);
+      await platform.scan(
+        CardScanOptions(
+          scanExpirationDate: false,
+          scanCardHolder: false,
+          vibrationEnabled: false,
+          saveCardImage: true,
+          localization: const CardScanLocalization(
+            scanHint: 'hint',
+            toolbarTitle: 'title',
+            manualInputButtonText: 'manual',
+            bottomHint: 'bottom',
+          ),
+          frameColor: frame,
         ),
-        frameColor: frame,
-      ),
-    );
+      );
 
-    final args = captured?.arguments as Map<Object?, Object?>;
-    expect(args['scanExpirationDate'], false);
-    expect(args['scanCardHolder'], false);
-    expect(args['vibrationEnabled'], false);
-    expect(args['saveCard'], true);
-    expect(args['hint'], 'hint');
-    expect(args['toolbarTitle'], 'title');
-    expect(args['manualInputButtonText'], 'manual');
-    expect(args['bottomHint'], 'bottom');
-    expect(args['frameColor'], frame.toARGB32());
-  });
+      final args = captured?.arguments as Map<Object?, Object?>;
+      expect(args['scanExpirationDate'], false);
+      expect(args['scanCardHolder'], false);
+      expect(args['vibrationEnabled'], false);
+      expect(args['saveCard'], true);
+      expect(args['hint'], 'hint');
+      expect(args['toolbarTitle'], 'title');
+      expect(args['manualInputButtonText'], 'manual');
+      expect(args['bottomHint'], 'bottom');
+      expect(args['frameColor'], frame.toARGB32());
+    },
+  );
 
   test('scan success with full result map', () async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -157,10 +158,7 @@ void main() {
 
     final outcome = await platform.scan(const CardScanOptions());
     expect(outcome, isA<CardScanFailure>());
-    expect(
-      (outcome as CardScanFailure).message,
-      'No card data returned.',
-    );
+    expect((outcome as CardScanFailure).message, 'No card data returned.');
   });
 
   test('scan success', () async {

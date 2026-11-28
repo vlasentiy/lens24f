@@ -11,7 +11,11 @@ void main() {
 
   setUp(() {
     final file = File('test/fixtures/license_vectors.json');
-    expect(file.existsSync(), isTrue, reason: 'run: dart run tool/license/generate_test_vectors.dart');
+    expect(
+      file.existsSync(),
+      isTrue,
+      reason: 'run: dart run tool/license/generate_test_vectors.dart',
+    );
     vectors = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
   });
 

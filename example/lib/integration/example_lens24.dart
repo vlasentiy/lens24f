@@ -103,8 +103,7 @@ ScanPresentation presentScanResult(CardScanResult result) {
       final detail = switch (code) {
         'license_required' =>
           '$message\n\nRenew or purchase a commercial license for production.',
-        'scan_failed' =>
-          '$message\n\nCheck camera permission and try again.',
+        'scan_failed' => '$message\n\nCheck camera permission and try again.',
         _ => message,
       };
       return ScanPresentation(headline: headline, detail: detail);

@@ -11,10 +11,12 @@ import 'package:cryptography/cryptography.dart';
 /// message. A later native check copies this rule.
 const licenseTokenPrefix = 'L24.1';
 
-final _androidAppIdPattern =
-    RegExp(r'^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$');
-final _iosBundleIdPattern =
-    RegExp(r'^[A-Za-z][A-Za-z0-9-]*(\.[A-Za-z0-9-]+)+$');
+final _androidAppIdPattern = RegExp(
+  r'^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$',
+);
+final _iosBundleIdPattern = RegExp(
+  r'^[A-Za-z][A-Za-z0-9-]*(\.[A-Za-z0-9-]+)+$',
+);
 final _ed25519 = Ed25519();
 
 /// Claims inside a license payload.

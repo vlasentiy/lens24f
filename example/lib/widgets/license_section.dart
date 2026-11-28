@@ -55,7 +55,8 @@ class LicenseSection extends StatelessWidget {
                 'iOS bundle ID and Android applicationId.',
           ),
           const BulletLine(
-            text: 'Do not commit keys; pass them via --dart-define or CI secrets.',
+            text:
+                'Do not commit keys; pass them via --dart-define or CI secrets.',
           ),
           const BulletLine(
             text:
@@ -89,9 +90,9 @@ class LicenseSection extends StatelessWidget {
         Text(
           usingLicenseKey
               ? 'This build was started with a production license key '
-                  '(LENS24_LICENSE).'
+                    '(LENS24_LICENSE).'
               : 'No license key was provided. The SDK runs in evaluation mode '
-                  'with a time-limited trial and on-screen watermark.',
+                    'with a time-limited trial and on-screen watermark.',
           style: bodyMuted,
         ),
         const DemoSubheading('Production'),

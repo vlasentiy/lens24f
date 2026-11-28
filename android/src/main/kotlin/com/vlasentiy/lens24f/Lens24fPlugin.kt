@@ -3,7 +3,6 @@ package com.vlasentiy.lens24f
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.util.Base64
 import com.vlasentiy.lens24f.license.Lens24LicenseGate
 import com.vlasentiy.lens24f.license.Lens24ScanAccess
@@ -19,7 +18,6 @@ import io.flutter.plugin.common.PluginRegistry
 import lens24.intent.Card
 import lens24.intent.ScanCardIntent
 import lens24.ui.ScanCardRequest
-import lens24.utils.CardImageCache
 import lens24.utils.IntentUtils
 
 /** Lens24fPlugin */
@@ -109,19 +107,47 @@ class Lens24fPlugin :
 
         val showWatermark = access is Lens24ScanAccess.Trial
 
+        val vibrationEnabled =
+            call.argument<Boolean>("vibrationEnabled") ?: ScanCardRequest.DEFAULT_ENABLE_VIBRATION
+        val scanExpirationDate =
+            call.argument<Boolean>("scanExpirationDate")
+                ?: ScanCardRequest.DEFAULT_SCAN_EXPIRATION_DATE
+        val scanCardHolder =
+            call.argument<Boolean>("scanCardHolder") ?: ScanCardRequest.DEFAULT_SCAN_CARD_HOLDER
+        val saveCard =
+            call.argument<Boolean>("saveCard") ?: ScanCardRequest.DEFAULT_GRAB_CARD_IMAGE
+        val hint = call.argument<String>("hint")
+        val toolbarTitle = call.argument<String>("toolbarTitle")
+        val manualInputButtonText = call.argument<String>("manualInputButtonText")
+        val bottomHint = call.argument<String>("bottomHint")
+
         val builder = ScanCardIntent.Builder(activity)
         builder.setWatermarkEnabled(showWatermark)
-        call.argument<Boolean>("scanExpirationDate")?.let { builder.setScanExpirationDate(it) }
-        call.argument<Boolean>("scanCardHolder")?.let { builder.setScanCardHolder(it) }
-        call.argument<Boolean>("vibrationEnabled")?.let { builder.setVibrationEnabled(it) }
-        call.argument<Boolean>("saveCard")?.let { builder.setSaveCard(it) }
-        call.argument<String>("hint")?.let { builder.setHint(it) }
-        call.argument<String>("toolbarTitle")?.let { builder.setToolbarTitle(it) }
-        call.argument<String>("manualInputButtonText")?.let { builder.setManualInputButtonText(it) }
-        call.argument<String>("bottomHint")?.let { builder.setBottomHint(it) }
+        builder.setScanExpirationDate(scanExpirationDate)
+        builder.setScanCardHolder(scanCardHolder)
+        builder.setVibrationEnabled(vibrationEnabled)
+        builder.setSaveCard(saveCard)
+        hint?.let { builder.setHint(it) }
+        toolbarTitle?.let { builder.setToolbarTitle(it) }
+        manualInputButtonText?.let { builder.setManualInputButtonText(it) }
+        bottomHint?.let { builder.setBottomHint(it) }
 
         val intent = builder.build()
-        frameColorArgb(call)?.let { applyFrameColor(intent, it) }
+        frameColorArgb(call)?.let { argb ->
+            applyFrameColor(
+                intent,
+                argb,
+                vibrationEnabled,
+                scanExpirationDate,
+                scanCardHolder,
+                saveCard,
+                hint,
+                toolbarTitle,
+                manualInputButtonText,
+                bottomHint,
+                showWatermark,
+            )
+        }
 
         sweepStaleCardImages(applicationContext.cacheDir)
 
@@ -140,30 +166,43 @@ class Lens24fPlugin :
     }
 
     @Suppress("RestrictedApi")
-    private fun applyFrameColor(intent: Intent, argb: Int) {
-        val existing =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                intent.getParcelableExtra(
-                    ScanCardIntent.KEY_SCAN_CARD_REQUEST,
-                    ScanCardRequest::class.java
-                )
-            } else {
-                @Suppress("DEPRECATION")
-                intent.getParcelableExtra(ScanCardIntent.KEY_SCAN_CARD_REQUEST)
-            } ?: return
+    private fun readScanResultCard(data: Intent): Card? =
+        IntentUtils.getParcelableExtra(
+            data,
+            ScanCardIntent.RESULT_CARD_DATA,
+            Card::class.java,
+        )
 
+    /**
+     * Replaces the scan request with an ARGB frame color. Uses Flutter channel args instead of
+     * reading [ScanCardRequest] from the intent so release/minified SDK builds stay compatible
+     * (R8 can rename getters on obfuscated request classes).
+     */
+    private fun applyFrameColor(
+        intent: Intent,
+        argb: Int,
+        vibrationEnabled: Boolean,
+        scanExpirationDate: Boolean,
+        scanCardHolder: Boolean,
+        saveCard: Boolean,
+        hint: String?,
+        toolbarTitle: String?,
+        manualInputButtonText: String?,
+        bottomHint: String?,
+        watermarkEnabled: Boolean,
+    ) {
         val updated =
             ScanCardRequest(
-                existing.isVibrationEnabled,
-                existing.isScanExpirationDateEnabled,
-                existing.isScanCardHolderEnabled,
-                existing.isGrabCardImageEnabled,
-                existing.hint,
-                existing.title,
-                existing.manualInputButtonLabel,
+                vibrationEnabled,
+                scanExpirationDate,
+                scanCardHolder,
+                saveCard,
+                hint,
+                toolbarTitle,
+                manualInputButtonText,
                 argb,
-                existing.bottomHint,
-                existing.isWatermarkEnabled,
+                bottomHint,
+                watermarkEnabled,
             )
         intent.putExtra(ScanCardIntent.KEY_SCAN_CARD_REQUEST, updated)
     }
@@ -181,14 +220,7 @@ class Lens24fPlugin :
 
         when (resultCode) {
             Activity.RESULT_OK -> {
-                val card: Card? =
-                    data?.let {
-                        IntentUtils.getParcelableExtra(
-                            it,
-                            ScanCardIntent.RESULT_CARD_DATA,
-                            Card::class.java,
-                        )
-                    }
+                val card: Card? = data?.let { readScanResultCard(it) }
                 if (card == null) {
                     result.error("scan_failed", "Scan succeeded but card data was missing.", null)
                 } else {
@@ -288,9 +320,13 @@ class Lens24fPlugin :
                     name.startsWith(CARD_IMAGE_FILE_PREFIX) &&
                     name.endsWith(CARD_IMAGE_FILE_SUFFIX)
                 ) {
-                    CardImageCache.deleteQuietly(file)
+                    deleteFileQuietly(file)
                 }
             }
+        }
+
+        private fun deleteFileQuietly(file: File?) {
+            file?.delete()
         }
 
         /** Same Flutter field as iOS: base64 JPEG for `Image.memory`. */
@@ -313,7 +349,7 @@ class Lens24fPlugin :
                         null
                     }
                 } finally {
-                    CardImageCache.deleteQuietly(file)
+                    deleteFileQuietly(file)
                 }
             }
             return null
@@ -321,7 +357,7 @@ class Lens24fPlugin :
 
         private fun deleteCardImageUriQuietly(data: Intent) {
             val imagePath = data.getStringExtra(ScanCardIntent.RESULT_CARD_IMAGE_URI) ?: return
-            CardImageCache.deleteQuietly(File(imagePath))
+            deleteFileQuietly(File(imagePath))
         }
     }
 }

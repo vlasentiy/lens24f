@@ -21,14 +21,12 @@ class _AnimatedCardPreviewState extends State<AnimatedCardPreview>
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: motionDuration,
-    );
+    _controller = AnimationController(vsync: this, duration: motionDuration);
     _fade = CurvedAnimation(parent: _controller, curve: motionCurve);
-    _scale = Tween<double>(begin: 0.94, end: 1).animate(
-      CurvedAnimation(parent: _controller, curve: motionCurve),
-    );
+    _scale = Tween<double>(
+      begin: 0.94,
+      end: 1,
+    ).animate(CurvedAnimation(parent: _controller, curve: motionCurve));
     _controller.forward();
   }
 

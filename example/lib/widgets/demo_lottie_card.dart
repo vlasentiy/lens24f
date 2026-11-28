@@ -3,11 +3,7 @@ import 'package:lottie/lottie.dart';
 
 /// Intro-style card scan animation bundled with the example app.
 class DemoLottieCard extends StatefulWidget {
-  const DemoLottieCard({
-    super.key,
-    this.size = 168,
-    this.zoom = 1.22,
-  });
+  const DemoLottieCard({super.key, this.size = 168, this.zoom = 1.22});
 
   final double size;
 

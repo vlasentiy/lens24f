@@ -52,7 +52,8 @@ class PluginGuideSection extends StatelessWidget {
         ),
         const DemoSubheading('Platform notes'),
         const BulletLine(
-          text: 'iOS 15+: use a physical device; run pod install after pub get.',
+          text:
+              'iOS 15+: use a physical device; run pod install after pub get.',
         ),
         const BulletLine(
           text:

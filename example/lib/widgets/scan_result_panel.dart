@@ -42,10 +42,7 @@ class ScanResultPanel extends StatelessWidget {
       layoutBuilder: (currentChild, previousChildren) {
         return currentChild ?? const SizedBox.shrink();
       },
-      child: KeyedSubtree(
-        key: resultKey,
-        child: _buildContent(context),
-      ),
+      child: KeyedSubtree(key: resultKey, child: _buildContent(context)),
     );
   }
 

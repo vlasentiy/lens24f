@@ -16,10 +16,7 @@ void main() {
     });
 
     test('scan_failed uses dedicated headline and detail', () {
-      const result = CardScanFailure(
-        'Card scan failed.',
-        code: 'scan_failed',
-      );
+      const result = CardScanFailure('Card scan failed.', code: 'scan_failed');
       final presentation = presentScanResult(result);
       expect(presentation.headline, 'Scan failed');
       expect(presentation.detail, contains('camera permission'));
@@ -28,7 +25,10 @@ void main() {
     test('manual input clarifies result type', () {
       final presentation = presentScanResult(const CardScanManualInput());
       expect(presentation.headline, 'Manual input');
-      expect(presentation.detail, contains('Native cancel wording does not apply'));
+      expect(
+        presentation.detail,
+        contains('Native cancel wording does not apply'),
+      );
     });
   });
 }

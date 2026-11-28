@@ -41,17 +41,17 @@ Future<void> main() async {
   final out = File('${root.path}/test/fixtures/license_vectors.json');
   out.parent.createSync(recursive: true);
   final jsonBody = const JsonEncoder.withIndent('  ').convert({
-      'publicKeyHex': encodeHex(publicKey),
-      'validToken': validToken,
-      'iosOnlyToken': iosOnlyToken,
-      'expiredToken': expiredToken,
-      'hyphenIosToken': hyphenToken,
-      'bundleId': 'com.test.vectors',
-      'androidApplicationId': 'com.test.vectors',
-      'hyphenIosBundleId': 'com.my-company.app',
-      'validNowUnix': 1_750_000_000,
-      'expiredNowUnix': 1_700_086_400,
-    });
+    'publicKeyHex': encodeHex(publicKey),
+    'validToken': validToken,
+    'iosOnlyToken': iosOnlyToken,
+    'expiredToken': expiredToken,
+    'hyphenIosToken': hyphenToken,
+    'bundleId': 'com.test.vectors',
+    'androidApplicationId': 'com.test.vectors',
+    'hyphenIosBundleId': 'com.my-company.app',
+    'validNowUnix': 1_750_000_000,
+    'expiredNowUnix': 1_700_086_400,
+  });
   out.writeAsStringSync(jsonBody);
 
   final androidRes = File(

@@ -1,16 +1,16 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
 group = "com.vlasentiy.lens24f"
 version = "1.0-SNAPSHOT"
 
 buildscript {
-    ext.kotlin_version = "2.2.20"
     repositories {
         google()
         mavenCentral()
     }
 
     dependencies {
-        classpath("com.android.tools.build:gradle:8.13.2")
-        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version")
+        classpath("com.android.tools.build:gradle:9.1.1")
     }
 }
 
@@ -22,7 +22,6 @@ allprojects {
 }
 
 apply plugin: "com.android.library"
-apply plugin: "kotlin-android"
 
 android {
     namespace = "com.vlasentiy.lens24f"
@@ -32,10 +31,6 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17
     }
 
     sourceSets {
@@ -60,6 +55,12 @@ android {
     }
 }
 
+kotlin {
+    compilerOptions {
+        jvmTarget = JvmTarget.JVM_17
+    }
+}
+
 dependencies {
     def lens24MavenCoordinate = "io.github.vlasentiy:lens24:${findProperty("lens24MavenVersion") ?: "3.0.0"}"
     if (findProject(":lens24-sdk") != null) {
@@ -69,8 +70,8 @@ dependencies {
         logger.lifecycle("Lens24: lens24f → Maven ${lens24MavenCoordinate}")
         implementation(lens24MavenCoordinate)
     }
-    implementation("com.google.crypto.tink:tink-android:1.16.0")
+    implementation("com.google.crypto.tink:tink-android:1.23.0")
     testImplementation("org.jetbrains.kotlin:kotlin-test")
-    testImplementation("org.mockito:mockito-core:5.23.0")
-    testImplementation("org.json:json:20240303")
+    testImplementation("org.mockito:mockito-core:5.24.0")
+    testImplementation("org.json:json:20260814")
 }
