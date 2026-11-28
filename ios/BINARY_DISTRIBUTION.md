@@ -1,22 +1,31 @@
-# iOS binary distribution (maintainer)
+# iOS binary distribution
 
-Buyers receive **prebuilt** `Frameworks/Lens24.xcframework` and `Frameworks/lens24f.xcframework`. Swift bridge sources under `lens24f/Sources/lens24f/*.swift` are not compiled when `lens24f.xcframework` is present (see `lens24f.podspec`).
+Prebuilt iOS artifacts live in **[lens24f-ios](https://github.com/vlasentiy/lens24f-ios)** (tag `v` + plugin version, e.g. `v0.0.1`).
 
-## Build release artifacts
+## Default (customers and CI)
 
-From the `lens24f` repo root (with sibling `ios/lens24i`):
+`pod install` runs `prepare_command` in `lens24f.podspec`:
+
+- If `ios/Frameworks/Lens24.xcframework` and `lens24f.xcframework` are missing, **git clone** `lens24f-ios` at the matching tag and copy `Frameworks/`.
+- The pod uses **vendored XCFrameworks** only (no Swift source compile).
+
+## Maintainer: edit plugin Swift
+
+Compile the bridge from source and use local **lens24i** for Lens24:
 
 ```bash
-chmod +x ios/scripts/build_lens24f_xcframework.sh
-./ios/scripts/build_lens24f_xcframework.sh
+export LENS24F_IOS_SOURCE=1
+cd example/ios && pod install
 ```
 
-Artifacts land in `ios/Frameworks/` (gitignored). Ship both XCFrameworks with the commercial plugin package.
+Requires sibling `ios/lens24i` or an existing `Frameworks/Lens24.xcframework`.
 
-## Developer mode (open Swift)
+## Publish a new iOS binary release
 
-Delete `ios/Frameworks/lens24f.xcframework` (keep or rebuild `Lens24.xcframework`). `pod install` compiles Swift from `lens24f/Sources/lens24f/`.
+1. From `lens24f` root: `./ios/scripts/build_lens24f_xcframework.sh`
+2. Copy `ios/Frameworks/*` into the `lens24f-ios` repo, commit, tag `vX.Y.Z`, push.
+3. Bump `s.version` in `lens24f.podspec` to match the tag.
 
 ## Simulator
 
-Lens24 remains **device-only**. Flutter iOS debug on the simulator will not load the recognizer until a simulator slice or stub is added (future work).
+Lens24 is **device-only** (no simulator slice in `lens24f-ios` yet).
