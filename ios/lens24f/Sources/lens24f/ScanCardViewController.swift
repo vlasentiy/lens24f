@@ -201,11 +201,14 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
 
   private func configureNavigation() {
     title = options.toolbarTitle ?? "Scan card"
-    navigationItem.leftBarButtonItem = UIBarButtonItem(
-      barButtonSystemItem: .cancel,
+    let backItem = UIBarButtonItem(
+      image: UIImage(systemName: "chevron.backward"),
+      style: .plain,
       target: self,
       action: #selector(cancelTapped)
     )
+    backItem.accessibilityLabel = "Back"
+    navigationItem.leftBarButtonItem = backItem
 
     guard deviceHasTorch else {
       navigationItem.rightBarButtonItems = nil
