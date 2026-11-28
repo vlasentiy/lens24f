@@ -27,8 +27,8 @@
 | P02-005 | 2 | P2 | lens24f | `lib/scanned_card.dart` | `ScannedCard.fromMap` uses unchecked casts. | Harden in Phase 3 / channel layer. | open |
 | P02-006 | 2 | P2 | lens24f | `doc/INTEGRATION.md` | No note that `init`/`scan` require the main isolate (method channel). | Document in INTEGRATION. | fixed |
 | P02-007 | 2 | P2 | lens24f | `test/` | Missing tests for `invalid_license`, setup rethrows, null scan map. | Add in Phase 12. | fixed |
-| P03-001 | 3 | P1 | lens24f | `ios/.../Lens24fPlugin.swift` | If scanner presentation fails or VC dismissed without `finish`, `pendingResult` never completes; later scans return `already_scanning`. | Fix in Swift bridge + republish lens24f-ios XCFramework (deferred). | open |
-| P03-002 | 3 | P1 | lens24f | Native scan path | Camera permission denial: iOS `scan_failed` with message; Android generic `scan_failed`. No dedicated code for Settings UX. | New error code + Dart mapping before native (deferred). | open |
+| P03-001 | 3 | P1 | lens24f | `ios/.../Lens24fPlugin.swift` | If scanner presentation fails or VC dismissed without `finish`, `pendingResult` never completes; later scans return `already_scanning`. | Fix in Swift bridge + republish lens24f-ios XCFramework (deferred). (2026-10-19: lens24f `c2af609`; confirm Phase 19 F8–F9.) | mitigated |
+| P03-002 | 3 | P1 | lens24f | Native scan path | Camera permission denial: iOS `scan_failed` with message; Android generic `scan_failed`. No dedicated code for Settings UX. | New error code + Dart mapping before native (deferred). (2026-10-19: lens24f `7495835` `camera_permission_denied`; confirm F7.) | mitigated |
 | P03-003 | 3 | P1 | lens24f | `test/lens24f_method_channel_test.dart` | No test pinned `scanCard` wire argument keys. | Add Dart tests (Phase 3 handoff). | fixed |
 | P03-004 | 3 | P1 | lens24f | `initLicense` / `invalid_license` | Native invalid-license path lacked Dart/iOS/integration coverage. | Add tests (Phase 3 handoff); signed valid token → Phase 4. | fixed |
 | P03-005 | 3 | P2 | lens24f | `doc/INTEGRATION.md` | Scan without prior `init` runs evaluation mode; failed `init` leaves previous license state. | Document in INTEGRATION §3. | fixed |
@@ -47,7 +47,7 @@
 | P11-005 | 11 | P2 | lens24f | `example/test`, `integration_test` | Widget test is smoke-only; integration tests cover `init` only—not golden-path UI or `presentScanResult`. | Add example tests in remediate or Phase 12. | fixed |
 | P11-006 | 11 | P2 | lens24f | Example guide, INTEGRATION §5 | Android `CAMERA` comes from SDK manifest merge; example `AndroidManifest.xml` has no `uses-permission`; not explained in guide or §5. | Document merge behavior for integrators. | fixed |
 | P11-007 | 11 | P2 | lens24f | `example_lens24.dart` | Example does not note native `manual_input` message matches cancel text (see P03-007). | Clarify in guide or remediate pass. | fixed |
-| P04-001 | 4 | P0 | lens24f, lens24i | iOS bridge + `Lens24.xcframework` | License gate and eval watermark live only in public Swift (`Lens24LicenseGate`, `ScanCardViewController`); closed recognizer has no token check. `LENS24F_IOS_SOURCE=1` compiles editable gate against vendored binary. | Move verify + watermark into closed XCFramework; remove gate from public/pub; rebuild lens24f-ios. | open |
+| P04-001 | 4 | P0 | lens24f, lens24i | iOS bridge + `Lens24.xcframework` | License gate and eval watermark live only in public Swift (`Lens24LicenseGate`, `ScanCardViewController`); closed recognizer has no token check. `LENS24F_IOS_SOURCE=1` compiles editable gate against vendored binary. | Move verify + watermark into closed XCFramework; remove gate from public/pub; rebuild lens24f-ios. (2026-10-19: lens24f `18ec562`, lens24i `0fd873a`; no gate in pub Swift; RC1 needs Phase 19 F1/F2 on device.) | mitigated |
 | P04-002 | 4 | P1 | lens24f | `doc/INTEGRATION.md` §7, AUDIT_PLAN | Claims protection is strongest on iOS (closed binaries); enforcement is in open bridge until P04-001 fixed. | Reword to honest-use on both platforms until binary gate ships. | fixed |
 | P04-003 | 4 | P1 | lens24f, lens24a | Android path | Plugin Kotlin + MIT Maven SDK allow bypass (`setWatermarkEnabled(false)`, fork gate). Relates P00-007. | Product sign-off as accepted risk; Phase 21 terms. | mitigated |
 | P04-004 | 4 | P1 | lens24f | `Lens24LicenseVerifierTest.kt` | JVM unit test hits `android.util.Base64 not mocked`; valid native verify path untested on Android JVM. | Tink `subtle.Base64` or Robolectric + `org.json` on test classpath. | fixed |
@@ -58,7 +58,7 @@
 | P04-009 | 4 | P2 | lens24f | `Lens24TrialKeychain` | `SecItemAdd` status ignored; failed write → fresh trial each scan. | Fail closed or fallback when Keychain write fails. | fixed |
 | P04-010 | 4 | P2 | lens24f | Verifiers | Wrong-platform token (iOS-only on Android, etc.) returns `MALFORMED` not mismatch. | Clear error mapping for missing platform claim. | fixed |
 | P04-011 | 4 | P2 | lens24f | Token format `L24.1` | No `kid`; key rotation revokes all outstanding tokens; no offline revocation. | `L24.2` + key list; default expiring licenses (Phase 21). | mitigated |
-| P04-012 | 4 | P2 | lens24f | iOS watermark | Eval watermark is removable `UILabel` overlay. | Render inside recognizer (P04-001 epic). | open |
+| P04-012 | 4 | P2 | lens24f | iOS watermark | Eval watermark is removable `UILabel` overlay. | Render inside recognizer (P04-001 epic). (2026-10-19: watermark in Lens24 SDK `0fd873a`/`4757c56`.) | mitigated |
 | P04-013 | 4 | P2 | lens24f | `init` / scan | `applicationIdSuffix` or extension bundle mismatch at init → ignored init → silent trial. | Document; multi-id claims backlog. | fixed |
 | P05-001 | 5 | P1 | lens24f | `doc/INTEGRATION.md` | No integrator-responsibilities / PCI posture section for PAN, images, logging, retention. | Add §7 card data + scope guidance (Phase 5 exit). | fixed |
 | P05-002 | 5 | P2 | lens24a, lens24f | `CardImageCache` / `cacheDir` | SDK writes `lens24/card_image_*.jpg`; orphan if process dies before plugin reads result; JPEG also in Intent extras. | SDK cleanup on abandon; plugin sweeps stale files (mitigated in lens24f). | mitigated |
@@ -77,7 +77,7 @@
 | P18-007 | 18 | P2 | lens24f | Android R8 | ProGuard strips `Lens24LicenseGate`. | Integrator runs `flutter build apk --release`; no extra plugin keep rules expected. | mitigated |
 | P18-008 | 18 | P2 | lens24f, product | lens24f-ios | Redistribute XCFrameworks outside licensed apps. | LICENSE §2; enforcement Phase 21. | open |
 | P18-009 | 18 | P2 | lens24f | Flavors / suffix | Release build uses key for wrong applicationId / bundle id. | Pre-release checklist; P04-013. | mitigated |
-| P06-001 | 6 | P1 | lens24f, lens24f-ios | `lens24f.xcframework` v0.0.1 | Prebuilt bridge lacks Phase 4/5 Swift fixes until republish. | Bump version; publish new lens24f-ios tag (runbook). | open |
+| P06-001 | 6 | P1 | lens24f, lens24f-ios | `lens24f.xcframework` v0.0.1 | Prebuilt bridge lacks Phase 4/5 Swift fixes until republish. | Bump version; publish new lens24f-ios tag (runbook). (2026-10-19: lens24f-ios `v0.0.2`, `.lens24f-ios-tag` matches.) | fixed |
 | P06-002 | 6 | P1 | lens24f | `ios/lens24f.podspec` | Stale `Frameworks/` reused after plugin version bump. | `.lens24f-ios-tag` stamp in prepare_command. | fixed |
 | P06-003 | 6 | P1 | lens24f | `publish_lens24f_ios.sh` | `git tag -f` / `push -f` mutates released binaries. | Refuse existing tags; `--force-retag` emergency only. | fixed |
 | P06-004 | 6 | P1 | lens24i, lens24f-ios | XCFramework slices | Device-only `ios-arm64`; simulator builds fail; Lens24Sim not shipped. | Package simulator stub or document device-only (done in INTEGRATION). | open |
@@ -85,24 +85,24 @@
 | P06-006 | 6 | P2 | lens24f | `prepare_command` | No checksum on cloned lens24f-ios artifacts. | Phase 14 supply chain. | open |
 | P06-007 | 6 | P2 | lens24f | `lens24f_privacy` | Possible duplicate privacy bundle (pod resource + xcframework). | Verify on next device build after republish. | open |
 | P06-008 | 6 | P2 | lens24f | `doc/INTEGRATION.md` §4 | Missing simulator, SPM, prerequisites, size, export compliance. | INTEGRATION §4 expanded. | fixed |
-| P06-009 | 6 | P2 | lens24f | pub package | Swift bridge + license gate sources ship on pub/git path. | P04-001 binary gate epic. | open |
-| P07-001 | 7 | P1 | lens24f, lens24a | Maven `lens24:3.0.0` | Published artifact API behind plugin Kotlin (`CardImageCache`, `RESULT_CARD_IMAGE_URI`, watermark APIs); `useLocal=false` / customer path fails `:lens24f:compileDebugKotlin`. | Publish new lens24 Maven version; bump `lens24MavenVersion` in lens24f. | open |
+| P06-009 | 6 | P2 | lens24f | pub package | Swift bridge + license gate sources ship on pub/git path. | P04-001 binary gate epic. (2026-10-19: license gate removed from pub Swift `18ec562`.) | mitigated |
+| P07-001 | 7 | P1 | lens24f, lens24a | Maven `lens24:3.0.0` | Published artifact API behind plugin Kotlin (`CardImageCache`, `RESULT_CARD_IMAGE_URI`, watermark APIs); `useLocal=false` / customer path fails `:lens24f:compileDebugKotlin`. | Publish new lens24 Maven version; bump `lens24MavenVersion` in lens24f. (2026-10-19: lens24a `22c83c0`, lens24f `48abb39`; `:lens24f:compileDebugKotlin` OK with Maven `3.1.0`.) | fixed |
 | P07-002 | 7 | P2 | lens24f | `example/android/settings.gradle.kts` | Example always applies `lens24_include.gradle` (local SDK when sibling lens24a exists). | Document maintainer-only; INTEGRATION §5 + BINARY_DISTRIBUTION. | mitigated |
 | P07-003 | 7 | P2 | lens24f | `android/build.gradle` | Plugin `minSdk` 24 vs SDK `minSdk` 21 when built from lens24a. | Document effective floor API 24 in INTEGRATION §5. | fixed |
 | P07-004 | 7 | P2 | lens24f | `android/build.gradle` | Plugin AAR has no `consumerProguardFiles` for license gate (SDK ships consumer rules only). | Release APK evidence (P18-007); optional plugin rules in Phase 14. | open |
 | P07-005 | 7 | P2 | lens24f | `android/gradle.properties` | `lens24MavenVersion` only in plugin tree; customers pick up pin via lens24f release, not override. | Document in INTEGRATION §5 / BINARY_DISTRIBUTION. | fixed |
-| P08-001 | 8 | P1 | lens24a | `NumberRecognizer::CheckSum` | Android first-digit whitelist is 2/4/5 only; iOS also accepts 6 and 9 (Discover, UnionPay, RuPay, Maestro, etc.). | Port iOS whitelist to lens24a; ship with **P07-001** Maven release. | open |
+| P08-001 | 8 | P1 | lens24a | `NumberRecognizer::CheckSum` | Android first-digit whitelist is 2/4/5 only; iOS also accepts 6 and 9 (Discover, UnionPay, RuPay, Maestro, etc.). | Port iOS whitelist to lens24a; ship with **P07-001** Maven release. (2026-10-19: lens24a `89cad9c`; device scan confirmation pending.) | mitigated |
 | P08-002 | 8 | P1 | lens24a | CrossPlatform recognizers | Android lacks iOS crash hardening: `.at()` in Caffe lists, unchecked date indices, missing `ValidateROI`, weak Caffe batch guards; worker exceptions → `std::terminate`. | Port iOS null/bounds/ROI guards. | open |
 | P08-003 | 8 | P1 | lens24a | `RecognitionCore`, `RecognitionResult`, `TorchManager` | Android: `[this]` worker thread, unsynchronized `_edges`, non-atomic torch state, file-static date attempt counter, `SetRecognitionStatus` replaces flags (no mutex). | Port iOS snapshot, `shared_from_this`, atomics, mutex, OR status. | open |
 | P08-004 | 8 | P1 | lens24a | `RecognitionCore::Recognize` | Android flow differs: card image only in Number\|Date branch; unconditional `RecognitionDidFinish(Name)`; no torch-off on idle; `Deploy()` is `void`. | Align callback order and semantics with iOS. | open |
 | P08-005 | 8 | P1 | lens24i, lens24a | `DateRecognizer`, `NameRecognizer` | Date cascade: Android sorts by `levelWeights`; iOS truncates. Name: Android fixed `20×29` rect on `nameMat`; iOS uses `charSize` on `xLoc`. | Port Android date picker to iOS; port iOS name ROI to Android. | open |
-| P08-006 | 8 | P1 | lens24i, lens24a | `NumberRecognizer::CheckSum` | Rule `first==2 && second!=2` accepts only **22xx** on both; rejects Mastercard 2-series **23–27** (and most Mir). | Fix BIN/IIN range on both platforms. | open |
+| P08-006 | 8 | P1 | lens24i, lens24a | `NumberRecognizer::CheckSum` | Rule `first==2 && second!=2` accepts only **22xx** on both; rejects Mastercard 2-series **23–27** (and most Mir). | Fix BIN/IIN range on both platforms. (2026-10-19: lens24a `89cad9c`, lens24i `b636979`; device scan confirmation pending.) | mitigated |
 | P08-007 | 8 | P1 | lens24i, lens24a, process | `CrossPlatform/` | Forked duplicate trees with no sync; root cause of P08-001–005. | Single shared core + CI diff gate (**P00-009**). | open |
 | P08-008 | 8 | P2 | lens24i, lens24a, lens24f | Recognizer layout | 4×4 digit layout → 16-digit PAN only; no Amex (15), typical JCB/Diners, or 19-digit cards. | Document supported card scope (Phase 16). | open |
 | P08-009 | 8 | P2 | lens24a | Camera pipeline | CameraX targets **1280×720** only (`FALLBACK_RULE_NONE`); fixed YV12 geometry in core vs iOS dynamic NV12 stride. | Device matrix (Phase 19) or dynamic geometry like iOS. | open |
 | P08-010 | 8 | P2 | lens24i | `CaffeResources/*.caffemodel.gz` | iOS ships FP32 blobs (~2× gz size); Android FP16 `fp16_data` with identical decoded weights. | Adopt FP16 assets on iOS; ship with **P06-001** republish. | open |
 | P08-011 | 8 | P2 | lens24i, lens24a | `CrossPlatform/` headers | iOS copy omits author copyright blocks; Android `CV/canny.cpp` lacks OpenCV/Intel header iOS retains. | Restore notices; Phase 14 / 21 legal review. | open |
-| P09-001 | 9 | P1 | lens24i, lens24f | Shipped `Lens24.framework` | `vtool` reports **minos 15.6**; podspec, `Package.swift`, INTEGRATION §4, README claim **15.0** — dyld may refuse 15.0–15.5. | Align build + docs; `vtool` gate in `build_xcframework.sh`; ship **P06-001**. | open |
+| P09-001 | 9 | P1 | lens24i, lens24f | Shipped `Lens24.framework` | `vtool` reports **minos 15.6**; podspec, `Package.swift`, INTEGRATION §4, README claim **15.0** — dyld may refuse 15.0–15.5. | Align build + docs; `vtool` gate in `build_xcframework.sh`; ship **P06-001**. (2026-10-19: podspec `15.6`, INTEGRATION `8a9347c`; `vtool` minos 15.6 on vendored `Lens24`.) | fixed |
 | P09-002 | 9 | P1 | lens24i | `Lens24.mm` model cache | `getDecompressedPathForResource` uses unversioned `Caches/<name>` + shared `.tmp`; stale weights after SDK upgrade; concurrent race. | Version/hash cache keys; unique temp files. | open |
 | P09-003 | 9 | P1 | lens24i | GPUImage preview | OpenGL ES pipeline; exports 7 unprefixed `GPUImage*` classes from `Lens24` binary — collision with host apps. | `AVCaptureSession` + preview layer/Metal; drop vendored GPUImage. | open |
 | P09-004 | 9 | P1 | lens24i | `Lens24.mm` (~872 lines) | God object: camera, permissions, deploy, decompression, orientation, torch, overlay UI, labels. | Split facade + `CameraSource` / `ModelStore` / overlay views; enables **P04-001** gate placement. | open |
@@ -125,15 +125,15 @@
 | P10-006 | 10 | P1 | lens24a | JNI + Java singletons | `g_core`, static frame buffers; `RecognitionCore` / `RecognitionCoreNdk` singleton; static callbacks race `sInstance` without lock. | Document one-scanner-per-process; or scoped lifecycle. | open |
 | P10-007 | 10 | P1 | lens24a | `CrossPlatform/`, OpenCV headers | Working tree removes author copyright lines (58 files); `my-public-key.asc` untracked, not gitignored. | Do not commit without Phase 15 review; gitignore key file. | open |
 | P10-008 | 10 | P1 | lens24a | Tests / CI | No `sdk/src/test`, `androidTest`, or `.github/workflows`. | Phase 18 strategy; JNI/YUV/deploy fixtures. | open |
-| P10-009 | 10 | P1 | lens24a | Public API | No metalava/japicmp; `CHANGELOG` vs Maven 3.0.0; `CardImageCache` etc. public without `@RestrictTo` — **P07-001** root cause. | API check in release; restrict internals. | open |
+| P10-009 | 10 | P1 | lens24a | Public API | No metalava/japicmp; `CHANGELOG` vs Maven 3.0.0; `CardImageCache` etc. public without `@RestrictTo` — **P07-001** root cause. | API check in release; restrict internals. (2026-10-19: lens24a `22c83c0` SDK 3.1.0; japicmp backlog remains.) | mitigated |
 | P10-010 | 10 | P1 | lens24a | `RenderThread`, `CameraManager`, UI | God classes (583/480/421/416/407 lines); camera → static `RecognitionCore` with no boundary. | `FrameSource` + recognizer facade + presenter (**P09-004** parallel). | open |
 | P10-011 | 10 | P2 | lens24a | `ScanCardActivity` | JPEG `byte[]` in `RESULT_CARD_IMAGE` + path — binder / `TransactionTooLarge` risk; plugin reads bytes. | URI/path only (**P05-002**). | open |
 | P10-012 | 10 | P2 | lens24a | Camera / `ProcessFrameThread` | Per-frame `byte[]` alloc; analysis executor never shut down; torch unsynchronized; `processFrame` ignores `mActive`; spurious wakeup → NPE. | Pool buffers; shutdown executor; sync torch. | open |
 | P10-013 | 10 | P2 | lens24a | `proguard-customer.pro` | Keeps `RecognitionCore` + `intent.**` only; JNI callbacks on `RecognitionCoreNdk` rely on defaults. | Explicit `@Keep` class keep; **P07-004**. | open |
 | P10-014 | 10 | P2 | lens24a | `RecognitionCoreDelegate.cpp` | `ClearJniException` swallows callback errors; `ThrowNew` on worker then cleared; local ref churn; card preview `RGB_565`. | Log/clear policy; delete locals; ARGB for card image. | open |
 | P10-015 | 10 | P2 | lens24a | `ScanCardCallback` | `Log.i` of `card.toString()` in release (holder + expiry) — escalates **P05-003** for native integrators. | `BuildConfig.DEBUG` guard or remove. | open |
-| P17-001 | 17 | P1 | lens24f, lens24i | INTEGRATION §4, podspec, example guide | Docs claim iOS **15.0**; shipped `Lens24` binary **minos 15.6** — doc coherence facet of **P09-001**. | Align deployment target + docs; republish **P06-001**. | open |
-| P17-002 | 17 | P1 | lens24f | INTEGRATION §5, §6 | Maven **3.0.0** presented as customer path; current plugin does not compile against published AAR — doc coherence facet of **P07-001**. | Republish lens24 + bump pin; note in §6 table. | open |
+| P17-001 | 17 | P1 | lens24f, lens24i | INTEGRATION §4, podspec, example guide | Docs claim iOS **15.0**; shipped `Lens24` binary **minos 15.6** — doc coherence facet of **P09-001**. | Align deployment target + docs; republish **P06-001**. (2026-10-19: lens24f `8a9347c` + podspec 15.6.) | fixed |
+| P17-002 | 17 | P1 | lens24f | INTEGRATION §5, §6 | Maven **3.0.0** presented as customer path; current plugin does not compile against published AAR — doc coherence facet of **P07-001**. | Republish lens24 + bump pin; note in §6 table. (2026-10-19: pin `3.1.0`, compile verified with **P07-001**.) | fixed |
 | P17-003 | 17 | P1 | lens24i | `README.md` | SPM “recommended for Flutter”; lens24f INTEGRATION §4 says SPM not supported — facet of **P09-015**. | Maintainer README banner → lens24f INTEGRATION. | open |
 | P17-004 | 17 | P1 | lens24a | `README.md` | Badge **API 21+** vs lens24f effective **minSdk 24** (INTEGRATION §5 fixed for Flutter). | Update lens24a README when publishing SDK. | open |
 | P17-005 | 17 | P1 | lens24a | `CHANGELOG.md` | Stops at **1.1.0**; Maven ships **3.0.0** — facet of **P10-009**. | Maintain CHANGELOG with Maven releases. | open |
@@ -147,7 +147,7 @@
 | P17-013 | 17 | P2 | lens24a, lens24f | Product boundary | lens24a README documents **`lens24-lite`**; lens24f docs silent on lite vs full Maven coord. | Document Flutter uses full `lens24` only. | open |
 | P17-014 | 17 | P2 | lens24f | `CHANGELOG.md` | `## Unreleased` empty while audit/doc work accumulated pre-GA. | Release-notes pass before pub bump. | open |
 | P17-015 | 17 | P2 | lens24i | `README.md` | Source links mix `Lens24` vs `Lens24_iOS` GitHub URLs. | Single canonical repo URL in maintainer README. | open |
-| P21-001 | 21 | P1 | lens24f, lens24f-ios, lens24i | iOS distribution notices | No `THIRD_PARTY_NOTICES` in lens24f-ios; lens24i has no LICENSE; PayCards/MIT lineage — contradicts LICENSE §3. | Ship notices with binaries; credit upstream authors. | open |
+| P21-001 | 21 | P1 | lens24f, lens24f-ios, lens24i | iOS distribution notices | No `THIRD_PARTY_NOTICES` in lens24f-ios; lens24i has no LICENSE; PayCards/MIT lineage — contradicts LICENSE §3. | Ship notices with binaries; credit upstream authors. (2026-10-19: lens24f-ios `THIRD_PARTY_NOTICES` + `e1d965d`; lens24i root LICENSE still **P14-002**.) | mitigated |
 | P21-002 | 21 | P1 | lens24f, lens24f-ios, lens24i | Licensor + framework ID | `lens24f-ios` LICENSE says “Vlasentiy”; shipped `CFBundleIdentifier` is legacy `com.walletone.ios.Lens24`. Canonical licensor **Vlas Artanov**; rename to `io.github.vlasentiy.lens24` + `.ErrorDomain` in `Lens24.mm` + `project.pbxproj` with **P06-001**. | Unify licensor name; bundle rename (**P09-008**). | open |
 | P21-003 | 21 | P1 | lens24f | `LICENSE` | No term, scope (app-ID pairs), support/updates, termination, refunds, governing law; EULA vs LICENSE unclear. | Master license + order form (Phase 21 checklist). | open |
 | P21-004 | 21 | P1 | lens24f | `issue_license.dart` | Default perpetual token (`--days` optional); no offline revocation — refunds/chargebacks unenforceable. | Default annual `exp`; renewal flow (**P04-011**). | open |
@@ -162,19 +162,19 @@
 | P21-013 | 21 | P2 | lens24f, product | SKUs | One token = one iOS + one Android ID; flavors/extensions undefined in pricing. | Define SKUs for extra IDs / annual seats. | open |
 | P21-014 | 21 | P2 | lens24f | Billing privacy | No licensor privacy policy; Paddle vs Payoneer controller roles not documented. | Privacy policy + DPA posture for checkout. | open |
 | P21-015 | 21 | P2 | lens24f | Tax / invoices | No runbook for Paddle VAT (MoR) vs Payoneer enterprise invoices (EU B2B reverse charge). | Sales-ops checklist item 6. | open |
-| P14-001 | 14 | P1 | lens24f, lens24f-ios | iOS distribution | Customer XCFrameworks ship without bundled third-party notice file — supply-chain facet of **P21-001**. | `THIRD_PARTY_NOTICES` with lens24f-ios republish. | open |
+| P14-001 | 14 | P1 | lens24f, lens24f-ios | iOS distribution | Customer XCFrameworks ship without bundled third-party notice file — supply-chain facet of **P21-001**. | `THIRD_PARTY_NOTICES` with lens24f-ios republish. (2026-10-19: lens24f-ios `c7bd6ec`.) | fixed |
 | P14-002 | 14 | P1 | lens24i, lens24a | Copyright / LICENSE | lens24i has no root LICENSE; lens24a WT removes author headers (58 files); **P08-011**, **P10-007**. | Restore notices; lens24i LICENSE. | open |
 | P14-003 | 14 | P1 | lens24i, lens24a | Vendored native CVE posture | OpenCV **3.0**, protobuf **2.x**, Caffe fork in shipped binaries; no CVE monitoring — **P09-012**. | Qualitative track + upgrade path; Core ML backlog. | open |
 | P14-004 | 14 | P1 | lens24i, lens24a, process | SBOM | No generated SBOM; dual `CrossPlatform/` trees — **P08-007**. | Maintainer SBOM template → SPDX in CI (**P14-012**). | open |
 | P14-005 | 14 | P2 | lens24f | `prepare_command` | lens24f-ios clone on `pod install` without checksum — **P06-006**. | Tag pin + checksum gate in Phase 12 CI. | open |
-| P14-006 | 14 | P2 | lens24a | Secrets hygiene | `my-public-key.asc` untracked, not in `.gitignore` — **P10-007**. | Add to `.gitignore`; never commit. | open |
+| P14-006 | 14 | P2 | lens24a | Secrets hygiene | `my-public-key.asc` untracked, not in `.gitignore` — **P10-007**. | Add to `.gitignore`; never commit. (2026-10-19: lens24a `ddbcc77`.) | fixed |
 | P14-007 | 14 | P2 | lens24i | Binary provenance | `Lens24.xcframework` / frameworks tracked in git — **P09-013**. | CI-built artifacts only. | open |
 | P14-008 | 14 | P2 | lens24f | `pubspec.yaml` | `LicenseRef-Lens24-Commercial-1.0`; pub.dev reads root LICENSE — **P21-012**. | Document for integrators; optional SPDX. | open |
 | P14-009 | 14 | P2 | lens24f | ProGuard | Plugin AAR lacks `consumerProguardFiles` for license gate — **P07-004**. | Optional consumer rules in plugin. | open |
 | P14-010 | 14 | P2 | lens24f, product | MIT recognizer public | `vlasentiy/Lens24` MIT source vs commercial lens24f wrap — **P00-007**. | Product/legal clarity in THIRD_PARTY_NOTICES. | open |
 | P14-011 | 14 | P2 | lens24a | Positive control | AAR bundles `assets/licenses/` (`LICENSE.md`, `LICENSE-ThirdParty.txt`). | Point Flutter integrators to merged SDK notices. | open |
 | P14-012 | 14 | P2 | lens24f, lens24i, lens24a | Automation | No `.github/workflows` for deps/SBOM/CVE — **P00-009**. | Minimal CI in Phase 12. | open |
-| P12-001 | 12 | P1 | lens24f, lens24i, lens24a | CI | No `.github/workflows` in any repo — **P00-009**, **P14-012**. | Proposed GHA in Phase 12 section. | open |
+| P12-001 | 12 | P1 | lens24f, lens24i, lens24a | CI | No `.github/workflows` in any repo — **P00-009**, **P14-012**. | Proposed GHA in Phase 12 section. (2026-10-19: lens24f `e63cd34` `.github/workflows/ci.yml`; lens24a/lens24i still none.) | mitigated |
 | P12-002 | 12 | P1 | lens24a | Tests | Zero `sdk/src/test` / `androidTest` — **P10-008**. | YuvUtils JVM; JNI/deploy fixtures. | open |
 | P12-003 | 12 | P1 | lens24i | Tests | No XCTest; CrossPlatform untested — **P09-005**. | Frame fixture target; simulator backlog. | open |
 | P12-004 | 12 | P1 | lens24f | Native bridge | Kotlin/Swift Activity-result → scan map untested — **P03-011**. | Robolectric or instrumented mapping tests. | open |
@@ -184,9 +184,9 @@
 | P12-008 | 12 | P2 | lens24f | CI hygiene | No `license_vectors.json` sync check or `pub publish --dry-run` on PR — **P14-012**. | Add to proposed workflow. | open |
 | P12-009 | 12 | P2 | lens24f, product | Device QA | Real scan + camera not automatable in default CI. | Phase 19 manual script. | open |
 | P12-010 | 12 | P2 | lens24f | Positive control | **21** `flutter test` + JVM `Lens24LicenseVerifierTest` / plugin tests; shared vectors **P04-005**; P0 mock flows at Dart channel. | Keep in tier-1 CI. | open |
-| P13-001 | 13 | P1 | lens24f | `Lens24fPlugin.kt` | `:lens24f:lintDebug` **fails**: `RestrictedApi` on `IntentUtils.getParcelableExtra` in `onActivityResult` (line ~186); `@Suppress` only on `applyFrameColor`. | Extend `@Suppress("RestrictedApi")` or use supported parcelable API; gate lint in Phase 12 CI. | open |
+| P13-001 | 13 | P1 | lens24f | `Lens24fPlugin.kt` | `:lens24f:lintDebug` **fails**: `RestrictedApi` on `IntentUtils.getParcelableExtra` in `onActivityResult` (line ~186); `@Suppress` only on `applyFrameColor`. | Extend `@Suppress("RestrictedApi")` or use supported parcelable API; gate lint in Phase 12 CI. (2026-10-19: `:lens24f:lintDebug` pass.) | fixed |
 | P13-002 | 13 | P1 | lens24a | `sdk` lint | `:sdk:lint` **fails** (2× `NewApi`): `MenuItem#setContentDescription` (API 26), `windowLightStatusBar` in `values/styles.xml` (API 23) vs `minSdk 21`. | `values-v23`/`v26` splits or `@RequiresApi`; maintainer SDK surface only. | open |
-| P13-003 | 13 | P2 | lens24f | `dart analyze` | `lib test`: **2 info** — unnecessary `material.dart` import in channel test; `use_full_hex_values_for_flutter_colors`. | Auto-fix; treat `info` as CI warning if desired. | open |
+| P13-003 | 13 | P2 | lens24f | `dart analyze` | `lib test`: **2 info** — unnecessary `material.dart` import in channel test; `use_full_hex_values_for_flutter_colors`. | Auto-fix; treat `info` as CI warning if desired. (2026-10-19: `dart analyze lib test` — no issues.) | fixed |
 | P13-004 | 13 | P2 | lens24f | `dart format` | `dart format --set-exit-if-changed` would rewrite **11** files (4 under `test/`/`tool/`, 7 under `example/`). | Run `dart format .` before release / add format check to **P12-001** CI. | open |
 | P13-005 | 13 | P2 | lens24f | `analysis_options.yaml` | Root + example add `analyzer.exclude` for `android/**`, `ios/**`, `build/**` (local unstaged at audit); avoids analyzing native trees. | Commit excludes; align example with package. | open |
 | P13-006 | 13 | P2 | lens24f | Phase 2 log | Phase 2 still claims `dart analyze lib test` — no issues; test layer now has 2 infos (**P13-003**). | Refresh Phase 2 note or accept infos-only drift. | open |
@@ -198,7 +198,7 @@
 | P15-002 | 15 | P1 | lens24a, lens24i | Cold start | Model **deploy/decompress** on first scan (`InitLibraryFragment` / iOS `deployWithMode`); loading UI; no latency SLA. | Publish target bands after Phase 19 measurement. | open |
 | P15-003 | 15 | P1 | lens24a | Memory | Peak heap during scan unbounded in docs; per-frame `byte[]` alloc — **P10-012**; Caffe + camera buffers. | Profiler + `dumpsys meminfo`; fix alloc backlog separately. | open |
 | P15-004 | 15 | P2 | lens24f | APK baseline | Example release APK **~61.7 MB** (Phase 18) used **local** lens24a — not Maven-only customer baseline. | `flutter build apk --analyze-size` on customer path. | open |
-| P15-005 | 15 | P2 | lens24f | IPA docs | INTEGRATION §4 **~10 MB** IPA delta without measurement recipe (slice/device variance). | Proposed INTEGRATION snippet in Phase 15. | open |
+| P15-005 | 15 | P2 | lens24f | IPA docs | INTEGRATION §4 **~10 MB** IPA delta without measurement recipe (slice/device variance). | Proposed INTEGRATION snippet in Phase 15. (2026-10-19: lens24f `8a9347c`.) | fixed |
 | P15-006 | 15 | P2 | lens24a, lens24i | Torch / battery | `kNonTorchTries` **10** (`TorchManager.cpp`); torch from render + main — **P08-003**. | Low-light manual script Phase 19. | open |
 | P15-007 | 15 | P2 | lens24f | Profiling | No iOS Simulator perf path — **P06-004**; device-only Instruments. | Document in integrator perf notes. | open |
 | P15-008 | 15 | P2 | lens24f | Integrator docs | No `flutter build apk --analyze-size` / IPA size how-to in INTEGRATION. | Add § in future doc pass (outline in log). | open |
@@ -207,7 +207,7 @@
 | P16-001 | 16 | P0 | lens24f, product | Primary scan flow | **Waived:** success path is **live camera preview** (inherently visual); no alternative non-visual scan completion in SDK. Integrators must disclose limits; chrome controls (back, torch, manual) remain testable — Phase 19. | Document waiver in Phase 16; no P0 ship blocker on camera-first design. | waived |
 | P16-002 | 16 | P1 | lens24f | `ScanCardViewController.swift` | Hard-coded English `accessibilityLabel` for back/torch (~258–291); not exposed via `CardScanLocalization`. | Extend API or use localized system strings; rebuild lens24f-ios. | open |
 | P16-003 | 16 | P1 | lens24a | `values/strings.xml` | SDK defaults English-only (`values/`); flash/menu `contentDescription` from `@string` — not overridable except hints/title/manual via scan request. | `values-xx` in SDK or document integrator override limits. | open |
-| P16-004 | 16 | P2 | lens24f | `doc/INTEGRATION.md` | No `CardScanLocalization` or a11y expectations (dartdoc on `CardScanLocalization` only). | Proposed snippet in Phase 16 section. | open |
+| P16-004 | 16 | P2 | lens24f | `doc/INTEGRATION.md` | No `CardScanLocalization` or a11y expectations (dartdoc on `CardScanLocalization` only). | Proposed snippet in Phase 16 section. (2026-10-19: lens24f `8a9347c`.) | fixed |
 | P16-005 | 16 | P2 | lens24a, lens24f | Dynamic type | Fixed hint 16sp (`lens24_hint_text_size`); iOS bridge hint labels without documented Dynamic Type support. | `sp` scaling / `UIFontMetrics` in backlog. | open |
 | P16-006 | 16 | P2 | lens24a, lens24i | RTL | No RTL locale resources or layout audit; centered frame gravity — **untested** for mirroring. | Manual RTL device test Phase 19. | open |
 | P16-007 | 16 | P2 | lens24f | Haptics | `vibrationEnabled` success feedback without required non-visual cue for TalkBack/VoiceOver users. | Optional accessibility announcement on success (native). | open |
@@ -2089,10 +2089,10 @@ Audit-only: no `doc/MANUAL_QA.md`, Maestro flows, or code fixes.
 
 ### Release decision (go / no-ship)
 
-| Verdict | **NO-SHIP** for RC1 and GA as of consolidation date |
+| Verdict | **NO-SHIP** for RC1 and GA as of Step 9 (2026-10-19) — see Phase 20b |
 |---------|--------------------------------------------------------|
-| **Primary blockers** | **P04-001** (open P0 — iOS license gate in public Swift); **P07-001** (customer Maven path does not compile plugin); **P06-001** (stale lens24f-ios bridge binaries) |
-| **RC1 flip conditions** | P0 = 0; Maven republish + pin (**P07-001**); lens24f-ios republish (**P06-001**, bundling **P09-001** minos, **P21-002** bundle ID); Phase 19 block **A** passes on physical devices |
+| **Primary blockers** | **P04-001** (mitigated — binary gate landed; Phase 19 F1/F2 device sign-off pending); **P19-002** (block A checklist not yet executed); GA commercial items **P21-002** … **P21-009** |
+| **RC1 flip conditions** | Treat **P04-001** as closed only after Phase 19 block **A** (F1/F2/F8/F9) on physical devices; **P07-001** / **P06-001** remediated in tree (Maven `3.1.0`, lens24f-ios `v0.0.2`) |
 | **GA flip conditions** | RC1 met **and** every **customer-path** canonical P1 below fixed or entered in accepted-risk register with owner + review date |
 
 **Gate policy (recorded):** RC1 requires **P0 = 0**. GA requires **P0 = 0** and all customer-path P1 canonicals **fixed or formally accepted** (strict).
@@ -2101,9 +2101,9 @@ Audit-only: no `doc/MANUAL_QA.md`, Maestro flows, or code fixes.
 
 | Severity | open | mitigated | fixed / waived | Notes |
 |----------|------|-----------|----------------|-------|
-| **P0** | 1 | — | 4 fixed; **P16-001** waived | Open: **P04-001** |
-| **P1** | 57 | 5 | — | Facets deduped below (~35 canonical themes) |
-| **P2** | 100 | — | — | Backlog; tie to epics |
+| **P0** | 0 | 1 (**P04-001**) | 4 fixed; **P16-001** waived | RC1: confirm **P04-001** on device before counting P0 closed |
+| **P1** | 43 | 12 | 25 fixed | Step 9 status refresh 2026-10-19; counts from master table `Status` column |
+| **P2** | 94 | 13 | 30 fixed | Backlog; tie to epics |
 
 **Phase 20 note:** **P19-001** (manual QA artifact missing) is **addressed** by the Phase 19 section and release paste block; master row left **open** for traceability.
 
@@ -2207,21 +2207,109 @@ flowchart LR
 
 ### Accepted-risk register (stub — fill before GA)
 
-| ID | Rationale | Owner | Review date | Status |
-|----|-----------|-------|-------------|--------|
-| P04-003 | MIT Android SDK fork can strip plugin gate; product relies on contract + honest-use | | | Proposed accept |
-| P00-007 | Public MIT recognizer core vs closed iOS packaging | | | Proposed accept |
-| P06-004 | No iOS Simulator with current XCFrameworks; documented in INTEGRATION | | | Proposed accept |
-| | | | | |
+Superseded by the filled register in **Phase 20b — GA readiness (Step 9)** below.
 
 ### Phase 20 summary
 
 | Item | Outcome |
 |------|---------|
 | Deduped themes | ~12 canonical clusters |
-| Ship verdict | **NO-SHIP** until RC1 conditions met |
-| Next work | Agent session **1** (lens24f lint/CI) or optional **Phase O1** |
+| Ship verdict | **NO-SHIP** until RC1 + GA conditions met (see Phase 20b) |
+| Next work | Phase 19 block **A**; GA commercial checklist; optional **Phase O1** |
 
-Audit-only: no master-table status edits, no code changes.
+Step 9 (2026-10-19): master-table statuses refreshed for remediated items; see **Phase 20b**.
 
-**Next:** Optional **Phase O1** — Flutter plugin development and long-term support; otherwise begin **Agent session 1** from PR slicing above.
+**Next:** Execute Phase 19 block **A** for RC1; complete Phase 20b GA checklist before GA; optional **Phase O1** handbook.
+
+---
+
+## Phase 20b — GA readiness (Step 9)
+
+**Tier:** A  
+**Status:** Complete (audit-doc 2026-10-19)  
+**Exit criteria:** Customer-path P1 fix vs accept decisions recorded; accepted-risk register filled; GA legal/commercial checklist drafted — **met** (engineering view only; not legal advice).
+
+### Verification evidence (2026-10-19, lens24f)
+
+| Check | Result |
+|-------|--------|
+| `dart analyze lib test` | Pass (no issues) |
+| `flutter test` | Not run locally — `pubspec.yaml` SDK `3.13.5` vs host Dart `3.10.9`; CI/local Flutter 3.47.x expected |
+| `:lens24f:lintDebug`, `:lens24f:testDebugUnitTest` | Pass |
+| `:lens24f:compileDebugKotlin` with `useLocal=false`, Maven `io.github.vlasentiy:lens24:3.1.0` | Pass |
+| Pub Swift: no `Lens24LicenseGate` / `Lens24LicenseVerifier` in `ios/lens24f/Sources` | Pass |
+| `ios/lens24f.podspec` platform | `15.6` |
+| `vtool` minos on vendored `Lens24.framework` | `15.6` |
+| `ios/Frameworks/.lens24f-ios-tag` | `v0.0.2` |
+| lens24f-ios `LICENSE` + `THIRD_PARTY_NOTICES` | Vlas Artanov; file present |
+| lens24i bundle ID (`walletone`) | Still **P21-002** open |
+
+### GA verdict
+
+| Verdict | **NO-SHIP** for GA |
+|---------|-------------------|
+| **RC1 (remaining)** | Phase 19 block **A** executed and signed off; confirm **P04-001** on device (status `mitigated` until F1/F2 pass) |
+| **GA (remaining)** | Commercial/legal items below; customer-path P1s not accepted or fixed; **P21-008** pricing decision open |
+
+### Customer-path canonical P1 — GA decision table
+
+| Canonical | GA decision | Evidence / gap | Owner |
+|-----------|-------------|----------------|-------|
+| **P04-001** | Must close for RC1 (then GA) | Binary gate in Lens24 SDK; pub Swift clean | Maintainer — device QA |
+| **P07-001**, **P06-001**, **P09-001**, **P17-001**, **P17-002** | Fixed in tree | Maven `3.1.0`, lens24f-ios `v0.0.2`, docs/podspec | Maintainer |
+| **P03-001**, **P03-002** | Fix before GA (or accept with risk) | Code landed; Phase 19 F7–F9 | Maintainer |
+| **P08-001**, **P08-006** | Fix before GA | C++ parity commits; card-type device proof | Maintainer |
+| **P12-001** | Must fix (lens24f scope) | `ci.yml` present; enable Maven-only job; lens24a/lens24i CI post-GA | Maintainer |
+| **P19-002** | Must fix | [PHASE_19_BLOCK_A_CHECKLIST.md](PHASE_19_BLOCK_A_CHECKLIST.md) prepared; not filled | Tester |
+| **P21-001** | Must fix or legal sign-off | lens24f-ios notices shipped; **P14-002** lens24i LICENSE/headers | Vlas Artanov |
+| **P21-002** | **Must fix** | `com.walletone.ios.Lens24` in lens24i; republish lens24f-ios after rename | Vlas Artanov |
+| **P21-003** | **Must fix** | LICENSE lacks term, scope, support, termination, refunds, governing law | Vlas Artanov + counsel |
+| **P21-004** | **Must fix** | `issue_license.dart` default perpetual (`--days` optional) | Vlas Artanov |
+| **P21-005** | **Must fix** | No issuance ledger | Vlas Artanov |
+| **P21-008** | **Must fix** (decision open) | INTEGRATION quote-only vs hybrid Paddle — see checklist §3 | Vlas Artanov |
+| **P21-009** | **Must fix** | Manual fulfillment; no published SLA | Vlas Artanov |
+| **P04-003** | **Accepted risk** | MIT Android SDK bypass; contract + honest-use | See register |
+| **P00-007** | **Accepted risk** | Public MIT recognizer core | See register |
+| **P06-004** | **Accepted risk** | Device-only iOS XCFrameworks; INTEGRATION §4 | See register |
+| **P08-007**, **P09-002**–**004**, **P10-001**–**006**, **P10-010**, **P14-003**, **P14-004** | Post-GA | Maintainer epics | Maintainer |
+
+### Accepted-risk register (fill owner sign-off before GA)
+
+| ID | Rationale | Owner | Review date | Status | Signed |
+|----|-----------|-------|-------------|--------|--------|
+| **P04-003** | MIT Android Maven SDK + plugin Kotlin allow stripping the license gate; mitigation is LICENSE §2, honest-use (INTEGRATION §8), and commercial contract—not technical DRM on Android. | Vlas Artanov | 2027-01-19 | Accepted (pending owner sign-off) | |
+| **P00-007** | Public MIT `vlasentiy/Lens24` ships recognizer core/assets; commercial product value is bridge, licensing, support, and closed iOS distribution. Document in notices and sales materials. | Vlas Artanov | 2027-01-19 | Accepted (pending owner sign-off) | |
+| **P06-004** | No iOS Simulator slice in shipped XCFrameworks; physical device required. Documented in INTEGRATION §4; revisit with **P09-014** if simulator stub ships. | Vlas Artanov | 2027-01-19 | Accepted (pending owner sign-off) | |
+
+### GA legal and commercial checklist
+
+- [ ] **Notices (P21-001 / P14-001):** lens24f-ios `THIRD_PARTY_NOTICES` retained with releases. **Remaining:** lens24i root LICENSE; restore copyright headers (**P14-002**, **P08-011**, **P10-007**).
+- [ ] **LICENSE terms (P21-003):** Add term, licensed app-ID pairs, support/updates, termination, refunds/chargebacks vs offline tokens, governing law; clarify EULA vs order form. State **30-day** in-app trial in §4 (**P21-010**). **Requires legal review.**
+- [ ] **Pricing (P21-008) — open decision:**
+  - **Option A (hybrid):** Public Paddle tiers; rewrite INTEGRATION [Commercial licensing](INTEGRATION.md) (fees paragraph); publish ToS, refund policy, privacy policy (**P21-014**).
+  - **Option B (quote-only):** No public self-serve tiers; update Phase 21 sales-model text to match INTEGRATION; enterprise quotes only.
+  - Record: decision owner __________ · due date __________
+- [ ] **Issuance ops:** Default `--days 365` in `tool/issue_license.dart`; customer/order ledger template (**P21-005**); refund/chargeback runbook for non-revocable tokens (**P21-004**); fulfillment SLA (**P21-009**).
+- [ ] **Identity (P21-002):** Rename framework bundle ID to `io.github.vlasentiy.lens24` in `Lens24.mm` + `project.pbxproj`; rebuild and tag lens24f-ios.
+- [ ] **CI (P12-001):** lens24f workflow on push after remote publish; uncomment Maven-only `compileDebugKotlin` job in [ci.yml](../.github/workflows/ci.yml) before GA gate.
+
+### Post-GA P2 backlog (suggested order)
+
+1. **P08-007** — Single CrossPlatform tree (+ **P08-002**–**005**, **P14-004**, **P00-006**).
+2. **P09-004**, **P10-010** — Split god objects (iOS `Lens24.mm`, Android camera/recognizer).
+3. **P14-003** — OpenCV 3.0 / protobuf 2.x CVE posture and upgrade path.
+4. **P09-002**, **P10-003** — Model cache versioning and atomic deploy.
+5. **P05-003**, **P05-004**, **P10-015** — PII in logs/`toString` (escalate if PCI posture tightens).
+6. **P16-003**, **P16-009** — SDK default strings and eval watermark localization.
+7. **P21-011**–**P21-015** — Trial persistence docs, pubspec license ref, SKUs, billing privacy, tax runbook.
+
+### Phase 20b summary
+
+| Item | Outcome |
+|------|---------|
+| Master table | 25 P1 **fixed**, 12 P1 **mitigated** (Step 9 evidence) |
+| Accepted risks | 3 proposed accepts with review date 2027-01-19 |
+| GA blockers | **P21-002**–**P21-009**, **P19-002**, remaining **P03**/**P08** device proof, **P21-008** decision |
+| Next | RC1: Phase 19 block **A**; GA: legal checklist + owner sign-off on accepted risks |
+
+Audit-doc only in this step; no LICENSE or INTEGRATION edits.

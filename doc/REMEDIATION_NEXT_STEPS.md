@@ -307,6 +307,7 @@ I will run on device; you prepare a markdown checklist I can fill in.
 |--|--|
 | **Mode** | **Plan** (legal/commercial checklist); **Agent** only for doc/LICENSE edits you approve |
 | **Model** | **Tier A** — Opus/Sonnet for commercial + risk register; not a substitute for a lawyer |
+| **Done** | 2026-10-19 — see [AUDIT_LOG.md Phase 20b](AUDIT_LOG.md#phase-20b--ga-readiness-step-9) (accepted-risk register, GA checklist, master-table status refresh). |
 
 **What:** Finish customer-path P1s or accept risk with owner + date; commercial docs (**P21-003**, **P21-008**). After you push, remote CI (**P12-001** from step 2) can gate PRs—until then, keep running the same commands locally.
 
