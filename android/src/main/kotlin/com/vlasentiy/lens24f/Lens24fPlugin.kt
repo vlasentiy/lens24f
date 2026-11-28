@@ -1,9 +1,12 @@
 package com.vlasentiy.lens24f
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.util.Base64
+import com.vlasentiy.lens24f.license.Lens24LicenseGate
+import com.vlasentiy.lens24f.license.Lens24ScanAccess
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
@@ -23,15 +26,16 @@ class Lens24fPlugin :
     ActivityAware,
     PluginRegistry.ActivityResultListener {
     private lateinit var channel: MethodChannel
+    private lateinit var applicationContext: Context
+    private lateinit var licenseGate: Lens24LicenseGate
     private var activity: Activity? = null
     private var activityBinding: ActivityPluginBinding? = null
     private var pendingResult: Result? = null
-
-    /** Set via `initLicense`; verified before scan in a later release. */
-    @Suppress("unused")
     private var storedLicense: String? = null
 
     override fun onAttachedToEngine(flutterPluginBinding: FlutterPlugin.FlutterPluginBinding) {
+        applicationContext = flutterPluginBinding.applicationContext
+        licenseGate = Lens24LicenseGate(applicationContext)
         channel = MethodChannel(flutterPluginBinding.binaryMessenger, "lens24f")
         channel.setMethodCallHandler(this)
     }
@@ -54,10 +58,21 @@ class Lens24fPlugin :
         result: Result
     ) {
         val raw = call.argument<Any?>("license")
+        val applicationId = applicationContext.packageName
         storedLicense =
             when (raw) {
                 null -> null
-                is String -> raw.trim().ifEmpty { null }
+                is String -> {
+                    val trimmed = raw.trim().ifEmpty { null }
+                    if (trimmed != null) {
+                        val error = licenseGate.validateInitLicense(trimmed, applicationId)
+                        if (error != null) {
+                            result.error("invalid_license", error, null)
+                            return
+                        }
+                    }
+                    trimmed
+                }
                 else -> {
                     result.error("invalid_license", "License must be a string.", null)
                     return
@@ -80,7 +95,20 @@ class Lens24fPlugin :
             return
         }
 
+        val access = licenseGate.resolveScanAccess(storedLicense, activity.packageName)
+        when (access) {
+            is Lens24ScanAccess.Denied -> {
+                result.error("license_required", access.message, null)
+                return
+            }
+            Lens24ScanAccess.Licensed -> Unit
+            Lens24ScanAccess.Trial -> Unit
+        }
+
+        val showWatermark = access is Lens24ScanAccess.Trial
+
         val builder = ScanCardIntent.Builder(activity)
+        builder.setWatermarkEnabled(showWatermark)
         call.argument<Boolean>("scanExpirationDate")?.let { builder.setScanExpirationDate(it) }
         call.argument<Boolean>("scanCardHolder")?.let { builder.setScanCardHolder(it) }
         call.argument<Boolean>("vibrationEnabled")?.let { builder.setVibrationEnabled(it) }
@@ -91,7 +119,6 @@ class Lens24fPlugin :
         call.argument<String>("bottomHint")?.let { builder.setBottomHint(it) }
 
         val intent = builder.build()
-        // Builder.setMainColor takes @ColorRes; Flutter sends ARGB via Color.toARGB32().
         frameColorArgb(call)?.let { applyFrameColor(intent, it) }
 
         pendingResult = result
@@ -108,10 +135,6 @@ class Lens24fPlugin :
         }
     }
 
-    /**
-     * Replaces [ScanCardRequest] main color with a resolved ARGB int.
-     * [ScanCardIntent.Builder.setMainColor] only accepts color resource IDs.
-     */
     @Suppress("RestrictedApi")
     private fun applyFrameColor(intent: Intent, argb: Int) {
         val existing =
@@ -135,7 +158,8 @@ class Lens24fPlugin :
                 existing.title,
                 existing.manualInputButtonLabel,
                 argb,
-                existing.bottomHint
+                existing.bottomHint,
+                existing.isWatermarkEnabled,
             )
         intent.putExtra(ScanCardIntent.KEY_SCAN_CARD_REQUEST, updated)
     }
