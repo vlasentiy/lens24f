@@ -109,7 +109,7 @@
 | P09-005 | 9 | P1 | lens24i | Tests | No XCTest target; CrossPlatform untested on iOS CI. | Core unit tests with fixture frames; simulator (**P08-007**). | open |
 | P09-006 | 9 | P2 | lens24i | Geometry | Hard-coded 1280×720, `720.0` UI scale, legacy `_bytesPerRow` 768/720, iPhone 4 width branch. | Derive from active `CMSampleBuffer` / format. | open |
 | P09-007 | 9 | P2 | lens24i | ObjC categories | `UIView(Autolayout)`, `NSString(CreditCard)` in binary; duplicated in `Lens24Sim`. | Prefixed private helpers. | open |
-| P09-008 | 9 | P2 | lens24i | Linker exports | `WONumberSamples` / `WODateSamples` / `WOHolderSamples` declared, never defined; ~5974 global symbols (~5591 C++); `com.walletone.ios.Lens24` / `WO*` keys. | `-fvisibility=hidden`, exports list; rename at major version. | open |
+| P09-008 | 9 | P2 | lens24i | Linker exports | `WONumberSamples` / `WODateSamples` / `WOHolderSamples` declared, never defined; ~5974 global symbols (~5591 C++); `com.walletone.ios.Lens24` / `WO*` keys. | `-fvisibility=hidden`, exports list; rename bundle ID to `io.github.vlasentiy.lens24` (**P21-002**). | open |
 | P09-009 | 9 | P2 | lens24i | `Lens24Delegate` | `NSDictionary` + typed props; Async/Sync `*IsFilled` flags; 1s `dispatch_after` on complete; **P05-004** debug strings. | Typed result + explicit state machine. | open |
 | P09-010 | 9 | P2 | lens24i | Obj-C++ bridge | `void* self` + `CFBridgingRetain`; `GetInstance` factories on delegate/torch. | Typed wrappers or blocks. | open |
 | P09-011 | 9 | P2 | lens24i | `CServiceContainer` | `type_info` runtime DI per core; opaque dependency graph. | Constructor injection. | open |
@@ -147,6 +147,21 @@
 | P17-013 | 17 | P2 | lens24a, lens24f | Product boundary | lens24a README documents **`lens24-lite`**; lens24f docs silent on lite vs full Maven coord. | Document Flutter uses full `lens24` only. | open |
 | P17-014 | 17 | P2 | lens24f | `CHANGELOG.md` | `## Unreleased` empty while audit/doc work accumulated pre-GA. | Release-notes pass before pub bump. | open |
 | P17-015 | 17 | P2 | lens24i | `README.md` | Source links mix `Lens24` vs `Lens24_iOS` GitHub URLs. | Single canonical repo URL in maintainer README. | open |
+| P21-001 | 21 | P1 | lens24f, lens24f-ios, lens24i | iOS distribution notices | No `THIRD_PARTY_NOTICES` in lens24f-ios; lens24i has no LICENSE; PayCards/MIT lineage — contradicts LICENSE §3. | Ship notices with binaries; credit upstream authors. | open |
+| P21-002 | 21 | P1 | lens24f, lens24f-ios, lens24i | Licensor + framework ID | `lens24f-ios` LICENSE says “Vlasentiy”; shipped `CFBundleIdentifier` is legacy `com.walletone.ios.Lens24`. Canonical licensor **Vlas Artanov**; rename to `io.github.vlasentiy.lens24` + `.ErrorDomain` in `Lens24.mm` + `project.pbxproj` with **P06-001**. | Unify licensor name; bundle rename (**P09-008**). | open |
+| P21-003 | 21 | P1 | lens24f | `LICENSE` | No term, scope (app-ID pairs), support/updates, termination, refunds, governing law; EULA vs LICENSE unclear. | Master license + order form (Phase 21 checklist). | open |
+| P21-004 | 21 | P1 | lens24f | `issue_license.dart` | Default perpetual token (`--days` optional); no offline revocation — refunds/chargebacks unenforceable. | Default annual `exp`; renewal flow (**P04-011**). | open |
+| P21-005 | 21 | P1 | lens24f | Issuance ops | No ledger (license ID, customer, order, tier); stdout-only mint. | Paddle/Payoneer → token mapping; plan `L24.2` metadata. | open |
+| P21-006 | 21 | P2 | lens24f | Evaluation vs production | 30-day per-device trial + watermark; no server — store eval builds contract-only. | EULA + integrator checklist (**P18-001**). | open |
+| P21-007 | 21 | P2 | lens24f, product | Pricing story | Android MIT SDK on Maven; fee is bridge + gate + support (**P04-003**). | Hybrid pricing reflects Android positioning. | open |
+| P21-008 | 21 | P1 | lens24f | INTEGRATION, hybrid sales | “Fees not fixed publicly” vs Paddle self-serve tiers. | Public pricing page + ToS/refund/privacy for Paddle MoR. | open |
+| P21-009 | 21 | P1 | lens24f | Fulfillment | Manual `dart run tool/issue_license.dart`; seed on maintainer machine (**P04-007**); no SLA. | v1 manual SLA; v2 webhook + KMS/HSM for seed. | open |
+| P21-010 | 21 | P2 | lens24f | LICENSE §4, INTEGRATION | **30-day** trial enforced in native gates; not stated in customer docs. | Document duration; align LICENSE §4. | open |
+| P21-011 | 21 | P2 | lens24f | Trial storage | Android SharedPreferences (reset on clear data); iOS Keychain persists across reinstall. | Document platform difference. | open |
+| P21-012 | 21 | P2 | lens24f | `pubspec.yaml` | `license: LicenseRef-Lens24-Commercial-1.0` vs pub.dev LICENSE parsing. | SPDX or standard `license:` for pub.dev. | open |
+| P21-013 | 21 | P2 | lens24f, product | SKUs | One token = one iOS + one Android ID; flavors/extensions undefined in pricing. | Define SKUs for extra IDs / annual seats. | open |
+| P21-014 | 21 | P2 | lens24f | Billing privacy | No licensor privacy policy; Paddle vs Payoneer controller roles not documented. | Privacy policy + DPA posture for checkout. | open |
+| P21-015 | 21 | P2 | lens24f | Tax / invoices | No runbook for Paddle VAT (MoR) vs Payoneer enterprise invoices (EU B2B reverse charge). | Sales-ops checklist item 6. | open |
 | P02-008 | 2 | P2 | lens24f | example vs package | `decodeCardImageBase64` only in example. | Optional package helper in 0.0.2 or keep example-only. | open |
 
 ---
@@ -221,7 +236,7 @@ Matches [AUDIT_PLAN.md](AUDIT_PLAN.md) execution roadmap: `0 → 1 → 2 → 3 �
 | 9 | Native clean architecture (iOS) | L | Done — see Phase 9 section |
 | 10 | Native clean architecture (Android) | L | Done — see Phase 10 section |
 | 17 | Documentation coherence | M | Done — see Phase 17 section |
-| 21 | License product & commercial sales | M | After 4 + 17 |
+| 21 | License product & commercial sales | M | Done — see Phase 21 section |
 | 14 | Dependencies & supply chain | M | P00-001; lens24a `my-public-key.asc` hygiene |
 | 12 | Testing strategy | M | No CI yet |
 | 13 | Static analysis & style | S | lens24f surfaces |
@@ -1093,4 +1108,124 @@ No integrator-facing step **requires** cloning lens24i or lens24a; §5 and BINAR
 
 This phase did not edit INTEGRATION.md, README, CHANGELOG, example copy, or sibling-repo READMEs.
 
-**Next:** Phase 21 — License product, documentation, and commercial sales.
+**Next:** Phase 21 — see Phase 21 section below.
+
+---
+
+## Phase 21 — License product, documentation, and commercial sales
+
+**Tier:** A  
+**Status:** Complete (audit-only 2026-10-06)  
+**Exit criteria:** No P0 doc/code/commercial contradictions; pre-GA sales/licensing tasks listed — **met** (no doc claims free production use; **P04-001** P0 enforcement remains separate).  
+**Not legal advice:** findings are engineering/product audit recommendations only.
+
+**Scope:** [LICENSE](../LICENSE), [doc/INTEGRATION.md](INTEGRATION.md) (Commercial licensing, §2, §7–8), [README.md](../README.md), [CHANGELOG.md](../CHANGELOG.md), [pubspec.yaml](../pubspec.yaml), `tool/issue_license.dart`, `tool/license/`, Android/iOS license gates; maintainer notes for `lens24f-ios` LICENSE and lens24i framework identity. Checkout automation not implemented.
+
+**Sales model (recorded):** **Hybrid** — Paddle merchant-of-record for self-serve tiers; enterprise quotes/invoices via Payoneer; manual token issuance v1.
+
+### Identity decisions (required remediation — not applied in this phase)
+
+| Topic | Decision |
+|-------|----------|
+| **Licensor** | **Vlas Artanov** is the sole licensor/copyright holder in LICENSE files, podspec, `lens24f-ios`, EULA, invoices, Paddle/Payoneer seller profiles. Fix `lens24f-ios` LICENSE line 1 (“Vlasentiy” → Vlas Artanov). |
+| **Unchanged technical IDs** | Maven `io.github.vlasentiy`, GitHub URLs, Kotlin `com.vlasentiy.lens24f`, trial Keychain/SharedPreferences service names (renaming resets trials). |
+| **Third-party notices** | Upstream authors (PayCards, OpenCV, Caffe, etc.) stay named in notices; Vlas Artanov is commercial product licensor only. |
+| **iOS framework bundle ID** | Rename `com.walletone.ios.Lens24` → **`io.github.vlasentiy.lens24`**; error domain **`io.github.vlasentiy.lens24.ErrorDomain`**. Change together: `Lens24.mm` (`kBundleIdentifier`, `Lens24ErrorDomain`) + 4× `PRODUCT_BUNDLE_IDENTIFIER` in `project.pbxproj` (models load via `[NSBundle bundleWithIdentifier:]`). Ship with **P06-001**; supersedes P09-008 “major version” rename note (**P21-002**). |
+
+### License lifecycle (hybrid commercial)
+
+```mermaid
+flowchart LR
+  discover[Discover pubdev GitHub] --> evaluate["Evaluate: no key, 30-day trial, watermark"]
+  evaluate --> purchase{Purchase path}
+  purchase -->|self-serve| paddle[Paddle checkout MoR]
+  purchase -->|enterprise| quote[Quote Payoneer invoice]
+  paddle --> agreement[EULA or order form]
+  quote --> agreement
+  agreement --> issue["Mint L24.1 token ios android exp ledger"]
+  issue --> initLic[Lens24f.init license]
+  initLic --> prodScan[Licensed scan]
+  prodScan --> renewal{exp reached}
+  renewal -->|renew| issue
+  renewal -->|lapse| denied[license_required]
+```
+
+### Claims matrix (marketing/doc × code)
+
+| Claim | Sources | Code behavior | Status |
+|-------|---------|---------------|--------|
+| Production requires paid license | LICENSE §1–2, README, INTEGRATION | Per-device 30-day eval without key | Contract + watermark (**P21-006**) |
+| Trial + watermark | LICENSE §4, INTEGRATION §2 | 30 days; `Lens24LicenseGate` both platforms | **Verified**; duration undocumented (**P21-010**) |
+| Offline, no account | INTEGRATION §8 | No HTTP in plugin native/Dart scan path | **Verified** |
+| Key bound to bundle ID / applicationId | INTEGRATION §8 | Ed25519 claims `ios` / `android` | **Verified** |
+| Expired key denied | INTEGRATION §2 | `Denied` at scan; no eval fallback | **Verified** |
+| Android SDK MIT | LICENSE §3, README | lens24a `LICENSE.md` | **Verified** (**P21-007** positioning) |
+| iOS notices “as provided with binaries” | LICENSE §3 | lens24f-ios ships no third-party file | **Gap P21-001** |
+| Single licensor Vlas Artanov | LICENSE, podspec | lens24f-ios “Vlasentiy” | **Gap P21-002** |
+| Framework identity seller-owned | Product expectation | `com.walletone.ios.Lens24` in shipped XCFramework | **Gap P21-002** → `io.github.vlasentiy.lens24` |
+| Fees quoted by scope only | INTEGRATION Commercial | Conflicts with Paddle public pricing | **Gap P21-008** |
+| Eval keys on request | INTEGRATION | `issue_license --days` | **Verified** |
+| No standalone lens24f-ios redistribution | LICENSE §2 | Public git clone on `pod install` | Contract (**P18-008**) |
+
+**P0 commercial-doc check:** no integrator-facing text implies unlimited free production use. Open **P04-001** is technical enforcement (iOS gate in open bridge), not a “free production” marketing contradiction.
+
+### Pre-GA sales-ops checklist (hybrid)
+
+1. **Vlas Artanov** on all LICENSE/seller surfaces; rename iOS framework ID to `io.github.vlasentiy.lens24` before republish (**P21-002**).
+2. EULA / master license + order form: term, app-ID scope, support, termination, refunds, governing law (**P21-003**).
+3. `THIRD_PARTY_NOTICES` with iOS binaries + lens24f package (**P21-001**).
+4. Website: public tiers (Paddle), ToS, refund policy, privacy policy; licensing contact (**P21-008**, **P21-014**).
+5. Paddle: seller verification, SKUs (app-ID pair, annual), webhook → fulfillment backlog (**P21-009**).
+6. Payoneer: enterprise invoice template, VAT/reverse-charge notes (**P21-015**).
+7. Issuance: default `--days 365`; renewal reminders (**P21-004**).
+8. Ledger: customer, order ID, license ID, app IDs, `exp`, tier; plan `L24.2` (**P21-005**, **P04-011**).
+9. Fulfillment v1 manual SLA; v2 automated mint with seed in KMS (**P21-009**, **P04-007**).
+10. Refund/chargeback runbook vs non-revocable offline tokens (**P21-004**).
+11. Document 30-day trial in LICENSE §4 + INTEGRATION (**P21-010**).
+
+### Ranked themes
+
+| Rank | ID | Theme | Sev | Related |
+|------|-----|-------|-----|---------|
+| 1 | P21-001 | iOS third-party notices missing | P1 | P08-011, Phase 14 |
+| 2 | P21-002 | Licensor Vlas Artanov + bundle ID rename | P1 | P09-008, P06-001 |
+| 3 | P21-003 | Incomplete commercial LICENSE | P1 | — |
+| 4 | P21-004 | Perpetual tokens / no revocation | P1 | P04-011 |
+| 5 | P21-005 | No issuance ledger | P1 | — |
+| 6 | P21-008 | Public pricing vs INTEGRATION quotes | P1 | Phase 17 |
+| 7 | P21-009 | Manual fulfillment / key custody | P1 | P04-007 |
+| 8 | P21-006 | Eval in production builds | P2 | P18-001 |
+| 9 | P21-007 | Android MIT pricing story | P2 | P04-003 |
+| 10 | P21-010 | Undocumented 30-day trial | P2 | — |
+| 11 | P21-011 | Trial persistence iOS vs Android | P2 | — |
+| 12 | P21-012 | pubspec LicenseRef | P2 | — |
+| 13 | P21-013 | SKU / multi-ID pricing | P2 | — |
+| 14 | P21-014 | Billing privacy | P2 | — |
+| 15 | P21-015 | Tax / invoice runbook | P2 | — |
+
+### Positive controls
+
+| Control | Evidence |
+|---------|----------|
+| Offline Ed25519 verify; no license server | `Lens24LicenseVerifier` Kotlin/Swift; `license_token.dart` |
+| Forged tokens rejected | Shared test vectors (**P04-005**) |
+| Expired token → scan denied | `resolveScanAccess` both platforms |
+| Clock rollback clamp on trial | `recordAndClampClock` |
+| Keychain trial write fail-closed | **P04-009** |
+| “Technical assessment only” consistent | README, INTEGRATION, LICENSE, example |
+| Honest-use disclosure | INTEGRATION §8 |
+| Issuer seed outside git optional path | `LENS24_LICENSE_SEED_FILE`, `tool/keys/README.md` |
+| Time-bound eval keys supported | `issue_license --days` |
+| Hybrid model recorded for GA planning | This section |
+
+### Phase 21 summary
+
+| Severity | Open |
+|----------|------|
+| P0 | — (commercial docs); **P04-001** enforcement epic unchanged |
+| P1 | P21-001 … P21-005, P21-008, P21-009 |
+| P2 | P21-006, P21-007, P21-010 … P21-015 |
+
+No edits to LICENSE, INTEGRATION, README, CHANGELOG, lens24i, or lens24f-ios in this phase.
+
+**Next:** Phase 14 — Dependencies, licenses, supply chain.
