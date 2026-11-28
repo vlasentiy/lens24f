@@ -5,13 +5,21 @@
 | P00-001 | 0 | P0 | lens24f | `.pubignore` / publish | When `.pubignore` exists, pub does not apply root `.gitignore`; local files including `tool/keys/ed25519_private.hex` could be uploaded on `dart pub publish`. | Mirror secret/maintainer paths in `.pubignore`; verify with `dart pub publish --dry-run`. | fixed |
 | P00-002 | 0 | P0 | lens24f | `ios/lens24f/Package.swift` | SPM path depends on `../../../../ios/lens24i`; Flutter SPM plugin mode may use this instead of CocoaPods, breaking customer builds and compiling bridge from source. | Align `Package.swift` with customer binary path or document/disable SPM for integrators; audit in Phase 6. | open |
 | P00-003 | 0 | P0 | lens24f | `ios/lens24f.podspec` | Unverified whether CocoaPods runs `prepare_command` for `:path` pods (Flutter symlinks); local `ios/Frameworks/` may mask missing clone on clean machines. | Clean-machine `pod install` without prebuilt Frameworks; confirm in Phase 6. | open |
-| P00-004 | 0 | P0 | lens24f | `pubspec.yaml` URLs / lens24f-ios | `vlasentiy/lens24f` and `vlasentiy/lens24f-ios` were not anonymously reachable at audit time; customer `pod install` and doc links would fail if still private at GA. | Make repos public or update distribution before release; re-check in Phases 1 and 6. | open |
+| P00-004 | 0 | P0 | lens24f | `pubspec.yaml` URLs / lens24f-ios | `vlasentiy/lens24f` and `vlasentiy/lens24f-ios` were not anonymously reachable at audit time; customer `pod install` and doc links would fail if still private at GA. | Make repos public or update distribution before release; re-check in Phases 1 and 6. | fixed |
 | P00-005 | 0 | P1 | lens24f | `ios/Frameworks/*.xcframework` | Vendored `Lens24` / `lens24f` XCFrameworks lack `PrivacyInfo.xcprivacy` while INTEGRATION.md §4 claims they ship manifests. | Add manifests to binaries or correct docs; Phase 6. | open |
 | P00-006 | 0 | P1 | lens24i, lens24a | `CrossPlatform/` | iOS and Android CrossPlatform trees differ in all 55 compared files (not whitespace-only), including API renames (`Lens24Mode` vs `Lens24RecognizerMode`). | Parity matrix and drift policy in Phase 8. | open |
 | P00-007 | 0 | P1 | lens24a, product | Threat model | Public MIT `vlasentiy/Lens24` includes C++ recognizer core and model assets; closed iOS binary mainly protects UI/bridge packaging. | Document in license/crypto and commercial phases (4, 18, 21). | open |
 | P00-008 | 0 | P2 | lens24f | `android/build.gradle` | JitPack repository in `allprojects` with no clear dependency need. | Remove if unused; Phase 7 / 14. | open |
 | P00-009 | 0 | P2 | lens24f, lens24i, lens24a | CI | No `.github/` workflows in any of the three repos at audit time. | Add minimal CI in Phase 12 / O1. | open |
 | P00-010 | 0 | P2 | lens24f | `doc/AUDIT_*.md` | Audit plan/log would ship on pub.dev unless excluded. | Add `doc/AUDIT_*.md` to `.pubignore`; Phase 1. | fixed |
+| P01-001 | 1 | P1 | lens24f | `CHANGELOG.md` / `pubspec.yaml` | `version: 0.0.1` while **Unreleased** documents a **Breaking** removal of `getPlatformVersion()`; first pub.dev release will not match changelog semantics (Keep a Changelog). | Before publish: either move breaking note into `0.0.1` if never shipped, or bump to `0.0.2` (+ podspec) and release that version. | fixed |
+| P01-002 | 1 | P1 | lens24f | `lib/lens24f.dart` | Public dartdoc on `init` says evaluation trial/watermark enforced “in a later release”; README, CHANGELOG, and native gates already implement eval mode. | Update dartdoc to match shipped behavior (Phase 2 may bundle API doc pass). | fixed |
+| P01-003 | 1 | P2 | lens24f | `pubspec.yaml` | `flutter: '>=3.3.0'` is far below `sdk: ^3.10.9` used in development; wide floor is untested for plugin + lints. | Tighten to a tested minimum (e.g. match Flutter version used in CI) or document supported range in README. | open |
+| P01-004 | 1 | P2 | lens24f | `.pubignore` | `dart pub publish --dry-run` still includes `lens24f.iml` (IDE project file). | Add `*.iml` to `.pubignore`. | fixed |
+| P01-005 | 1 | P2 | lens24f | `README.md` / `CHANGELOG.md` | No explicit **0.x semver / breaking-change policy** for integrators (pub.dev best practice for pre-1.0). | Add short policy: 0.x may break; pin `ref:` / version; breaking changes in CHANGELOG. | fixed |
+| P01-006 | 1 | P2 | lens24f | `pubspec.yaml` | No `screenshots` / pub.dev listing assets (optional quality, not blocking). | Add scanner UI screenshots before marketing GA. | open |
+| P01-007 | 1 | P2 | lens24f | `example/ios/Podfile.lock` | Published plugin tarball includes example `Podfile.lock` (local pod resolution churn; no secrets found). | Consider `.pubignore` for `example/ios/Podfile.lock` or regenerate before each release. | open |
+| P01-008 | 1 | P1 | lens24f | `doc/INTEGRATION.md` | Intro claimed package is on pub.dev; `https://pub.dev/api/packages/lens24f` returned 404 (pre-publish). | Use pre-publish wording until first `dart pub publish`; link Git + planned pub.dev. | fixed |
 
 ---
 
@@ -72,7 +80,7 @@ Matches [AUDIT_PLAN.md](AUDIT_PLAN.md) execution roadmap: `0 → 1 → 2 → 3 �
 | Phase | Title | Effort | Repo / gap notes |
 |-------|--------|--------|------------------|
 | 0 | Scope and dependency graph | S | Done |
-| 1 | Release and packaging | S | `.pubignore` vs `.gitignore`; dry-run publish |
+| 1 | Release and packaging | S | Done — see Phase 1 section |
 | 2 | Public Dart API | M | lens24f |
 | 3 | Method channel contract | M | lens24f |
 | 11 | Example app & integrator UX | M | lens24f |
@@ -100,3 +108,41 @@ Matches [AUDIT_PLAN.md](AUDIT_PLAN.md) execution roadmap: `0 → 1 → 2 → 3 �
 - Customer integration is **lens24f → Maven (Android)** and **lens24f → lens24f-ios XCFrameworks (iOS)**; maintainer local paths are optional and documented.
 - **10 findings** logged (4 P0-class items including confirm-on-release P00-003/P00-004).
 - **Next:** Phase 1 (packaging); resolve or track **P00-001** before treating packaging exit as met.
+
+---
+
+## Phase 1 — Release and packaging
+
+**Tier:** B  
+**Status:** Complete (Plan audit 2026-09-28; Agent remediation applied same day)  
+**Exit criteria:** Zero **P0** in packaging/metadata — **met** (P00-001 fixed; P00-004 public repos verified).
+
+### Checklist results
+
+| Item | Result |
+|------|--------|
+| **pub.dev metadata** | `description`, `homepage`, `repository`, `issue_tracker`, `documentation`, `license: LicenseRef-Lens24-Commercial-1.0`, `topics` present. `LICENSE` file matches commercial terms. Package **not yet on pub.dev** (404 at audit). |
+| **Version alignment** | `pubspec.yaml`, `ios/lens24f.podspec` → `0.0.1`. Maven pin `lens24MavenVersion=3.0.0` in `gradle.properties`. |
+| **CHANGELOG** | Keep a Changelog; **P01-001** fixed — template API removal folded into `0.0.1`. |
+| **INTEGRATION.md** | **P01-008** fixed — pre-publish pub.dev wording. |
+| **README vs implementation** | Commercial license, eval-only, MIT Android SDK note align. **P01-002** fixed (dartdoc). **P01-005** — 0.x policy added to README/CHANGELOG. |
+| **Example app** | `publish_to: none`; no hard-coded license keys; `String.fromEnvironment('LENS24_LICENSE')` only. |
+| **example/ on pub** | Full `example/` ships (~275 KB) — standard Flutter plugin layout. |
+| **`.pubignore`** | Secrets/audit docs excluded; **P01-004** fixed (`*.iml`). |
+| **`dart pub publish --dry-run`** | Re-run after remediation; expect 0 warnings. |
+
+### Release blockers summary (post-remediation)
+
+| Severity | Open IDs |
+|----------|----------|
+| P0 | — |
+| P1 | — (P01-001, P01-002, P01-008 fixed) |
+| P2 | P01-003, P01-006, P01-007 (P01-004, P01-005 fixed) |
+
+### Suggested version bump notes
+
+First pub.dev publish can remain **`0.0.1`** after CHANGELOG cleanup. Lockstep on release: `pubspec.yaml`, `ios/lens24f.podspec`, lens24f-ios tag `v0.0.1`, INTEGRATION version table.
+
+### Phase 1 summary
+
+Packaging metadata meets **P0** exit; pre-publish **P1** doc/changelog items addressed. **Next:** Phase 2 (Public Dart API).

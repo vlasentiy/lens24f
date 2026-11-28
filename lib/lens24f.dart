@@ -13,8 +13,8 @@ class Lens24f {
   /// Registers a purchased license string with the native plugin.
   ///
   /// Call once before [scan], typically during app startup. Omit [license] or
-  /// pass `null` for evaluation mode (trial and watermark are enforced
-  /// natively in a later release).
+  /// pass `null` for evaluation mode (time-limited trial and watermark are
+  /// enforced natively on iOS and Android).
   ///
   /// Throws [PlatformException](https://api.flutter.dev/flutter/services/PlatformException-class.html)
   /// with code `invalid_license` when the key is

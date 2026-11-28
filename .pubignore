@@ -12,6 +12,9 @@ ios/IOS_DEV_WORKFLOW.local.md
 echo.md
 rules/
 
+# IDE project files.
+*.iml
+
 # Standard library publish exclusions (normally from .gitignore).
 pubspec.lock
 build/

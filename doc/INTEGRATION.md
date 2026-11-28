@@ -1,9 +1,10 @@
 # Integrating lens24f
 
 This document describes integration requirements for **authorized licensees** of
-the Lens24 Flutter plugin (`lens24f`). The package is published on
-[pub.dev](https://pub.dev/packages/lens24f); a Git dependency remains available
-for pinning to tags or forks.
+the Lens24 Flutter plugin (`lens24f`). Add the dependency from
+[pub.dev](https://pub.dev/packages/lens24f) when the package is listed there,
+or use a **Git dependency** (below) to pin a tag or fork until the first pub.dev
+release is available.
 
 ## What you need before you start
 

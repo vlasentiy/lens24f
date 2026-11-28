@@ -12,6 +12,10 @@ dependencies:
 
 See the **[integration guide](doc/INTEGRATION.md)** for license setup, iOS `pod install`, and Android notes.
 
+**Pre-1.0 versions:** `0.x` releases may include breaking API or integration
+changes; pin an exact version or Git `ref:` in production and read
+[CHANGELOG.md](CHANGELOG.md) before upgrading.
+
 ## Status
 
 - **iOS binaries:** fetched from [lens24f-ios](https://github.com/vlasentiy/lens24f-ios) on `pod install`.
