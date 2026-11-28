@@ -46,23 +46,46 @@ class _MyAppState extends State<MyApp> {
 
   Future<void> _scanCard() async {
     try {
-      final card = await _lens24fPlugin.scanCard(
-        scanExpirationDate: true,
-        scanCardHolder: true,
-        vibrationEnabled: true,
-        toolbarTitle: 'Scan card',
-        hint: 'Align the card inside the frame',
-        saveCard: true,
-        manualInputButtonText: 'Manual input',
-        bottomHint: 'Scan the card or enter the card details manually',
-        frameColor: Colors.lightBlueAccent,
+      final result = await _lens24fPlugin.scan(
+        options: CardScanOptions(
+          scanExpirationDate: true,
+          scanCardHolder: true,
+          vibrationEnabled: true,
+          saveCardImage: true,
+          frameColor: Colors.lightBlueAccent,
+          localization: CardScanLocalization(
+            toolbarTitle: 'Scan card',
+            scanHint: 'Align the card inside the frame',
+            manualInputButtonText: 'Manual input',
+            bottomHint: 'Scan the card or enter the card details manually',
+          ),
+        ),
       );
       if (!mounted) return;
-      setState(() {
-        _scanStatus =
-            '${card.cardNumber}\n${card.cardHolderName ?? ''}\n${card.expirationDate ?? ''}';
-        _cardImageBytes = _decodeCardImage(card.cardImageBase64);
-      });
+
+      switch (result) {
+        case CardScanSuccess(:final card):
+          setState(() {
+            _scanStatus =
+                '${card.cardNumber}\n${card.cardHolderName ?? ''}\n${card.expirationDate ?? ''}';
+            _cardImageBytes = _decodeCardImage(card.cardImageBase64);
+          });
+        case CardScanCancelled():
+          setState(() {
+            _scanStatus = 'Scan cancelled';
+            _cardImageBytes = null;
+          });
+        case CardScanManualInput():
+          setState(() {
+            _scanStatus = 'Manual input selected';
+            _cardImageBytes = null;
+          });
+        case CardScanFailure(:final message):
+          setState(() {
+            _scanStatus = message;
+            _cardImageBytes = null;
+          });
+      }
     } on PlatformException catch (e) {
       if (!mounted) return;
       setState(() {
