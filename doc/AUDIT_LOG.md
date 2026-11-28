@@ -204,6 +204,16 @@
 | P15-008 | 15 | P2 | lens24f | Integrator docs | No `flutter build apk --analyze-size` / IPA size how-to in INTEGRATION. | Add § in future doc pass (outline in log). | open |
 | P15-009 | 15 | P2 | lens24f | Flutter overhead | `scanCard` is thin channel + full-screen native scanner; Dart CPU negligible during scan. | Profile native session, not Dart isolate. | open |
 | P15-010 | 15 | P2 | lens24a, lens24f | Positive control | Android compressed models **~3.7 MB** in `sdk/src/main/assets`; INTEGRATION 16 KB page size; local `ios/Frameworks` **~9.8 MB** (maintainer vendored; customer via lens24f-ios). | `du` / AAR unzip for regression. | open |
+| P16-001 | 16 | P0 | lens24f, product | Primary scan flow | **Waived:** success path is **live camera preview** (inherently visual); no alternative non-visual scan completion in SDK. Integrators must disclose limits; chrome controls (back, torch, manual) remain testable — Phase 19. | Document waiver in Phase 16; no P0 ship blocker on camera-first design. | waived |
+| P16-002 | 16 | P1 | lens24f | `ScanCardViewController.swift` | Hard-coded English `accessibilityLabel` for back/torch (~258–291); not exposed via `CardScanLocalization`. | Extend API or use localized system strings; rebuild lens24f-ios. | open |
+| P16-003 | 16 | P1 | lens24a | `values/strings.xml` | SDK defaults English-only (`values/`); flash/menu `contentDescription` from `@string` — not overridable except hints/title/manual via scan request. | `values-xx` in SDK or document integrator override limits. | open |
+| P16-004 | 16 | P2 | lens24f | `doc/INTEGRATION.md` | No `CardScanLocalization` or a11y expectations (dartdoc on `CardScanLocalization` only). | Proposed snippet in Phase 16 section. | open |
+| P16-005 | 16 | P2 | lens24a, lens24f | Dynamic type | Fixed hint 16sp (`lens24_hint_text_size`); iOS bridge hint labels without documented Dynamic Type support. | `sp` scaling / `UIFontMetrics` in backlog. | open |
+| P16-006 | 16 | P2 | lens24a, lens24i | RTL | No RTL locale resources or layout audit; centered frame gravity — **untested** for mirroring. | Manual RTL device test Phase 19. | open |
+| P16-007 | 16 | P2 | lens24f | Haptics | `vibrationEnabled` success feedback without required non-visual cue for TalkBack/VoiceOver users. | Optional accessibility announcement on success (native). | open |
+| P16-008 | 16 | P2 | lens24f | Example app | `example/lib` English-only strings — acceptable for demo, not production SDK. | Optional `flutter gen-l10n` for example only. | open |
+| P16-009 | 16 | P2 | lens24f, lens24a | Eval watermark | English `"Lens24 · Evaluation"` (`lens24_evaluation_watermark` / Swift `installEvaluationWatermarkIfNeeded`). | Localize trial chrome or document English-only eval UI. | open |
+| P16-010 | 16 | P2 | lens24f | Positive control | `CardScanLocalization` wired via channel (`hint`, `toolbarTitle`, `manualInputButtonText`, `bottomHint`); Android flash TalkBack text + menu strings; example `Semantics` on Lottie demo. | INTEGRATION doc pass (**P16-004**). | open |
 | P02-008 | 2 | P2 | lens24f | example vs package | `decodeCardImageBase64` only in example. | Optional package helper in 0.0.2 or keep example-only. | open |
 
 ---
@@ -283,7 +293,7 @@ Matches [AUDIT_PLAN.md](AUDIT_PLAN.md) execution roadmap: `0 → 1 → 2 → 3 �
 | 12 | Testing strategy | M | Done — see Phase 12 section |
 | 13 | Static analysis & style | S | Done — see Phase 13 section |
 | 15 | Performance budgets | M | Done — see Phase 15 section |
-| 16 | Accessibility & localization | S | |
+| 16 | Accessibility & localization | S | Done — see Phase 16 section |
 | 19 | Manual QA script | S | |
 | 20 | Consolidation & roadmap | M | Requires populated log |
 | O1 | Plugin develop & support (optional) | S | After 0–1 |
@@ -1744,4 +1754,133 @@ Proposed integrator expectations (numeric **TBD** until Phase 19 device QA). Eac
 
 Audit-only: no INTEGRATION edits, benchmark scripts, or **P10-012** code fixes.
 
-**Next:** Phase 16 — Accessibility and localization.
+**Next:** Phase 16 — see Phase 16 section below.
+
+---
+
+## Phase 16 — Accessibility and localization
+
+**Tier:** C  
+**Status:** Complete (audit 2026-10-08)  
+**Exit criteria:** P0 a11y blockers on primary scan flow identified or waived — **met** (**P16-001** **waived** with rationale: camera-first recognition; operable chrome documented for Phase 19 manual test).
+
+### Verdict
+
+**Production scanner UI** is implemented in **native** Maven `lens24` / closed **Lens24** binary, with **lens24f** supplying integrator strings through `CardScanOptions.localization` (`CardScanLocalization`). Visible hints, toolbar title, manual-entry label, and bottom hint are **localizable by the app**. Toolbar **accessibility chrome** on iOS (back/torch labels) and several **default Android strings** (flash on/off, default title) remain **English** in SDK/bridge sources. The **Flutter example** is English-only by design. **Dynamic type** and **RTL** are weak or unverified. **P08-008** supported card scope (16-digit PAN layout) should be documented alongside l10n for integrators.
+
+### Localization wiring
+
+```mermaid
+flowchart LR
+  integrator[Integrator CardScanLocalization]
+  channel[Method channel toMap]
+  androidSDK[lens24 ScanCard UI]
+  iosBridge[ScanCardViewController]
+  integrator --> channel
+  channel --> androidSDK
+  channel --> iosBridge
+```
+
+### Gap matrix (a11y / l10n)
+
+| Check | SDK (native + plugin) | Example app | Sev | ID |
+|-------|----------------------|-------------|-----|-----|
+| VoiceOver / TalkBack on back navigation | iOS: back `accessibilityLabel` "Back" (EN) | N/A during native scan | P1 | P16-002 |
+| Torch / flash control | iOS: EN labels; Android: `@string` + `setContentDescription` (API 26 call — **P13-002**) | N/A | P1/P2 | P16-002, P16-003 |
+| Manual entry button | Text from `manualInputButtonText` or Android default string | Uses `exampleCardScanOptions()` | OK if localized | P16-003 |
+| Scan hints on screen | From `scanHint` / `bottomHint` or Android defaults | Example English | Integrator | P16-010 |
+| Camera preview / card frame | Visual only; no spoken edge guidance | — | **Waived P0** | P16-001 |
+| Dynamic type / font scaling | Fixed sp sizes in Android styles; iOS bridge not audited for `UIFontMetrics` | Flutter scales demo UI | P2 | P16-005 |
+| RTL layouts | Not tested; center-aligned frame | Flutter directionality only | P2 | P16-006 |
+| Success feedback | Vibration optional | — | P2 | P16-007 |
+| Evaluation watermark | English fixed copy | Eval init copy EN | P2 | P16-009 |
+| Supported card types doc | 16-digit layout (**P08-008**) | Not in example | P2 | Phase 16 narrative |
+| INTEGRATION guidance | Missing | — | P2 | P16-004 |
+
+### l10n responsibility matrix
+
+| String / UI element | Integrator via `CardScanLocalization` | SDK / bridge default (English) |
+|--------------------|----------------------------------------|----------------------------------|
+| Toolbar title | `toolbarTitle` | Android `lens24_title`; iOS `"Scan card"` |
+| Frame hints | `scanHint`, `bottomHint` | `lens24_hint_position_card_in_frame` |
+| Manual entry button | `manualInputButtonText` | `lens24_button_enter_card_number` |
+| Flash/torch a11y | — | Android `@string` flash on/off; iOS hard-coded torch/back labels |
+| Evaluation watermark | — | `Lens24 · Evaluation` |
+
+### Primary scan flow — manual a11y checklist (Phase 19)
+
+On a **physical device** with TalkBack (Android) and VoiceOver (iOS) enabled:
+
+1. Open scan from Flutter example or host app; confirm **loading/deploy** screen is announced if shown.
+2. Reach scanner: verify **toolbar back** and **torch/flash** are focusable and activatable.
+3. Confirm **on-screen hints** match visible text (localized if app supplied `CardScanLocalization`).
+4. Activate **manual card entry** if shown; verify button label is spoken.
+5. Complete or cancel scan; confirm **cancel** path returns to Flutter without trapping focus.
+6. Note: **automatic card detection** has no spoken “card found” requirement beyond vibration (**P16-007**).
+
+### P0 waiver rationale (**P16-001**)
+
+Bank-card scanning **requires** sight of the physical card and live preview. The SDK does not provide a non-visual OCR path. WCAG-oriented “full” equivalence for the recognition step is **out of product scope**; waiver is acceptable if marketing/docs state camera requirement and **manual entry** remains accessible where offered. This is a **product/documentation** stance, not a code defect.
+
+### Proposed INTEGRATION.md snippet (not applied — Phase 16 record only)
+
+Heading: **Localization and accessibility**
+
+Body bullets to add:
+
+- Pass UI copy through `CardScanOptions.localization` (`CardScanLocalization`) for `toolbarTitle`, `scanHint`, `manualInputButtonText`, `bottomHint` (use your ARB / `intl` strings).
+- **Camera requirement:** scanning uses the device camera; offer **manual entry** where users cannot use the camera.
+- **Platform chrome:** iOS torch/back VoiceOver labels may stay English until a future bridge release; Android flash strings default to English in the Maven AAR `values/strings.xml`.
+- **Supported cards:** recognizer framing targets typical **16-digit** PAN (**P08-008**); state supported card types in your app.
+- **Testing:** TalkBack + VoiceOver on a release build before GA (Phase 19 script).
+
+Example call (for INTEGRATION):
+
+```dart
+await Lens24f().scan(
+  options: CardScanOptions(
+    localization: CardScanLocalization(
+      toolbarTitle: '…',
+      scanHint: '…',
+      manualInputButtonText: '…',
+      bottomHint: '…',
+    ),
+  ),
+);
+```
+
+### Ranked themes
+
+| Rank | ID | Theme | Sev | Related |
+|------|-----|-------|-----|---------|
+| 1 | P16-001 | P0 waived — camera-primary flow | P0 | Phase 19 |
+| 2 | P16-002 | iOS EN accessibility chrome | P1 | — |
+| 3 | P16-003 | Android default strings / flash l10n | P1 | P13-002 |
+| 4 | P16-004 | INTEGRATION missing l10n/a11y | P2 | P17 |
+| 5 | P16-005 | Dynamic type | P2 | — |
+| 6 | P16-006 | RTL untested | P2 | — |
+| 7 | P16-007 | Haptics-only success | P2 | — |
+| 8 | P16-009 | Eval watermark English | P2 | P04 eval |
+| 9 | P16-008 | Example English-only | P2 | — |
+| 10 | P16-010 | CardScanLocalization wired (positive) | P2 | — |
+
+### Positive controls
+
+| Control | Evidence |
+|---------|----------|
+| Integrator-facing localization API | `lib/card_scan_options.dart` |
+| Channel maps all localization keys | `Lens24fPlugin.kt` / Swift bridge |
+| Android flash menu has content description | `ScanCardFragment.updateFlashMenuItem` |
+| Example demo Lottie has `Semantics` | `demo_lottie_card.dart` |
+
+### Phase 16 summary
+
+| Severity | Open |
+|----------|------|
+| P0 | P16-001 (waived) |
+| P1 | P16-002, P16-003 |
+| P2 | P16-004 … P16-010 |
+
+Audit-only: no INTEGRATION, `strings.xml`, or Swift a11y changes.
+
+**Next:** Phase 19 — Pre-release manual QA script.
