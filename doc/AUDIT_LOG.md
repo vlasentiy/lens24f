@@ -102,6 +102,21 @@
 | P08-009 | 8 | P2 | lens24a | Camera pipeline | CameraX targets **1280×720** only (`FALLBACK_RULE_NONE`); fixed YV12 geometry in core vs iOS dynamic NV12 stride. | Device matrix (Phase 19) or dynamic geometry like iOS. | open |
 | P08-010 | 8 | P2 | lens24i | `CaffeResources/*.caffemodel.gz` | iOS ships FP32 blobs (~2× gz size); Android FP16 `fp16_data` with identical decoded weights. | Adopt FP16 assets on iOS; ship with **P06-001** republish. | open |
 | P08-011 | 8 | P2 | lens24i, lens24a | `CrossPlatform/` headers | iOS copy omits author copyright blocks; Android `CV/canny.cpp` lacks OpenCV/Intel header iOS retains. | Restore notices; Phase 14 / 21 legal review. | open |
+| P09-001 | 9 | P1 | lens24i, lens24f | Shipped `Lens24.framework` | `vtool` reports **minos 15.6**; podspec, `Package.swift`, INTEGRATION §4, README claim **15.0** — dyld may refuse 15.0–15.5. | Align build + docs; `vtool` gate in `build_xcframework.sh`; ship **P06-001**. | open |
+| P09-002 | 9 | P1 | lens24i | `Lens24.mm` model cache | `getDecompressedPathForResource` uses unversioned `Caches/<name>` + shared `.tmp`; stale weights after SDK upgrade; concurrent race. | Version/hash cache keys; unique temp files. | open |
+| P09-003 | 9 | P1 | lens24i | GPUImage preview | OpenGL ES pipeline; exports 7 unprefixed `GPUImage*` classes from `Lens24` binary — collision with host apps. | `AVCaptureSession` + preview layer/Metal; drop vendored GPUImage. | open |
+| P09-004 | 9 | P1 | lens24i | `Lens24.mm` (~872 lines) | God object: camera, permissions, deploy, decompression, orientation, torch, overlay UI, labels. | Split facade + `CameraSource` / `ModelStore` / overlay views; enables **P04-001** gate placement. | open |
+| P09-005 | 9 | P1 | lens24i | Tests | No XCTest target; CrossPlatform untested on iOS CI. | Core unit tests with fixture frames; simulator (**P08-007**). | open |
+| P09-006 | 9 | P2 | lens24i | Geometry | Hard-coded 1280×720, `720.0` UI scale, legacy `_bytesPerRow` 768/720, iPhone 4 width branch. | Derive from active `CMSampleBuffer` / format. | open |
+| P09-007 | 9 | P2 | lens24i | ObjC categories | `UIView(Autolayout)`, `NSString(CreditCard)` in binary; duplicated in `Lens24Sim`. | Prefixed private helpers. | open |
+| P09-008 | 9 | P2 | lens24i | Linker exports | `WONumberSamples` / `WODateSamples` / `WOHolderSamples` declared, never defined; ~5974 global symbols (~5591 C++); `com.walletone.ios.Lens24` / `WO*` keys. | `-fvisibility=hidden`, exports list; rename at major version. | open |
+| P09-009 | 9 | P2 | lens24i | `Lens24Delegate` | `NSDictionary` + typed props; Async/Sync `*IsFilled` flags; 1s `dispatch_after` on complete; **P05-004** debug strings. | Typed result + explicit state machine. | open |
+| P09-010 | 9 | P2 | lens24i | Obj-C++ bridge | `void* self` + `CFBridgingRetain`; `GetInstance` factories on delegate/torch. | Typed wrappers or blocks. | open |
+| P09-011 | 9 | P2 | lens24i | `CServiceContainer` | `type_info` runtime DI per core; opaque dependency graph. | Constructor injection. | open |
+| P09-012 | 9 | P2 | lens24i | Vendors boundary | OpenCV **3.0.0** static libs, Caffe fork, protobuf 2.x; legacy OpenCV C APIs in CrossPlatform. | Phase 14 SBOM/CVE; evaluate Core ML (**P08-010**). | open |
+| P09-013 | 9 | P2 | lens24i | Xcode project | `gnu++0x`, framework `SWIFT_VERSION` 3.0, mixed 15.0/15.6; `Lens24.framework` / xcframework in git. | Shared xcconfig; CI artifacts only (**P00-009**). | open |
+| P09-014 | 9 | P2 | lens24i | `Lens24Sim` | No-op camera; never `didFailWithError` — blank simulator (**P06-004**). | Fail fast or mock scan; package simulator slice. | open |
+| P09-015 | 9 | P2 | lens24i | `README.md` | SPM “recommended for Flutter”; `from: "1.0.0"`; iOS 15 vs binary 15.6 — lens24f is CocoaPods-only. | Phase 17 doc coherence. | open |
 | P02-008 | 2 | P2 | lens24f | example vs package | `decodeCardImageBase64` only in example. | Optional package helper in 0.0.2 or keep example-only. | open |
 
 ---
@@ -173,7 +188,7 @@ Matches [AUDIT_PLAN.md](AUDIT_PLAN.md) execution roadmap: `0 → 1 → 2 → 3 �
 | 6 | iOS shim & binary distribution | L | Done — see Phase 6 section |
 | 7 | Android shim & Maven | M | Done — see Phase 7 section |
 | 8 | Cross-platform parity | L | Done — see Phase 8 section |
-| 9 | Native clean architecture (iOS) | L | lens24i |
+| 9 | Native clean architecture (iOS) | L | Done — see Phase 9 section |
 | 10 | Native clean architecture (Android) | L | lens24a |
 | 17 | Documentation coherence | M | lens24f + maintainer READMEs |
 | 21 | License product & commercial sales | M | After 4 + 17 |
@@ -733,4 +748,84 @@ See [android/BINARY_DISTRIBUTION.md](../android/BINARY_DISTRIBUTION.md): sibling
 | P1 | P08-001, P08-002, P08-003, P08-004, P08-005, P08-006, P08-007 |
 | P2 | P08-008, P08-009 (intentional platform choices), P08-010, P08-011 |
 
-**Next:** Phase 9 — Native SDK clean architecture (lens24i).
+**Next:** Phase 9 — see Phase 9 section below.
+
+---
+
+## Phase 9 — Native SDK clean architecture (lens24i)
+
+**Tier:** A  
+**Status:** Complete (audit-only 2026-09-30)  
+**Exit criteria:** Top refactor themes ranked and mapped to P1/P2 — **met** (15 themes, no implementation).
+
+**Scope:** `Lens24/**` excluding bulk `Vendors/` (GPUImage, Caffe, protobuf trees) except at integration boundaries; includes `CrossPlatform/`, `CardRecognizer/`, `Lens24Sim`, `Lens24Example` as reference only.
+
+### Layering (maintainer view)
+
+```mermaid
+flowchart TB
+  Host[Host_or_lens24f_bridge] --> Facade[Lens24_mm]
+  Facade --> GPUImage[GPUImage_OpenGLES]
+  Facade --> Core[CRecognitionCore]
+  Core --> SC[CServiceContainer]
+  SC --> Rec[Number_Date_Name_recognizers]
+  Rec --> Stack[Caffe_protobuf_OpenCV_3_0]
+  Core --> Bridge[CRecognitionCoreDelegate_Lens24Delegate]
+  Bridge --> Result[Lens24Result_NSDictionary]
+```
+
+iOS-specific Obj-C++ is ~1,700 lines (`Lens24.mm` **872**); static `Lens24/lib` ~13 MB, `include` ~9.3 MB.
+
+### Evidence (2026-09-30)
+
+| Item | Finding |
+|------|---------|
+| Deployment | Shipped `Lens24` **minos 15.6** (`vtool`); lens24f bridge **15.0**; podspec / INTEGRATION §4 claim 15.0 — **P09-001** |
+| Exports | ObjC: `Lens24`, 7× `GPUImage*`, `Lens24Delegate`, `WO*` helpers; **~5974** global symbols (**~5591** C++ mangled) — **P09-008** |
+| Dead API | `WONumberSamples`, `WODateSamples`, `WOHolderSamples` in `Lens24.h`, no definitions |
+| Cache | Model decompress to `Caches/<basename>` without SDK version |
+| Tests | Targets: Lens24, Lens24Sim, Lens24Example — **no XCTest** |
+| Binaries in git | `Lens24.framework`, `Lens24.xcframework`, `dist/*.zip` tracked |
+
+**Doc note:** [INTEGRATION.md](INTEGRATION.md) §4 states minimum iOS 15.0 for `Lens24.xcframework`; current binary is **15.6**. Fix with **P09-001** republish or Phase 17.
+
+### Ranked refactor themes
+
+| Rank | ID | Theme | Sev | Related |
+|------|-----|-------|-----|---------|
+| 1 | P09-001 | Align minos 15.6 vs documented 15.0 | P1 | P06-001 |
+| 2 | P09-002 | Versioned model decompression cache | P1 | P08-010 |
+| 3 | P09-003 | Replace GPUImage (GLES + symbol leak) | P1 | P06-004 |
+| 4 | P09-004 | Decompose `Lens24.mm` god object | P1 | P04-001 |
+| 5 | P09-005 | XCTest + CrossPlatform fixtures | P1 | P08-007, P00-009 |
+| 6 | P09-006 | Remove hard-coded 1280×720 geometry | P2 | P08-009 |
+| 7 | P09-007 | Remove global UIView/NSString categories | P2 | — |
+| 8 | P09-008 | Symbol hygiene + WO/walletone legacy | P2 | Phase 14 |
+| 9 | P09-009 | Typed result / delivery state machine | P2 | P05-004 |
+| 10 | P09-010 | Modernize Obj-C++ bridge | P2 | — |
+| 11 | P09-011 | Replace `CServiceContainer` DI | P2 | — |
+| 12 | P09-012 | Vendored stack age / Core ML path | P2 | P08-010, Phase 14 |
+| 13 | P09-013 | Build settings + binary-in-git | P2 | P00-009 |
+| 14 | P09-014 | `Lens24Sim` behavior | P2 | P06-004 |
+| 15 | P09-015 | README / SPM drift | P2 | Phase 17 |
+
+### Positive controls
+
+| Control | Location |
+|---------|----------|
+| Weak delegate → recognizer (no retain cycle) | `Lens24Delegate`, `WOTorchDelegate` |
+| GPUImage delegate cleared in `dealloc` | `Lens24.mm` |
+| Safe `CVPixelBuffer` lock + plane checks | `willOutputSampleBuffer` |
+| Main-thread delivery (no `dispatch_sync` to main from worker) | `Lens24Delegate` |
+| `Deploy()` failure → `Lens24ErrorCodeModelLoadFailed` | `deployWithMode` |
+| Worker frame snapshot + `shared_from_this` | `RecognitionCore.cpp` (CrossPlatform) |
+
+### Phase 9 summary
+
+| Severity | Open |
+|----------|------|
+| P0 | — |
+| P1 | P09-001 … P09-005 |
+| P2 | P09-006 … P09-015 |
+
+**Next:** Phase 10 — Native SDK clean architecture (lens24a).
