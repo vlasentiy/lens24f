@@ -20,6 +20,14 @@
 | P01-006 | 1 | P2 | lens24f | `pubspec.yaml` | No `screenshots` / pub.dev listing assets (optional quality, not blocking). | Add scanner UI screenshots before marketing GA. | open |
 | P01-007 | 1 | P2 | lens24f | `example/ios/Podfile.lock` | Published plugin tarball includes example `Podfile.lock` (local pod resolution churn; no secrets found). | Consider `.pubignore` for `example/ios/Podfile.lock` or regenerate before each release. | open |
 | P01-008 | 1 | P1 | lens24f | `doc/INTEGRATION.md` | Intro claimed package is on pub.dev; `https://pub.dev/api/packages/lens24f` returned 404 (pre-publish). | Use pre-publish wording until first `dart pub publish`; link Git + planned pub.dev. | fixed |
+| P02-001 | 2 | P1 | lens24f | `doc/INTEGRATION.md` §3 | Sample used `success.imageBytes`; API is `success.card.cardImageBase64`. | Fix integrator doc. | fixed |
+| P02-002 | 2 | P1 | lens24f | `doc/INTEGRATION.md` §3 | Sample `switch` omitted `CardScanManualInput`. | Add case and guidance. | fixed |
+| P02-003 | 2 | P1 | lens24f | `lib/lens24f_method_channel.dart` | `license_required` and `scan_failed` both mapped to `CardScanFailure` with only `message`. | Add `CardScanFailure.code` from native error codes. | fixed |
+| P02-004 | 2 | P2 | lens24f | `lib/lens24f.dart` | `init` is static; `scan` uses `Lens24f()` instance. | Document pattern in INTEGRATION; unify only if breaking change accepted. | fixed |
+| P02-005 | 2 | P2 | lens24f | `lib/scanned_card.dart` | `ScannedCard.fromMap` uses unchecked casts. | Harden in Phase 3 / channel layer. | open |
+| P02-006 | 2 | P2 | lens24f | `doc/INTEGRATION.md` | No note that `init`/`scan` require the main isolate (method channel). | Document in INTEGRATION. | fixed |
+| P02-007 | 2 | P2 | lens24f | `test/` | Missing tests for `invalid_license`, setup rethrows, null scan map. | Add in Phase 12. | open |
+| P02-008 | 2 | P2 | lens24f | example vs package | `decodeCardImageBase64` only in example. | Optional package helper in 0.0.2 or keep example-only. | open |
 
 ---
 
@@ -81,7 +89,7 @@ Matches [AUDIT_PLAN.md](AUDIT_PLAN.md) execution roadmap: `0 → 1 → 2 → 3 �
 |-------|--------|--------|------------------|
 | 0 | Scope and dependency graph | S | Done |
 | 1 | Release and packaging | S | Done — see Phase 1 section |
-| 2 | Public Dart API | M | lens24f |
+| 2 | Public Dart API | M | Done — see Phase 2 section |
 | 3 | Method channel contract | M | lens24f |
 | 11 | Example app & integrator UX | M | lens24f |
 | 4 | License cryptography | L | Include P00-007 |
@@ -146,3 +154,42 @@ First pub.dev publish can remain **`0.0.1`** after CHANGELOG cleanup. Lockstep o
 ### Phase 1 summary
 
 Packaging metadata meets **P0** exit; pre-publish **P1** doc/changelog items addressed. **Next:** Phase 2 (Public Dart API).
+
+---
+
+## Phase 2 — Public Dart API and plugin architecture
+
+**Tier:** A  
+**Status:** Complete (Plan audit + Agent remediation 2026-09-28)  
+**Exit criteria:** Integrator contract matches INTEGRATION.md — **met** after P02-001/002/006 doc fixes and P02-003 `CardScanFailure.code`.
+
+### Architecture
+
+- **Facade:** `Lens24f` → `Lens24fPlatform.instance` (default `MethodChannelLens24f`, channel `lens24f`).
+- **Public exports:** `Lens24f`, `CardScanOptions`, `CardScanLocalization`, sealed `CardScanResult`, `ScannedCard`. Platform types not exported.
+- **Analysis:** `dart analyze lib test` — no issues.
+
+### API freeze list (0.x → 1.0)
+
+| Symbol | Contract |
+|--------|----------|
+| `Lens24f.init({String? license})` | Throws `PlatformException` `invalid_license` |
+| `Lens24f.scan({CardScanOptions})` | `CardScanResult`; throws for `no_activity`, `already_scanning`, etc. |
+| `CardScanOptions` / `toMap()` keys | Includes `saveCard` wire name for `saveCardImage` |
+| `CardScanResult` variants | Success, Cancelled, ManualInput, Failure |
+| `CardScanFailure` | `message` + optional `code` (e.g. `license_required`, `scan_failed`) |
+| `ScannedCard` | `cardNumber`, `cardHolderName`, `expirationDate`, `cardImageBase64` |
+
+### Deprecation strategy
+
+- 0.x may break (README/CHANGELOG). `@Deprecated` before 1.0 removals. New sealed variants are breaking; prefer `CardScanFailure.code` over new result types.
+
+### Phase 2 summary
+
+| Severity | Open |
+|----------|------|
+| P0 | — |
+| P1 | — (P02-001–003 fixed) |
+| P2 | P02-004, P02-005, P02-007, P02-008 |
+
+**Next:** Phase 3 (method channel contract matrix).

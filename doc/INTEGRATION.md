@@ -84,6 +84,7 @@ flutter pub get
 ## 2. Initialize the license
 
 Call once during startup, **before** [Lens24f.scan](https://github.com/vlasentiy/lens24f).
+Call `init` and `scan` from the **main isolate** only (method-channel requirement).
 
 ### Production (licensed)
 
@@ -132,16 +133,23 @@ final result = await const Lens24f().scan();
 
 switch (result) {
   case CardScanSuccess success:
-    // use success.card, success.imageBytes, etc.
+    // PAN, optional name/expiry, optional JPEG as base64:
+    final pan = success.card.cardNumber;
+    final imageBase64 = success.card.cardImageBase64; // when saveCardImage is true
     break;
   case CardScanCancelled():
     break;
-  case CardScanFailure failure:
-    // e.g. trial ended or scan blocked — check failure.message
+  case CardScanManualInput():
+    // User chose manual entry — present your own card form.
     break;
-  // ...
+  case CardScanFailure failure:
+    // e.g. trial ended (failure.code == 'license_required') or SDK error
+    break;
 }
 ```
+
+`Lens24f.init` is static; `scan` is invoked on a `Lens24f()` instance (stateless
+facade — either style is fine).
 
 Minimal wiring lives in
 [example/lib/demo/demo_home_page.dart](../example/lib/demo/demo_home_page.dart).

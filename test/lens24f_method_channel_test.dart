@@ -94,7 +94,9 @@ void main() {
 
     final outcome = await platform.scan(const CardScanOptions());
     expect(outcome, isA<CardScanFailure>());
-    expect((outcome as CardScanFailure).message, 'Evaluation period ended.');
+    final failure = outcome as CardScanFailure;
+    expect(failure.message, 'Evaluation period ended.');
+    expect(failure.code, 'license_required');
   });
 
   test('scan failure', () async {
@@ -108,6 +110,8 @@ void main() {
 
     final outcome = await platform.scan(const CardScanOptions());
     expect(outcome, isA<CardScanFailure>());
-    expect((outcome as CardScanFailure).message, 'Card scan failed.');
+    final failure = outcome as CardScanFailure;
+    expect(failure.message, 'Card scan failed.');
+    expect(failure.code, 'scan_failed');
   });
 }
