@@ -149,8 +149,18 @@ See the [example](../example/) app and API docs in `lib/`.
 
 ## 4. iOS setup
 
-- **Minimum iOS:** 15.0 (plugin podspec).
+- **Minimum iOS:** 15.0 (plugin podspec and `Lens24.xcframework`).
 - **Device:** use a real device for card scanning.
+- **Camera:** add a usage description to your app’s `Info.plist` (the example
+  app sets `NSCameraUsageDescription`). The scanner requests access when it
+  opens; without this key the system denies camera access.
+- **Privacy:** prebuilt `Lens24.xcframework` and the `lens24f` pod ship
+  `PrivacyInfo.xcprivacy` manifests for App Store SDK requirements. If you use
+  evaluation mode without a license, the plugin stores a **device-local trial
+  start time in the Keychain**—reflect that in your App Privacy answers (not
+  used for tracking).
+- **Scan UI:** card capture runs in a **full-screen UIKit** view controller
+  presented from Flutter (not SwiftUI).
 
 After `flutter pub get`:
 
