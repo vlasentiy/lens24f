@@ -49,6 +49,20 @@ enum CardImageEncoder {
     return repackByDrawing(source, width: width, height: height)
   }
 
+  /// UIKit bitmap contexts (e.g. after `UIGraphicsGetImageFromCurrentImageContext`) often use
+  /// little-endian BGRA; OpenCV export uses RGBA (`kCGImageAlphaPremultipliedLast`).
+  private static func usesBGRAPixelOrder(_ source: CGImage) -> Bool {
+    guard source.bitmapInfo.intersection(.byteOrderMask) == .byteOrder32Little else {
+      return false
+    }
+    switch source.alphaInfo {
+    case .premultipliedFirst, .first, .noneSkipFirst:
+      return true
+    default:
+      return false
+    }
+  }
+
   private static func repackFromPixelBytes(
     _ source: CGImage,
     width: Int,
@@ -80,12 +94,22 @@ enum CardImageEncoder {
 
         switch srcBytesPerPixel {
         case 4:
+          let bgra = usesBGRAPixelOrder(source)
           for row in 0..<height {
-            memcpy(
-              destBase.advanced(by: row * destBytesPerRow),
-              srcBase.advanced(by: row * srcBytesPerRow),
-              destBytesPerRow
-            )
+            let srcRow = srcBase.advanced(by: row * srcBytesPerRow)
+            let destRow = destBase.advanced(by: row * destBytesPerRow)
+            if bgra {
+              for column in 0..<width {
+                let srcIndex = column * 4
+                let destIndex = column * 4
+                destRow[destIndex] = srcRow[srcIndex + 2]
+                destRow[destIndex + 1] = srcRow[srcIndex + 1]
+                destRow[destIndex + 2] = srcRow[srcIndex]
+                destRow[destIndex + 3] = srcRow[srcIndex + 3]
+              }
+            } else {
+              memcpy(destRow, srcRow, destBytesPerRow)
+            }
           }
           return true
 
