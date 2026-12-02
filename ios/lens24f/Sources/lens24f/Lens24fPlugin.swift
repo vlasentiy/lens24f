@@ -75,6 +75,20 @@ public class Lens24fPlugin: NSObject, FlutterPlugin {
       return
     }
 
+    let args = call.arguments as? [String: Any] ?? [:]
+
+    #if targetEnvironment(simulator)
+    var simOptions = SimulatorScanSheet.Options()
+    if let value = args["scanExpirationDate"] as? Bool { simOptions.scanExpirationDate = value }
+    if let value = args["scanCardHolder"] as? Bool { simOptions.scanCardHolder = value }
+    if let value = args["saveCard"] as? Bool { simOptions.saveCard = value }
+    pendingResult = result
+    SimulatorScanSheet.present(from: presenter, options: simOptions) { [weak self] outcome in
+      self?.completeSimulator(outcome)
+    }
+    return
+    #endif
+
     do {
       try Lens24.verifyScanAccess()
     } catch {
@@ -82,7 +96,6 @@ public class Lens24fPlugin: NSObject, FlutterPlugin {
       return
     }
 
-    let args = call.arguments as? [String: Any] ?? [:]
     var options = ScanCardViewController.Options()
     if let value = args["scanExpirationDate"] as? Bool { options.scanExpirationDate = value }
     if let value = args["scanCardHolder"] as? Bool { options.scanCardHolder = value }
@@ -122,6 +135,31 @@ public class Lens24fPlugin: NSObject, FlutterPlugin {
       details: nil
     )
   }
+
+  #if targetEnvironment(simulator)
+  private func completeSimulator(_ outcome: SimulatorScanSheet.Outcome) {
+    guard let result = pendingResult else { return }
+    pendingResult = nil
+    switch outcome {
+    case let .success(cardNumber, cardHolderName, expirationDate, cardImageBase64):
+      var payload: [String: Any] = [
+        "cardNumber": cardNumber,
+        "cardHolderName": cardHolderName as Any,
+        "expirationDate": expirationDate as Any,
+      ]
+      if let cardImageBase64 {
+        payload["cardImageBase64"] = cardImageBase64
+      }
+      result(payload)
+    case .cancelled:
+      result(FlutterError(code: "cancelled", message: "Card scan was cancelled.", details: nil))
+    case .manualInput:
+      result(FlutterError(code: "manual_input", message: "Card scan was cancelled.", details: nil))
+    case let .failed(message):
+      result(FlutterError(code: "scan_failed", message: message, details: nil))
+    }
+  }
+  #endif
 
   private func complete(_ outcome: ScanCardViewController.Outcome) {
     guard let result = pendingResult else { return }

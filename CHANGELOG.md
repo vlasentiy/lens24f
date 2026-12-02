@@ -1,16 +1,16 @@
-## Unreleased
-
-* **Bridge:** `camera_permission_denied` error code when the user has denied camera
-  access (previously reported as `scan_failed` on both platforms).
-* **iOS:** Complete or clear an in-flight scan when presentation fails or the
-  scanner is dismissed without the normal finish path (**P03-001**).
-
 ## Versioning
 
-This project follows [Semantic Versioning](https://semver.org/) with
-**0.y.z** treated as unstable: minor releases may break the Dart API or
-integration steps until **1.0.0**. Pin `lens24f` to a specific version or Git
-tag in production apps.
+This project follows [Semantic Versioning](https://semver.org/). From **1.0.0**
+onward, breaking Dart API changes ship in **2.0.0** only.
+
+## 1.0.0
+
+* First stable pub.dev release; lockstep **lens24f-ios v1.0.0** and Maven **lens24 4.0.0**.
+* **iOS:** Swift Package Manager support; binaries download from GitHub Releases with SHA-256 verification (CocoaPods uses the same zips).
+* **iOS:** Apps build and run on the Simulator; `scan()` shows a native test sheet. Real scanning still needs a physical iPhone.
+* License agreement updated (annual licenses, free licenses for qualifying apps, Ukrainian law).
+* `camera_permission_denied` when camera access is denied.
+* `plugin_platform_interface` uses a compatible range (`^2.1.8`).
 
 ## 0.0.2
 

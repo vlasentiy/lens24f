@@ -7,7 +7,7 @@ def gradlePropsFile = new File(baseDir, "gradle.properties")
 if (gradlePropsFile.isFile()) {
     gradlePropsFile.withInputStream { gradleProps.load(it) }
 }
-def lens24MavenCoordinate = "io.github.vlasentiy:lens24:${gradleProps.getProperty("lens24MavenVersion", "3.1.0")}"
+def lens24MavenCoordinate = "io.github.vlasentiy:lens24:${gradleProps.getProperty("lens24MavenVersion", "4.0.0")}"
 def propsFile = new File(baseDir, "lens24.properties")
 def defaultDir = new File(baseDir, "../../../android/lens24a").canonicalFile
 def lens24Dir = defaultDir

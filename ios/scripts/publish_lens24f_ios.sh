@@ -22,7 +22,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 SRC="${ROOT}/ios/Frameworks"
-DEFAULT_DIST="${ROOT}/../../../ios/lens24f-ios"
+DEFAULT_DIST="${ROOT}/../../ios/lens24f-ios"
 DIST="${DEFAULT_DIST}"
 DO_BUILD=0
 DO_REBUILD_ALL=0
@@ -30,6 +30,7 @@ DO_SKIP_BUILD=0
 DO_COMMIT=0
 DO_PUSH=0
 DO_FORCE_RETAG=0
+DO_RELEASE_ASSETS=0
 DRY_RUN=0
 TAG=""
 MESSAGE=""
@@ -44,6 +45,7 @@ while [[ $# -gt 0 ]]; do
     --tag) TAG="$2"; shift ;;
     --push) DO_PUSH=1 ;;
     --force-retag) DO_FORCE_RETAG=1 ;;
+    --release-assets) DO_RELEASE_ASSETS=1 ;;
     --message) MESSAGE="$2"; shift ;;
     -n|--dry-run) DRY_RUN=1 ;;
     -h|--help)
@@ -94,7 +96,7 @@ for fw in Lens24.xcframework lens24f.xcframework; do
 done
 
 LENS24_BIN="${SRC}/Lens24.xcframework/ios-arm64/Lens24.framework/Lens24"
-CHECK="${ROOT}/../../../ios/lens24i/scripts/check_exports.sh"
+CHECK="${ROOT}/../../ios/lens24i/scripts/check_exports.sh"
 if [[ -f "$LENS24_BIN" && -x "$CHECK" ]]; then
   run "$CHECK" "$LENS24_BIN"
 fi
@@ -171,6 +173,55 @@ if [[ "$DO_PUSH" -eq 1 ]]; then
     run git -C "$DIST" push origin "$TAG"
   fi
   echo "Pushed ${BRANCH} and tag ${TAG} to origin."
+fi
+
+if [[ "${DO_RELEASE_ASSETS:-0}" -eq 1 ]]; then
+  DIST_DIR="${ROOT}/ios/dist"
+  mkdir -p "$DIST_DIR"
+  for fw in Lens24.xcframework lens24f.xcframework; do
+    ZIP="${DIST_DIR}/${fw}.zip"
+    rm -f "$ZIP"
+    ditto -c -k --keepParent "${SRC}/${fw}" "$ZIP"
+    SHA="$(shasum -a 256 "$ZIP" | awk '{print $1}')"
+    echo "$SHA" > "${ZIP}.sha256"
+    echo "==> ${fw} SHA-256: ${SHA}"
+  done
+  NOTES="${DIST_DIR}/RELEASE_NOTES.md"
+  cat > "$NOTES" <<EOF
+# lens24f-ios ${TAG}
+
+XCFramework release assets for lens24f ${VERSION}.
+EOF
+  if [[ "$DRY_RUN" -eq 0 ]]; then
+    gh release view "$TAG" --repo vlasentiy/lens24f-ios >/dev/null 2>&1 && \
+      gh release upload "$TAG" --repo vlasentiy/lens24f-ios \
+        "${DIST_DIR}/Lens24.xcframework.zip" \
+        "${DIST_DIR}/lens24f.xcframework.zip" \
+        "${ROOT}/ios/THIRD_PARTY_NOTICES" --clobber || \
+      gh release create "$TAG" --repo vlasentiy/lens24f-ios --title "lens24f ${VERSION}" \
+        --notes-file "$NOTES" \
+        "${DIST_DIR}/Lens24.xcframework.zip" \
+        "${DIST_DIR}/lens24f.xcframework.zip" \
+        "${ROOT}/ios/THIRD_PARTY_NOTICES"
+  fi
+  LENS24_SHA="$(cat "${DIST_DIR}/Lens24.xcframework.zip.sha256")"
+  BRIDGE_SHA="$(cat "${DIST_DIR}/lens24f.xcframework.zip.sha256")"
+  BASE="https://github.com/vlasentiy/lens24f-ios/releases/download/${TAG}"
+  PKG="${ROOT}/ios/lens24f/Package.swift"
+  PODSPEC="${ROOT}/ios/lens24f.podspec"
+  if [[ "$DRY_RUN" -eq 0 ]]; then
+    ruby -e "
+      pkg = File.read('${PKG}')
+      pkg.sub!(/url: \"[^\"]+Lens24\.xcframework\.zip\"/, 'url: \"${BASE}/Lens24.xcframework.zip\"')
+      pkg.sub!(/checksum: \"[^\"]+\"/, 'checksum: \"${LENS24_SHA}\"', 1)
+      File.write('${PKG}', pkg)
+      spec = File.read('${PODSPEC}')
+      spec.sub!(/lens24_zip_sha256 = '[^']+'/, \"lens24_zip_sha256 = '${LENS24_SHA}'\")
+      spec.sub!(/lens24f_zip_sha256 = '[^']+'/, \"lens24f_zip_sha256 = '${BRIDGE_SHA}'\")
+      File.write('${PODSPEC}', spec)
+    "
+  fi
+  echo "Updated Package.swift and lens24f.podspec checksums."
 fi
 
 echo "Done. Customers on lens24f ${VERSION} need tag ${TAG} on lens24f-ios."

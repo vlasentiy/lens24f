@@ -17,7 +17,8 @@ let package = Package(
         // Populated by lens24f.podspec prepare_command (lens24f-ios git tag) or maintainer build.
         .binaryTarget(
             name: "Lens24",
-            path: "../Frameworks/Lens24.xcframework"
+            url: "https://github.com/vlasentiy/lens24f-ios/releases/download/v1.0.0/Lens24.xcframework.zip",
+            checksum: "4b50cc56aa568dcce9675600e056aa0dc97856e182eb986f967dd43ce3d8d885"
         ),
         .target(
             name: "lens24f",

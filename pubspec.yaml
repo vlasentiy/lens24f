@@ -2,7 +2,7 @@ name: lens24f
 description: >-
   Flutter plugin for Lens24 payment card scanning on iOS and Android, with
   offline license verification and a native scanner UI.
-version: 0.0.2
+version: 1.0.0
 homepage: https://github.com/vlasentiy/lens24f
 repository: https://github.com/vlasentiy/lens24f
 issue_tracker: https://github.com/vlasentiy/lens24f/issues
@@ -23,7 +23,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  plugin_platform_interface: 2.1.8
+  plugin_platform_interface: ^2.1.8
 
 dev_dependencies:
   flutter_test:
