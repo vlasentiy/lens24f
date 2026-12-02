@@ -99,7 +99,7 @@ class LicenseSection extends StatelessWidget {
         ),
         const DemoSubheading('Production'),
         Text(
-          'Purchase a commercial license for App Store and Play release. Keys '
+          'Request a license for App Store and Play release. Pricing depends on your app; many small projects get one free. Keys '
           'are verified offline and are bound to your bundle ID / applicationId.',
           style: bodyMuted,
         ),

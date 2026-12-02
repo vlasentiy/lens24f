@@ -1,5 +1,9 @@
 # Example app build outputs (must not ship on pub.dev).
 example/**/build/
+example/ios/Podfile.lock
+
+# Maintainer release zips (not part of the pub package).
+ios/dist/
 
 # Maintainer-only license minting (public verify key remains in tool/keys/).
 tool/issue_license.dart
