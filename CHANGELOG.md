@@ -1,7 +1,7 @@
 ## Unreleased
 
-* Documentation and [LICENSE](LICENSE) refresh (README, INTEGRATION, EULA) for
-  pub.dev readers — ship in **1.0.1** when convenient (1.0.0 tarball unchanged).
+* *(none on `main`)* — README, [LICENSE](LICENSE), and [INTEGRATION.md](doc/INTEGRATION.md) are on `main`;
+  run **`1.0.1`** on pub.dev when you want the package page to match (1.0.0 tarball is unchanged).
 
 ## Versioning
 
