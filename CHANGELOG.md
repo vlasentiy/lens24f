@@ -1,12 +1,18 @@
 ## Unreleased
 
-* *(none on `main`)* — README, [LICENSE](LICENSE), and [INTEGRATION.md](doc/INTEGRATION.md) are on `main`;
-  run **`1.0.1`** on pub.dev when you want the package page to match (1.0.0 tarball is unchanged).
+* *(none)*
 
 ## Versioning
 
 This project follows [Semantic Versioning](https://semver.org/). From **1.0.0**
 onward, breaking Dart API changes ship in **2.0.0** only.
+
+## 1.0.1
+
+* **iOS:** Fix CocoaPods `prepare_command` XCFramework unpack (release zips use
+  `ditto --keepParent`); validate `Info.plist` before skipping cache.
+* README, [LICENSE](LICENSE), and [INTEGRATION.md](doc/INTEGRATION.md) on pub.dev
+  (unchanged Dart API). Still uses **lens24f-ios v1.0.0** and Maven **4.0.0**.
 
 ## 1.0.0
 

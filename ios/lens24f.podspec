@@ -22,7 +22,7 @@ ENV["LENS24F_FORCE_FRAMEWORK_REBUILD"] = "1" if force_framework_rebuild
 
 Pod::Spec.new do |s|
   s.name             = 'lens24f'
-  s.version          = '1.0.0'
+  s.version          = '1.0.1'
   s.summary          = 'Flutter plugin for Lens24 card scanning.'
   s.description      = <<-DESC
 Flutter plugin bridging the Lens24 iOS/Android card recognizer SDKs.
@@ -35,7 +35,9 @@ Flutter plugin bridging the Lens24 iOS/Android card recognizer SDKs.
   s.platform = :ios, '15.6'
   s.swift_version = '5.0'
 
-  binaries_tag = "v#{s.version}"
+  # Native iOS zip tag (lens24f-ios); may stay on v1.0.0 for Dart-only patch releases.
+  ios_binaries_version = '1.0.0'
+  binaries_tag = "v#{ios_binaries_version}"
   release_base = "https://github.com/vlasentiy/lens24f-ios/releases/download/#{binaries_tag}"
   lens24_zip_url = "#{release_base}/Lens24.xcframework.zip"
   lens24f_zip_url = "#{release_base}/lens24f.xcframework.zip"
@@ -97,7 +99,10 @@ Flutter plugin bridging the Lens24 iOS/Android card recognizer SDKs.
       LENS24="Frameworks/Lens24.xcframework"
       PLUGIN="Frameworks/lens24f.xcframework"
       STAMP="Frameworks/.lens24f-ios-tag"
-      if [ -d "$LENS24" ] && [ -d "$PLUGIN" ] && [ -f "$STAMP" ] && [ "$(cat "$STAMP")" = "#{binaries_tag}" ] && [ "#{force_framework_rebuild ? '1' : '0'}" != "1" ] && [ "${LENS24F_FORCE_FRAMEWORK_REBUILD:-}" != "1" ]; then
+      framework_ok() {
+        [ -f "$LENS24/Info.plist" ] && [ -f "$PLUGIN/Info.plist" ]
+      }
+      if framework_ok && [ -f "$STAMP" ] && [ "$(cat "$STAMP")" = "#{binaries_tag}" ] && [ "#{force_framework_rebuild ? '1' : '0'}" != "1" ] && [ "${LENS24F_FORCE_FRAMEWORK_REBUILD:-}" != "1" ]; then
         exit 0
       fi
       fetch_and_unpack() {
@@ -109,7 +114,9 @@ Flutter plugin bridging the Lens24 iOS/Android card recognizer SDKs.
         curl -fL --retry 3 -o "$zip" "$url"
         echo "${expected}  ${zip}" | shasum -a 256 -c -
         rm -rf "${TMP}/${dest_name}"
-        ditto -x -k "$zip" "${TMP}/${dest_name}"
+        # Release zips are built with `ditto -c -k --keepParent`; extract to TMP root.
+        ditto -x -k "$zip" "$TMP"
+        [ -d "${TMP}/${dest_name}" ] || { echo "error: ${dest_name} missing after unpack" >&2; exit 1; }
       }
       echo "Fetching iOS XCFrameworks from GitHub Release #{binaries_tag}"
       TMP="$(mktemp -d)"

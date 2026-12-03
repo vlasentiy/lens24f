@@ -11,7 +11,7 @@ scanner UI, **offline** license verification, and no calls to a Lens24 server.
 
 ```yaml
 dependencies:
-  lens24f: ^1.0.0
+  lens24f: ^1.0.1
 ```
 
 Requires **Flutter ≥ 3.22**, **Dart ^3.5**.

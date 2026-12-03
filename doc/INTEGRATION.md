@@ -47,7 +47,7 @@ In your app’s `pubspec.yaml`:
 dependencies:
   flutter:
     sdk: flutter
-  lens24f: ^0.0.2
+  lens24f: ^1.0.1
 ```
 
 Then:
@@ -356,6 +356,7 @@ The **license gate** runs in the Flutter plugin, not inside the MIT SDK itself.
 
 | lens24f version | lens24f-ios Git tag | Maven `io.github.vlasentiy:lens24` |
 |-----------------|---------------------|--------------------------------------|
+| `1.0.1`         | `v1.0.0`            | **4.0.0**                            |
 | `1.0.0`         | `v1.0.0`            | **4.0.0**                            |
 | `0.0.2`         | `v0.0.2`            | **3.1.0** (unpublished pin; use 1.0.0) |
 | `0.0.1`         | `v0.0.1`            | **3.1.0**                            |
