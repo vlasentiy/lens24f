@@ -1,50 +1,103 @@
-Lens24 Flutter Plugin — Commercial License
+Lens24 Flutter Plugin — License Agreement
 
 Copyright (c) 2022–2026 Vlas Artanov. All rights reserved.
 
-1. Grant
+This agreement governs use of the lens24f Flutter package and the matching
+prebuilt iOS binaries distributed via [lens24f-ios](https://github.com/vlasentiy/lens24f-ios)
+(collectively, the “Software”). By downloading, installing, or using the Software,
+you agree to these terms. If you do not agree, do not use the Software.
 
-   Subject to payment and delivery of a valid offline license key for your
-   application’s iOS bundle identifier and Android applicationId, you may
-   use the lens24f Flutter plugin (“Software”) to develop and distribute
-   applications that embed the Software and the supplied native components.
+---
 
-2. Restrictions
+## 1. Definitions
 
-   You may not use the Software without a valid license key except for the
-   limited evaluation period and watermarking behavior implemented in the
-   Software.
+- **Licensee:** you or the legal entity on whose behalf you accept this agreement.
+- **Licensed Applications:** the iOS bundle IDs and Android applicationIds listed
+  on your license certificate.
+- **License Key:** the offline `L24.1…` string issued for your Licensed Applications.
+- **Term:** twelve (12) months from the start date on your license certificate,
+  renewable by written agreement.
+- **Evaluation:** use without a valid License Key under the built-in trial and
+  watermark.
 
-   You may not sublicense, sell, or redistribute the Software or its iOS
-   binary components (including contents of the lens24f-ios distribution) as
-   a standalone SDK, except as embedded in your licensed applications.
+## 2. Evaluation
 
-   You may not remove or circumvent license verification.
+You may use the Software without a License Key only to integrate and test in
+non-production environments. Evaluation may include a time-limited trial and
+on-screen watermark. You may not distribute a production app to end users without
+a valid License Key for that app.
 
-   Reverse engineering is prohibited except where applicable law expressly
-   allows it notwithstanding this limitation.
+## 3. Grant
 
-3. Third-party components
+Subject to this agreement and a valid License Key, the Licensor grants you a
+non-exclusive, non-transferable right to embed the Software in your Licensed
+Applications and distribute those applications worldwide through app stores and
+enterprise channels during the Term.
 
-   The Software integrates native libraries. The Android Lens24 recognizer
-   (io.github.vlasentiy:lens24) is available under the MIT License when
-   obtained separately from its official distribution. iOS binaries distributed
-   via lens24f-ios may contain third-party open-source components; your use
-   must comply with their notices as provided with those binaries.
+## 4. Term and renewal
 
-4. Evaluation
+The Term is **twelve months**, renewable by mutual agreement. **Keys do not
+expire in the binary:** renewal is a contractual obligation. If you do not renew,
+application versions **already released** during a paid Term may continue using
+the Software unchanged. New versions or updates that ship the Software after the
+Term ends require an active license. Updates and support during the Term are
+included on a best-effort basis.
 
-   Running without a license key may start a time-limited evaluation with
-   on-screen watermarking. Evaluation terms may change by version.
+## 5. Fees
 
-5. Disclaimer
+Fees are stated on your license certificate. The Licensor may grant licenses
+**free of charge** at its discretion; free licenses use the same terms with a fee
+of zero. No refunds after a key is delivered except where required by law.
 
-   THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-   IMPLIED, INCLUDING MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND
-   NONINFRINGEMENT. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY
-   CLAIM, DAMAGES, OR OTHER LIABILITY ARISING FROM USE OF THE SOFTWARE.
+## 6. Restrictions
 
-6. Contact
+You may not redistribute the Software or iOS binaries as a standalone SDK. You
+may not remove or circumvent license verification. You may not share a License
+Key with other apps or organizations. Reverse engineering is prohibited except
+where applicable law expressly allows it.
 
-   Commercial licensing, quotations, evaluation keys, and technical support:
-   vlas.artanov@gmail.com
+## 7. Third-party components
+
+Open-source components in the Software are governed by their own licenses (see
+[ios/THIRD_PARTY_NOTICES](https://github.com/vlasentiy/lens24f/blob/main/ios/THIRD_PARTY_NOTICES)).
+You must include those notices in your applications as required.
+
+## 8. Privacy
+
+The Software operates offline and does not send data to the Licensor. You remain
+responsible for how your application handles card data (see INTEGRATION guide).
+
+## 9. Warranty disclaimer
+
+THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND
+NON-INFRINGEMENT.
+
+## 10. Limitation of liability
+
+To the maximum extent permitted by law, the Licensor’s total liability for any
+claim arising from this agreement is limited to the **fees you paid in the twelve
+months before the claim** (or zero for free licenses). The Licensor is not liable
+for indirect, incidental, special, or consequential damages. Nothing in this
+section limits liability for intent or gross negligence where Ukrainian law does
+not permit exclusion.
+
+## 11. Termination
+
+The Licensor may terminate this agreement if you materially breach it and fail
+to cure within thirty (30) days of notice. On termination, you must stop
+distributing new app versions that include the Software.
+
+## 12. Governing law and disputes
+
+This agreement is governed by the **laws of Ukraine**. Disputes shall be resolved
+by the **courts of Kyiv, Ukraine**, unless the parties agree otherwise in writing.
+
+## 13. Entire agreement
+
+This agreement and your license certificate form the entire agreement. The
+English text governs. Notices to the Licensor: [vlas.artanov@gmail.com](mailto:vlas.artanov@gmail.com).
+
+---
+
+Questions, quotes, and license keys: **vlas.artanov@gmail.com**

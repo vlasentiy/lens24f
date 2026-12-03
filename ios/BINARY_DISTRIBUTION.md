@@ -1,16 +1,16 @@
 # iOS binary distribution
 
-Prebuilt iOS artifacts live in **[lens24f-ios](https://github.com/vlasentiy/lens24f-ios)** (tag `v` + plugin version, e.g. `v0.0.1`).
+Prebuilt iOS artifacts live in **[lens24f-ios](https://github.com/vlasentiy/lens24f-ios)** releases (tag `v` + plugin version, e.g. `v1.0.0`).
 
 ## Default (customers and CI)
 
-`pod install` runs `prepare_command` in `lens24f.podspec`:
+From **1.0.0**, customers get binaries via **GitHub Release zips** (not git clone):
 
-- If both XCFrameworks are present **and** `Frameworks/.lens24f-ios-tag` matches
-  `v` + plugin version, the fetch is skipped.
-- Otherwise **git clone** `lens24f-ios` at the matching tag, copy `Frameworks/`,
-  and write the stamp file.
-- The pod uses **vendored XCFrameworks** only (no Swift source compile).
+- **CocoaPods:** `prepare_command` downloads `Lens24.xcframework.zip` and
+  `lens24f.xcframework.zip`, verifies **SHA-256**, and unpacks to `Frameworks/`.
+- **SPM:** `Package.swift` uses `.binaryTarget(url:checksum:)` for `Lens24`; the
+  Swift bridge compiles from source.
+- Cached copies are kept when `Frameworks/.lens24f-ios-tag` matches `v` + version.
 
 ## Maintainer: edit plugin Swift
 

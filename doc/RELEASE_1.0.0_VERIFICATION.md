@@ -16,9 +16,11 @@
 - `flutter test` — 22 pass
 - `:lens24f:compileDebugKotlin` with **`useLocal=false`** and Maven **4.0.0** — pass (Gradle may need proxy disabled on corporate network: `GRADLE_OPTS='-Djava.net.useSystemProxies=false -Dhttp.proxyHost= -Dhttps.proxyHost='`)
 
-## Manual — still required (physical devices)
+## Manual — deferred (physical devices)
 
-Complete [PHASE_19_BLOCK_A_CHECKLIST.md](PHASE_19_BLOCK_A_CHECKLIST.md) rows **F1–F11**, **F14** on at least one iPhone and one Android API 33+ device.
+**Status:** PHASE_19 **deferred** post-debut; schedule before calling RC1 “device signed off.”
+
+When ready, complete [PHASE_19_BLOCK_A_CHECKLIST.md](PHASE_19_BLOCK_A_CHECKLIST.md) rows **F1–F11**, **F14** on at least one iPhone and one Android API 33+ device.
 
 Mint a QA key:
 

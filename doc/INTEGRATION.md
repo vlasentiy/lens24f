@@ -2,9 +2,8 @@
 
 This document describes integration requirements for **authorized licensees** of
 the Lens24 Flutter plugin (`lens24f`). Add the dependency from
-[pub.dev](https://pub.dev/packages/lens24f) when the package is listed there,
-or use a **Git dependency** (below) to pin a tag or fork until the first pub.dev
-release is available.
+[pub.dev](https://pub.dev/packages/lens24f) or pin a **Git tag** for reproducible
+builds.
 
 ## What you need before you start
 
@@ -12,44 +11,31 @@ release is available.
 2. **License key** — offline string `L24.1…` issued for:
    - **iOS:** your app’s bundle ID (e.g. `com.example.myapp`)
    - **Android:** your app’s `applicationId` (same string unless you use flavors)
-3. **iOS:** a **physical iPhone** (iOS **15.6**+). The recognizer is not available on
-   the simulator in current releases.
-4. **Network for first iOS build** — CocoaPods downloads iOS binaries from
-   [lens24f-ios](https://github.com/vlasentiy/lens24f-ios) during `pod install`.
+3. **iOS:** iOS **15.6**+. The **Simulator** builds and runs; `scan()` shows a
+   **test sheet**. **Real card scanning requires a physical iPhone.**
+4. **Network for first iOS build** — CocoaPods or SPM downloads iOS binaries from
+   [lens24f-ios releases](https://github.com/vlasentiy/lens24f-ios/releases) (SHA-256
+   verified).
 
 ### Commercial licensing
 
-**Production deployment requires a paid commercial license** under the
-[LICENSE](../LICENSE). Evaluation mode (limited trial with watermark) is
-provided for technical assessment only and does not substitute for a production
-license.
+See [README § Licensing & pricing](../README.md#licensing--pricing) and the full
+[LICENSE](../LICENSE). Evaluation mode works without a key; **App Store / Play
+release** requires a license key for your bundle ID and `applicationId`.
 
-**License fees are not fixed publicly.** Quotations are based on application
-scope, including estimated user base, geographic distribution, and the role of
-card capture in your product. Published pricing targets **enterprise and
-mid-market** licensees; fee schedules may differ by organization size and use
-case.
+**Many small and non-commercial projects receive a free license** — email
+[vlas.artanov@gmail.com](mailto:vlas.artanov@gmail.com) with entity, app IDs,
+product description, and rough user scale. Licenses run **one year** and include
+updates in that period.
 
-**Smaller organizations** (limited distribution, internal tools, or pre-release
-products) may submit a licensing inquiry. Time-bound evaluation keys or
-adjusted commercial terms may be granted **at the Licensor’s sole discretion**;
-such arrangements are not advertised rates and require written agreement.
+**Export compliance (guidance):** license verification uses signature-only crypto
+(Ed25519). That is typically exempt from extra US export filings for app store
+forms—confirm with your counsel.
 
-**Sales and licensing contact**
+**Acknowledgements:** ship open-source notices from
+[ios/THIRD_PARTY_NOTICES](../ios/THIRD_PARTY_NOTICES) in your app where required.
 
-| Purpose | Contact |
-|--------|---------|
-| License purchase, quotation, contract questions | [vlas.artanov@gmail.com](mailto:vlas.artanov@gmail.com) |
-| Short-term evaluation key (beyond in-app trial) | Same |
-
-Include in your inquiry:
-
-- Legal entity name and country of operation  
-- iOS bundle identifier(s) and Android `applicationId`(s) to be licensed  
-- Product description, release stage, and estimated audience scale  
-
-License keys are confidential. Do not commit keys to source control; inject via
-`--dart-define`, secure CI variables, or an enterprise secrets manager.
+License keys are confidential. Use `--dart-define`, CI secrets, or a secrets manager.
 
 ---
 
@@ -267,18 +253,18 @@ Minimal wiring lives in `demo_home_page.dart`. API docs are under `lib/`.
 
 - **Minimum iOS:** **15.6** (plugin podspec and shipped `Lens24.xcframework`;
   verify with `vtool -show …/Lens24 | grep minos` on your built app).
-- **Device required:** card scanning needs a **physical iPhone**. The vendored
-  `Lens24.xcframework` is **device-only** (`ios-arm64`); host apps **cannot**
-  link lens24f for the **iOS Simulator** in current releases. Use a device for
-  development and CI device farms for scanner tests.
-- **Swift Package Manager:** not supported for this plugin. Flutter uses
-  **CocoaPods** for lens24f even when your app enables SPM for other packages.
-- **Prerequisites:** **CocoaPods** (tested with 1.17), **`git`**, and **network**
-  on the first `pod install` in your app’s `ios/` folder. The pod’s
-  `prepare_command` **clones** prebuilt XCFrameworks from
-  [lens24f-ios](https://github.com/vlasentiy/lens24f-ios). That is **intentional**
-  closed distribution—not a pub.dev packaging bug. Upgrading the plugin version
-  re-fetches binaries when the version stamp no longer matches.
+- **Simulator:** the app **builds and runs** on the Simulator; `scan()` shows a
+  native **test sheet** (success / cancel / manual / error). **Real scanning needs a
+  physical iPhone.** License keys are not enforced on the Simulator.
+- **CocoaPods (default):** `pod install` downloads versioned zips from
+  [lens24f-ios releases](https://github.com/vlasentiy/lens24f-ios/releases) and
+  verifies SHA-256 checksums embedded in the podspec.
+- **Swift Package Manager:** supported from **1.0.0**. Enable
+  `flutter config --enable-swift-package-manager`. The plugin’s `Package.swift`
+  uses binary targets from the same release zips. You still need network access to
+  GitHub on first resolve.
+- **Prerequisites:** **network** to `github.com` on first iOS build, **CocoaPods**
+  or SPM per above, iOS **15.6+**.
 - **Camera:** add a usage description to your app’s `Info.plist` (the example
   app sets `NSCameraUsageDescription`). The scanner requests access when it
   opens; without this key the system denies camera access.
@@ -327,7 +313,7 @@ Ensure your **bundle ID** matches the one on the license.
       [lens24a](https://github.com/vlasentiy/Lens24) or add `lens24_include.gradle`
       to your host `settings.gradle`.
 - [ ] The plugin pulls **`io.github.vlasentiy:lens24`** from **Maven Central**
-      (version pinned in the plugin release, e.g. **3.1.0**). A corporate Maven
+      (version pinned in the plugin release, e.g. **4.0.0**). A corporate Maven
       mirror is fine if coordinates resolve unchanged.
 - [ ] **`applicationId`** matches the id on your license (no debug suffix / wrong
       flavor at release — see §2 checklist).
@@ -370,7 +356,8 @@ The **license gate** runs in the Flutter plugin, not inside the MIT SDK itself.
 
 | lens24f version | lens24f-ios Git tag | Maven `io.github.vlasentiy:lens24` |
 |-----------------|---------------------|--------------------------------------|
-| `0.0.2`         | `v0.0.2`            | **3.1.0**                            |
+| `1.0.0`         | `v1.0.0`            | **4.0.0**                            |
+| `0.0.2`         | `v0.0.2`            | **3.1.0** (unpublished pin; use 1.0.0) |
 | `0.0.1`         | `v0.0.1`            | **3.1.0**                            |
 
 Pin `ref:` in `pubspec.yaml` to a **tag** when you need reproducible builds.

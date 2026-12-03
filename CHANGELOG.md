@@ -1,3 +1,8 @@
+## Unreleased
+
+* Documentation and [LICENSE](LICENSE) refresh (README, INTEGRATION, EULA) for
+  pub.dev readers — ship in **1.0.1** when convenient (1.0.0 tarball unchanged).
+
 ## Versioning
 
 This project follows [Semantic Versioning](https://semver.org/). From **1.0.0**

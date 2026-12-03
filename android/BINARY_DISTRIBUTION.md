@@ -12,7 +12,7 @@ When your Flutter app resolves the `lens24f` plugin:
 2. If project **`:lens24-sdk`** is **not** in the Gradle graph, the plugin adds
    `implementation "io.github.vlasentiy:lens24:<version>"`.
 3. Version is pinned in the published plugin’s [`gradle.properties`](gradle.properties)
-   (`lens24MavenVersion`, currently **3.1.0**). Upgrade **lens24f** to pick up a
+   (`lens24MavenVersion`, currently **4.0.0**). Upgrade **lens24f** to pick up a
    newer SDK pin.
 
 **Do not** add [`lens24_include.gradle`](lens24_include.gradle) to your host app’s
