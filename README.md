@@ -55,10 +55,11 @@ Without a key, the plugin runs in **evaluation** mode (trial + watermark).
 | **iOS** | 15.6+, `NSCameraUsageDescription`. **CocoaPods** or **Swift Package Manager**. Binaries download from [lens24f-ios v1.0.0](https://github.com/vlasentiy/lens24f-ios/releases/tag/v1.0.0) with SHA-256 verification. **Real scanning needs a physical iPhone.** On the **Simulator**, the app builds and `scan()` shows a **test sheet**. |
 | **Android** | minSdk **24**. Maven `io.github.vlasentiy:lens24:4.0.0` (resolved automatically). |
 
-## Version lockstep (1.0.0)
+## Version lockstep
 
 | lens24f | lens24f-ios tag | Maven `lens24` |
 |---------|-----------------|----------------|
+| 1.0.1 | v1.0.0 | 4.0.0 |
 | 1.0.0 | v1.0.0 | 4.0.0 |
 
 ## Licensing & pricing
