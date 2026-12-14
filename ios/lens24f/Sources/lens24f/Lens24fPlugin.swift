@@ -4,6 +4,8 @@ import UIKit
 
 public class Lens24fPlugin: NSObject, FlutterPlugin {
   private var pendingResult: FlutterResult?
+  /// Retries on the next main run loop while the prior scan tears down AVFoundation (no fixed delay).
+  private static let maxCameraIdlePresentWaits = 500
 
   public static func register(with registrar: FlutterPluginRegistrar) {
     let channel = FlutterMethodChannel(name: "lens24f", binaryMessenger: registrar.messenger())
@@ -75,6 +77,19 @@ public class Lens24fPlugin: NSObject, FlutterPlugin {
       return
     }
 
+    if presenter is ScanNavigationController
+      || presenter.navigationController is ScanNavigationController
+    {
+      result(
+        FlutterError(
+          code: "already_scanning",
+          message: "A card scan is already in progress.",
+          details: nil
+        )
+      )
+      return
+    }
+
     let args = call.arguments as? [String: Any] ?? [:]
 
     #if targetEnvironment(simulator)
@@ -108,21 +123,50 @@ public class Lens24fPlugin: NSObject, FlutterPlugin {
     options.frameColor = Self.color(fromARGB: args["frameColor"])
 
     pendingResult = result
-    let scanner = ScanCardViewController(options: options) { [weak self] outcome in
-      self?.complete(outcome)
-    }
-    let navigation = ScanNavigationController(rootViewController: scanner)
-    navigation.modalPresentationStyle = .fullScreen
-    presenter.present(navigation, animated: true)
-    if navigation.presentingViewController == nil {
-      pendingResult = nil
-      result(
-        FlutterError(
-          code: "no_activity",
-          message: "Unable to present the scanner.",
-          details: nil
+    presentScanWhenCameraIdle(from: presenter, options: options, idleWaits: 0)
+  }
+
+  private func presentScanWhenCameraIdle(
+    from presenter: UIViewController,
+    options: ScanCardViewController.Options,
+    idleWaits: Int
+  ) {
+    DispatchQueue.main.async { [weak self] in
+      guard let self else { return }
+      guard let pendingResult = self.pendingResult else { return }
+
+      if !Lens24.isGlobalCameraSessionIdle() {
+        if idleWaits >= Self.maxCameraIdlePresentWaits {
+          self.pendingResult = nil
+          pendingResult(
+            FlutterError(
+              code: "camera_unavailable",
+              message: "The camera is still closing from the previous scan. Try again.",
+              details: nil
+            )
+          )
+          return
+        }
+        self.presentScanWhenCameraIdle(from: presenter, options: options, idleWaits: idleWaits + 1)
+        return
+      }
+
+      let scanner = ScanCardViewController(options: options) { [weak self] outcome in
+        self?.complete(outcome)
+      }
+      let navigation = ScanNavigationController(rootViewController: scanner)
+      navigation.modalPresentationStyle = .fullScreen
+      presenter.present(navigation, animated: true)
+      if navigation.presentingViewController == nil {
+        self.pendingResult = nil
+        pendingResult(
+          FlutterError(
+            code: "no_activity",
+            message: "Unable to present the scanner.",
+            details: nil
+          )
         )
-      )
+      }
     }
   }
 

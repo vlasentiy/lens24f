@@ -61,8 +61,20 @@ Flutter plugin bridging the Lens24 iOS/Android card recognizer SDKs.
       fi
       DEST="Frameworks/Lens24.xcframework"
       lens24_header="${DEST}/ios-arm64/Lens24.framework/Headers/Lens24.h"
+      lens24_sim_slice() {
+        for d in "$DEST"/ios-arm64_x86_64-simulator "$DEST"/ios-arm64-simulator "$DEST"/ios-x86_64-simulator; do
+          if [ -f "$d/Lens24.framework/Lens24" ]; then
+            echo "$d/Lens24.framework/Lens24"
+            return 0
+          fi
+        done
+        return 1
+      }
       lens24_framework_ok() {
-        [ -f "$lens24_header" ] && grep -q 'setLicenseKey' "$lens24_header"
+        local sim_bin
+        sim_bin="$(lens24_sim_slice || true)"
+        [ -f "$lens24_header" ] && grep -q 'setLicenseKey' "$lens24_header" \
+          && [ -n "$sim_bin" ] && nm -gU "$sim_bin" 2>/dev/null | grep -q Lens24SimVersion
       }
       force_rebuild="#{force_framework_rebuild ? '1' : '0'}"
       if [ "${LENS24F_FORCE_FRAMEWORK_REBUILD:-}" = "1" ]; then
@@ -81,10 +93,14 @@ Flutter plugin bridging the Lens24 iOS/Android card recognizer SDKs.
         mkdir -p Frameworks
         rm -rf "$DEST"
         cp -R "$LOCAL/Lens24.xcframework" "$DEST"
+        mkdir -p lens24f/Frameworks
+        rm -rf lens24f/Frameworks/Lens24.xcframework
+        cp -R "$DEST" lens24f/Frameworks/Lens24.xcframework
         if ! lens24_framework_ok; then
           echo "error: ${lens24_header} missing Lens24 license APIs (setLicenseKey). Rebuild lens24i and retry." >&2
           exit 1
         fi
+        ruby "#{File.dirname(__FILE__)}/scripts/sync_package_swift.rb"
       else
         echo "error: Lens24.xcframework missing. Set up lens24i at $LOCAL or place Frameworks/Lens24.xcframework" >&2
         exit 1
@@ -132,19 +148,26 @@ Flutter plugin bridging the Lens24 iOS/Android card recognizer SDKs.
   end
 
   # Lens24 ships device + simulator stub slices; real scanning needs a physical iPhone.
-  lens24_pod_slice = '"${PODS_TARGET_SRCROOT}/Frameworks/Lens24.xcframework/ios-arm64"'
+  lens24_pod_root = '"${PODS_TARGET_SRCROOT}/Frameworks/Lens24.xcframework"'
+  lens24_pod_slice_device = "#{lens24_pod_root}/ios-arm64"
+  lens24_pod_slice_sim = "#{lens24_pod_root}/ios-arm64_x86_64-simulator"
   # PODS_TARGET_SRCROOT is empty on the host app; use the Flutter plugin symlink path.
-  lens24_app_slice = '"${PODS_ROOT}/../.symlinks/plugins/lens24f/ios/Frameworks/Lens24.xcframework/ios-arm64"'
+  lens24_app_root = '"${PODS_ROOT}/../.symlinks/plugins/lens24f/ios/Frameworks/Lens24.xcframework"'
+  lens24_app_slice_device = "#{lens24_app_root}/ios-arm64"
+  lens24_app_slice_sim = "#{lens24_app_root}/ios-arm64_x86_64-simulator"
   pod_xcconfig = {
     "DEFINES_MODULE" => "YES",
     "EXCLUDED_ARCHS[sdk=iphonesimulator*]" => "i386",
   }
   if ios_source_mode
     # Swift bridge compiles against vendored Lens24; prebuilt lens24f.xcframework already links it.
+    # Per-slice search paths avoid linking the device binary on arm64 Simulator (Fig -17281 / EXC_BAD_ACCESS).
     pod_xcconfig["OTHER_LDFLAGS"] = "$(inherited) -framework Lens24"
-    pod_xcconfig["FRAMEWORK_SEARCH_PATHS"] = "$(inherited) #{lens24_pod_slice}"
+    pod_xcconfig["FRAMEWORK_SEARCH_PATHS[sdk=iphoneos*]"] = "$(inherited) #{lens24_pod_slice_device}"
+    pod_xcconfig["FRAMEWORK_SEARCH_PATHS[sdk=iphonesimulator*]"] = "$(inherited) #{lens24_pod_slice_sim}"
     s.user_target_xcconfig = {
-      "FRAMEWORK_SEARCH_PATHS" => "$(inherited) #{lens24_app_slice}",
+      "FRAMEWORK_SEARCH_PATHS[sdk=iphoneos*]" => "$(inherited) #{lens24_app_slice_device}",
+      "FRAMEWORK_SEARCH_PATHS[sdk=iphonesimulator*]" => "$(inherited) #{lens24_app_slice_sim}",
       "OTHER_LDFLAGS" => "$(inherited) -framework Lens24",
     }
   end

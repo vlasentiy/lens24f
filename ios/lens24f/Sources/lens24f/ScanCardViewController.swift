@@ -41,7 +41,9 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
   private var bottomHintLabel: UILabel?
   private let manualInputButton = UIButton(type: .system)
   private var didFinish = false
-  private var didConfigureRecognizer = false
+  /// Bumped in `viewWillDisappear` so async camera-start work from a prior appearance is ignored.
+  private var cameraAppearanceGeneration = 0
+  private var didStartCameraThisAppearance = false
   private var isTorchOn = false
   private var torchBarButtonItem: UIBarButtonItem?
   private var dimOverlayView: ScanDimOverlayView?
@@ -94,22 +96,31 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
     super.viewDidAppear(animated)
     view.layoutIfNeeded()
 
+    let appearanceGeneration = cameraAppearanceGeneration
     requestCameraIfNeeded { [weak self] granted in
-      DispatchQueue.main.async {
+      DispatchQueue.main.async { [weak self] in
         guard let self else { return }
+        guard !self.didFinish else { return }
+        guard self.cameraAppearanceGeneration == appearanceGeneration else { return }
+        guard self.view.window != nil else { return }
         if granted {
-          if !self.didConfigureRecognizer {
-            self.didConfigureRecognizer = true
+          guard !self.didStartCameraThisAppearance else { return }
+          self.didStartCameraThisAppearance = true
+          if self.recognizer == nil {
             self.configureRecognizer()
           }
           self.view.layoutIfNeeded()
-          self.recognizer?.startCamera()
-          // Lens24 sizes the scan frame in `positionUIEdges` via `dispatch_async`.
-          // That layouts only the preview subtree, so VC `viewDidLayoutSubviews` may
-          // never run again — schedule retries until the frame has a real size.
-          self.scheduleScanOverlayHintsInstall()
-          if self.isTorchOn {
-            self.recognizer?.turnTorch(on: true, withValue: 1.0)
+          let startGeneration = appearanceGeneration
+          let activeRecognizer = self.recognizer
+          DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            guard !self.didFinish, self.cameraAppearanceGeneration == startGeneration else { return }
+            guard self.view.window != nil else { return }
+            activeRecognizer?.startCamera()
+            self.scheduleScanOverlayHintsInstall()
+            if self.isTorchOn {
+              self.recognizer?.turnTorch(on: true, withValue: 1.0)
+            }
           }
         } else {
           self.finish(.cameraPermissionDenied)
@@ -135,6 +146,8 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
 
   override func viewWillDisappear(_ animated: Bool) {
     super.viewWillDisappear(animated)
+    cameraAppearanceGeneration += 1
+    didStartCameraThisAppearance = false
     hintInstallRetryWorkItem?.cancel()
     hintInstallRetryWorkItem = nil
     dimOverlayView?.removeFromSuperview()
@@ -146,11 +159,13 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
     bottomHintLabel = nil
     bottomHintTopConstraint = nil
     scanFrameView = nil
+    let recognizerToStop = recognizer
+    recognizer = nil
     if Thread.isMainThread {
-      recognizer?.stopCamera()
+      recognizerToStop?.stopCamera()
     } else {
-      DispatchQueue.main.async { [weak self] in
-        self?.recognizer?.stopCamera()
+      DispatchQueue.main.sync {
+        recognizerToStop?.stopCamera()
       }
     }
   }
@@ -638,8 +653,9 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
     if isTorchOn {
       setTorchEnabled(false)
     }
-    recognizer?.stopCamera()
+    let recognizerToStop = recognizer
     recognizer = nil
+    recognizerToStop?.stopCamera()
 
     let dismissBlock = { [weak self] in
       guard let self else { return }
@@ -670,8 +686,9 @@ final class ScanCardViewController: UIViewController, Lens24PlatformDelegate {
     if isTorchOn {
       setTorchEnabled(false)
     }
-    recognizer?.stopCamera()
+    let recognizerToStop = recognizer
     recognizer = nil
+    recognizerToStop?.stopCamera()
     completion(outcome)
   }
 }
