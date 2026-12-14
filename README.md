@@ -59,6 +59,7 @@ Without a key, the plugin runs in **evaluation** mode (trial + watermark).
 
 | lens24f | lens24f-ios tag | Maven `lens24` |
 |---------|-----------------|----------------|
+| 1.0.2 | v1.0.2 | 4.0.0 |
 | 1.0.1 | v1.0.0 | 4.0.0 |
 | 1.0.0 | v1.0.0 | 4.0.0 |
 
