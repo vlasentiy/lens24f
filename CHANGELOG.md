@@ -2,6 +2,12 @@
 
 * *(none)*
 
+## 1.0.2
+
+* **iOS:** Fix repeat scan crashes (camera teardown idle gate, correct arm64/x86_64 simulator
+  `Lens24` stub slice, SPM `Package.swift` sync for maintainers). Requires **lens24f-ios v1.0.2**.
+  Maven **4.0.0** unchanged.
+
 ## Versioning
 
 This project follows [Semantic Versioning](https://semver.org/). From **1.0.0**

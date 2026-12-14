@@ -22,7 +22,7 @@ ENV["LENS24F_FORCE_FRAMEWORK_REBUILD"] = "1" if force_framework_rebuild
 
 Pod::Spec.new do |s|
   s.name             = 'lens24f'
-  s.version          = '1.0.1'
+  s.version          = '1.0.2'
   s.summary          = 'Flutter plugin for Lens24 card scanning.'
   s.description      = <<-DESC
 Flutter plugin bridging the Lens24 iOS/Android card recognizer SDKs.
@@ -36,14 +36,14 @@ Flutter plugin bridging the Lens24 iOS/Android card recognizer SDKs.
   s.swift_version = '5.0'
 
   # Native iOS zip tag (lens24f-ios); may stay on v1.0.0 for Dart-only patch releases.
-  ios_binaries_version = '1.0.0'
+  ios_binaries_version = '1.0.2'
   binaries_tag = "v#{ios_binaries_version}"
   release_base = "https://github.com/vlasentiy/lens24f-ios/releases/download/#{binaries_tag}"
   lens24_zip_url = "#{release_base}/Lens24.xcframework.zip"
   lens24f_zip_url = "#{release_base}/lens24f.xcframework.zip"
   # Updated by ios/scripts/publish_lens24f_ios.sh --release-assets after zips are built.
-  lens24_zip_sha256 = '4b50cc56aa568dcce9675600e056aa0dc97856e182eb986f967dd43ce3d8d885'
-  lens24f_zip_sha256 = '82ef44c519896f0750b671afdecfbe204202f7dcfd0de0d81067bbecdbd30b28'
+  lens24_zip_sha256 = '39ce7d3279016ba5555416f190e826f9d20adebd887a8c5854d34015361dbfb6'
+  lens24f_zip_sha256 = '29497037649c9ff2448baf0eb2971038d3705f21e20b5262237129e3b1dd7c49'
 
   s.resource_bundles = {
     'lens24f_privacy' => ['lens24f/Sources/lens24f/PrivacyInfo.xcprivacy']

@@ -15,12 +15,11 @@ let package = Package(
         .package(name: "FlutterFramework", path: "../FlutterFramework"),
     ],
     targets: [
-.binaryTarget(
-    name: "Lens24",
-    url: "https://github.com/vlasentiy/lens24f-ios/releases/download/v1.0.0/Lens24.xcframework.zip",
-    checksum: "4b50cc56aa568dcce9675600e056aa0dc97856e182eb986f967dd43ce3d8d885"
-),
-
+        .binaryTarget(
+            name: "Lens24",
+            url: "https://github.com/vlasentiy/lens24f-ios/releases/download/v1.0.2/Lens24.xcframework.zip",
+            checksum: "39ce7d3279016ba5555416f190e826f9d20adebd887a8c5854d34015361dbfb6"
+        ),
         .target(
             name: "lens24f",
             dependencies: [

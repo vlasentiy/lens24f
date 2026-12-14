@@ -213,7 +213,7 @@ EOF
     ruby -e "
       pkg = File.read('${PKG}')
       pkg.sub!(/url: \"[^\"]+Lens24\.xcframework\.zip\"/, 'url: \"${BASE}/Lens24.xcframework.zip\"')
-      pkg.sub!(/checksum: \"[^\"]+\"/, 'checksum: \"${LENS24_SHA}\"', 1)
+      pkg.sub!(/checksum: \"[^\"]+\"/, 'checksum: \"${LENS24_SHA}\"')
       File.write('${PKG}', pkg)
       spec = File.read('${PODSPEC}')
       spec.sub!(/lens24_zip_sha256 = '[^']+'/, \"lens24_zip_sha256 = '${LENS24_SHA}'\")
