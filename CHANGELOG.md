@@ -1,6 +1,6 @@
 ## Unreleased
 
-* *(none)*
+* Lower Dart SDK floor to **^3.4.0** (Flutter **≥ 3.22.0**), matching Flutter 3.22’s bundled Dart.
 
 ## 1.0.2
 

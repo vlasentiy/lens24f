@@ -97,7 +97,7 @@ Examples:
    `rm -rf ios/Frameworks && cd example/ios && pod install --clean-install` —
    verify clone from GitHub, `.lens24f-ios-tag`, `THIRD_PARTY_NOTICES`, and a device smoke scan.
 7. After lens24i changes, run `./ios/scripts/build_lens24f_xcframework.sh --rebuild-all`
-   (requires Flutter **≥ 3.22.0** / Dart **^3.5.0** per `pubspec.yaml`) before publish.
+   (requires Flutter **≥ 3.22.0** / Dart **^3.4.0** per `pubspec.yaml`) before publish.
 
 ## Never publish to customers
 

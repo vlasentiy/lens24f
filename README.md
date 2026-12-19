@@ -4,7 +4,7 @@ Flutter plugin for **Lens24** payment card scanning on **iOS and Android**: nati
 scanner UI, **offline** license verification, and no calls to a Lens24 server.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/vlasentiy/assets/main/lens24_example_1.gif" width="320" alt="Lens24 scan demo">
+  <img src="https://raw.githubusercontent.com/vlasentiy/assets/main/lens24-demo.gif" width="320" alt="Lens24 scan demo">
 </p>
 
 ## Install
@@ -14,7 +14,7 @@ dependencies:
   lens24f: ^1.0.2
 ```
 
-Requires **Flutter ≥ 3.22**, **Dart ^3.5**.
+Requires **Flutter ≥ 3.22**, **Dart ^3.4**.
 
 Full setup (license key, iOS/Android native steps, version lockstep):
 **[Integration guide](https://github.com/vlasentiy/lens24f/blob/main/doc/INTEGRATION.md)**.
