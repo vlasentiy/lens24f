@@ -11,7 +11,7 @@ scanner UI, **offline** license verification, and no calls to a Lens24 server.
 
 ```yaml
 dependencies:
-  lens24f: ^1.0.2
+  lens24f: ^1.0.3
 ```
 
 Requires **Flutter ≥ 3.22**, **Dart ^3.4**.
@@ -59,6 +59,7 @@ Without a key, the plugin runs in **evaluation** mode (trial + watermark).
 
 | lens24f | lens24f-ios tag | Maven `lens24` |
 |---------|-----------------|----------------|
+| 1.0.3 | v1.0.2 | 4.0.0 |
 | 1.0.2 | v1.0.2 | 4.0.0 |
 | 1.0.1 | v1.0.0 | 4.0.0 |
 | 1.0.0 | v1.0.0 | 4.0.0 |

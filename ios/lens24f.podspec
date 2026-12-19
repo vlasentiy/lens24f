@@ -22,7 +22,7 @@ ENV["LENS24F_FORCE_FRAMEWORK_REBUILD"] = "1" if force_framework_rebuild
 
 Pod::Spec.new do |s|
   s.name             = 'lens24f'
-  s.version          = '1.0.2'
+  s.version          = '1.0.3'
   s.summary          = 'Flutter plugin for Lens24 card scanning.'
   s.description      = <<-DESC
 Flutter plugin bridging the Lens24 iOS/Android card recognizer SDKs.
