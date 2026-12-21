@@ -12,7 +12,9 @@ tool/issue_license.dart
 tool/keys/ed25519_private.hex
 tool/LICENSE_WORKFLOW.md
 tool/LICENSE_ORDER_TEMPLATE.md
+tool/LICENSE_RENEWALS.md
 tool/MODULE_WORKFLOW.local.md
+ios/scripts/
 ios/IOS_DEV_WORKFLOW.local.md
 echo.md
 rules/

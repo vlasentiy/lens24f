@@ -44,6 +44,12 @@ example/**/build/
 
 # Seller-only runbook (not published with the plugin).
 /tool/LICENSE_WORKFLOW.md
+/tool/LICENSE_ORDER_TEMPLATE.md
+/tool/LICENSE_RENEWALS.md
+/tool/issue_license.dart
+
+# Maintainer iOS release tooling (local checkout only).
+/ios/scripts/
 
 # Personal maintainer notes (not published with the plugin).
 /ios/IOS_DEV_WORKFLOW.local.md

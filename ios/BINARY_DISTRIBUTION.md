@@ -82,6 +82,9 @@ Examples:
 
 **Version alignment:** `ios_binaries_version` in `lens24f.podspec` (e.g. **1.0.2** → tag **`v1.0.2`**) pins the GitHub Release zips customers fetch on `pod install`. Dart-only plugin bumps may reuse an existing iOS tag; native changes require a new lens24f-ios release. **Never force-retag** a tag customers already use. Maintainer checklist: `doc/IOS_POD_INSTALL_CHECKLIST.md` (local copy, gitignored).
 
+Maintainer shell scripts live under `ios/scripts/` (gitignored; keep a local copy
+in your checkout). Release staging zips under `ios/dist/` are local-only as well.
+
 ## Maintainer release runbook
 
 1. Bump `version` in `pubspec.yaml`, `ios/lens24f.podspec`, and `CHANGELOG.md`.
