@@ -16,8 +16,12 @@ check() {
 
 check test -x "${LENS24I}/scripts/check_exports.sh"
 check "${LENS24I}/scripts/check_exports.sh" "${LENS24I}/Lens24.xcframework/ios-arm64/Lens24.framework/Lens24"
-check test -f "${ROOT}/doc/CORPUS_GATE.md"
 check grep -q 'lens24-core' "${ROOT}/ios/THIRD_PARTY_NOTICES"
+if [[ -f "${ROOT}/doc/CORPUS_GATE.md" ]]; then
+  echo "OK: doc/CORPUS_GATE.md present (maintainer-local)"
+else
+  echo "SKIP: doc/CORPUS_GATE.md (gitignored; optional locally)"
+fi
 
 if [[ "$FAIL" -ne 0 ]]; then
   echo "Release checklist failed." >&2

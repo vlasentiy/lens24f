@@ -80,7 +80,7 @@ Examples:
 ./ios/scripts/publish_lens24f_ios.sh --skip-build --commit --push -n
 ```
 
-**Version alignment:** `pubspec.yaml` `0.0.2` → tag **`v0.0.2`** on lens24f-ios. The podspec clones that tag on customer `pod install`. **Never force-retag** a tag customers already use on the remote; bump the plugin version and publish **`v0.0.3`** (etc.) instead. See [doc/IOS_POD_INSTALL_CHECKLIST.md](../doc/IOS_POD_INSTALL_CHECKLIST.md).
+**Version alignment:** `ios_binaries_version` in `lens24f.podspec` (e.g. **1.0.2** → tag **`v1.0.2`**) pins the GitHub Release zips customers fetch on `pod install`. Dart-only plugin bumps may reuse an existing iOS tag; native changes require a new lens24f-ios release. **Never force-retag** a tag customers already use. Maintainer checklist: `doc/IOS_POD_INSTALL_CHECKLIST.md` (local copy, gitignored).
 
 ## Maintainer release runbook
 

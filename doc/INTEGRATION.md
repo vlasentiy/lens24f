@@ -5,6 +5,9 @@ the Lens24 Flutter plugin (`lens24f`). Add the dependency from
 [pub.dev](https://pub.dev/packages/lens24f) or pin a **Git tag** for reproducible
 builds.
 
+Requires **Flutter ≥ 3.22** and **Dart ^3.4** (see `environment` in the published
+`pubspec.yaml`).
+
 ## What you need before you start
 
 1. **Agreement** — commercial use under [LICENSE](../LICENSE).
@@ -47,7 +50,7 @@ In your app’s `pubspec.yaml`:
 dependencies:
   flutter:
     sdk: flutter
-  lens24f: ^1.0.1
+  lens24f: ^1.0.3
 ```
 
 Then:
@@ -62,7 +65,7 @@ flutter pub get
   lens24f:
     git:
       url: https://github.com/vlasentiy/lens24f.git
-      ref: v0.0.2
+      ref: v1.0.3
 ```
 
 ---
@@ -204,8 +207,8 @@ send them; otherwise Dart rethrows an unrecognized [PlatformException].
   Maven AAR `values/strings.xml`.
 - **Supported cards:** recognizer framing targets typical **16-digit** PAN
   layouts; document supported card types in your app.
-- **Testing:** run TalkBack (Android) and VoiceOver (iOS) on a release build
-  before GA (see maintainer Phase 19 manual QA script).
+- **Testing:** run TalkBack (Android) and VoiceOver (iOS) on a **release** build
+  before store submission.
 
 ```dart
 await Lens24f().scan(
@@ -239,8 +242,7 @@ await Lens24f().scan(
 
 ### Golden path (example app)
 
-Follow the numbered script in the maintainer audit log (Phase 11), or trace the
-same flow in the bundled example:
+Trace the bundled example app:
 
 1. [example/lib/integration/example_lens24.dart](../example/lib/integration/example_lens24.dart) — `exampleLens24License()`, `exampleCardScanOptions()`, `presentScanResult()`.
 2. [example/lib/demo/demo_home_page.dart](../example/lib/demo/demo_home_page.dart) — startup `init`, scan button, error handling.
@@ -292,10 +294,12 @@ pod install
 cd ..
 ```
 
-On first install (or after a plugin version bump), the lens24f pod **clones**
-[lens24f-ios](https://github.com/vlasentiy/lens24f-ios) at tag **`v` + plugin
-version** (e.g. `v0.0.2`) and vendors `Lens24.xcframework` and
-`lens24f.xcframework`. See [ios/BINARY_DISTRIBUTION.md](../ios/BINARY_DISTRIBUTION.md).
+On first install (or after an iOS binary bump), `pod install` runs the pod’s
+`prepare_command`, which downloads **`Lens24.xcframework`** and
+**`lens24f.xcframework`** from the [lens24f-ios](https://github.com/vlasentiy/lens24f-ios)
+GitHub Release named in the plugin podspec (see §6 — not always identical to the
+Dart package version). SHA-256 sums are verified against the podspec. See
+[ios/BINARY_DISTRIBUTION.md](../ios/BINARY_DISTRIBUTION.md).
 
 Ensure your **bundle ID** matches the one on the license.
 
@@ -356,9 +360,11 @@ The **license gate** runs in the Flutter plugin, not inside the MIT SDK itself.
 
 | lens24f version | lens24f-ios Git tag | Maven `io.github.vlasentiy:lens24` |
 |-----------------|---------------------|--------------------------------------|
+| `1.0.3`         | `v1.0.2`            | **4.0.0**                            |
+| `1.0.2`         | `v1.0.2`            | **4.0.0**                            |
 | `1.0.1`         | `v1.0.0`            | **4.0.0**                            |
 | `1.0.0`         | `v1.0.0`            | **4.0.0**                            |
-| `0.0.2`         | `v0.0.2`            | **3.1.0** (unpublished pin; use 1.0.0) |
+| `0.0.2`         | `v0.0.2`            | **3.1.0** (legacy; use 1.0.x)        |
 | `0.0.1`         | `v0.0.1`            | **3.1.0**                            |
 
 Pin `ref:` in `pubspec.yaml` to a **tag** when you need reproducible builds.
