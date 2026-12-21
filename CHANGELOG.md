@@ -2,6 +2,11 @@
 
 * *(none)*
 
+## 1.0.4
+
+* `dart format` on `card_scan_options.dart` (pub analyzer). No Dart API or native
+  binary changes; iOS **lens24f-ios v1.0.2** and Maven **4.0.0** unchanged.
+
 ## 1.0.3
 
 * Lower Dart SDK floor to **^3.4.0** (Flutter **≥ 3.22.0**), matching Flutter 3.22’s bundled Dart.
