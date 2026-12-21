@@ -54,14 +54,14 @@ class CardScanOptions {
   final Color? frameColor;
 
   Map<String, Object?> toMap() => <String, Object?>{
-    'scanExpirationDate': scanExpirationDate,
-    'scanCardHolder': scanCardHolder,
-    'vibrationEnabled': vibrationEnabled,
-    'saveCard': saveCardImage,
-    'hint': localization.scanHint,
-    'toolbarTitle': localization.toolbarTitle,
-    'manualInputButtonText': localization.manualInputButtonText,
-    'bottomHint': localization.bottomHint,
-    'frameColor': frameColor?.toARGB32(),
-  };
+        'scanExpirationDate': scanExpirationDate,
+        'scanCardHolder': scanCardHolder,
+        'vibrationEnabled': vibrationEnabled,
+        'saveCard': saveCardImage,
+        'hint': localization.scanHint,
+        'toolbarTitle': localization.toolbarTitle,
+        'manualInputButtonText': localization.manualInputButtonText,
+        'bottomHint': localization.bottomHint,
+        'frameColor': frameColor?.toARGB32(),
+      };
 }
